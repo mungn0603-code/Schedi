@@ -1,0 +1,77 @@
+# CLAUDE.md: 습관 트래커 PWA 작업 규칙
+
+## 1. 프로젝트
+
+- 개인용 습관 트래커 웹앱(PWA). 기능·동작 기준은 iOS 앱 Grit(GrittyApps)의 공개 자료
+- 사용자 1명. iPhone Safari에서 "홈 화면에 추가"로 설치해 사용
+- 상세 명세: `SPEC.md`. 명세와 코드가 충돌하면 명세 우선, 명세 변경은 사용자 승인 후
+
+## 2. 고정 결정
+
+변경이 필요하면 ADR 작성 후 사용자 승인을 받는다.
+
+| 항목 | 결정 |
+|---|---|
+| 프레임워크 | React + TypeScript + Vite |
+| 저장소 | IndexedDB (Dexie). 서버·로그인·외부 전송 없음 |
+| 차트 | Recharts |
+| PWA | vite-plugin-pwa (오프라인 실행, 홈 화면 아이콘) |
+| 다국어 | i18next, `ko`·`en` 두 개 |
+| 날짜 계산 | date-fns (가정. 대체 시 ADR) |
+| 테스트 | Vitest |
+| 배포 | Vercel 무료 플랜 |
+
+## 3. 작업 순서
+
+1. 요구사항 확인 → 설계 → 구현 계획 → 구현 → 검증. 단계 생략 금지
+2. 구현 전 계획 제시 후 사용자 승인
+3. `SPEC.md` 7장의 Phase 순서대로 진행. 한 번에 기능 하나
+4. 작업마다 변경 파일 목록과 영향 범위 보고
+5. Phase 완료 조건: `SPEC.md` 8장 테스트 케이스 중 해당 Phase 항목 전부 통과 + `npm run build` 성공
+
+## 4. 코드 규칙
+
+- 도메인 로직(논리 날짜, 상태 판정, 스트릭, 성공률, 진행률)은 UI와 분리해 `src/domain/`의 순수 함수로 작성하고 단위 테스트 필수
+- 현재 시각은 함수 인자로 받는다. `Date.now()` 직접 호출 금지 (테스트 재현성)
+- 기록(Log)은 timestamp만 저장. 날짜 소속은 조회 시점의 로컬 시간대와 `dayStartsAt`으로 매번 계산
+- 사용자에게 보이는 문자열은 전부 i18n 키 사용. 하드코딩 금지
+- IndexedDB 스키마 변경 시 Dexie 버전 올림과 마이그레이션 작성
+- `SPEC.md`의 [미확인]·[가정] 항목은 명세의 가정값으로 구현하고 ADR에 기록
+
+## 5. ADR
+
+- 위치: 저장소 `docs/adr/`. 한 결정당 한 파일
+- 템플릿: `C:\Users\mungn\OneDrive\문서\.md\adr\ADR-TEMPLATE.md` (Michael Nygard 형식)
+- 기존 ADR 수정 금지. 결정을 뒤집을 때 새 ADR 작성, 옛 파일은 상태만 "대체됨"으로 변경
+- 첫 ADR: 2장 고정 결정 기록
+
+## 6. 금지
+
+- "Grit" 이름, 원본 아이콘·그래픽·스크린샷 사용
+- 서버, 계정, 분석 도구, 외부 API 호출 추가
+- 명세에 없는 기능 선제 구현
+
+## 7. 폴더 구조 (제안)
+
+```
+src/
+  domain/        # 순수 로직 + 테스트
+  db/            # Dexie 스키마, 저장소 함수
+  features/
+    today/
+    habit-editor/
+    habit-detail/
+    stats/
+    timer/
+    settings/
+  components/    # 공용 UI
+  i18n/          # ko.json, en.json
+docs/adr/
+```
+
+## 8. 확인 방법
+
+- 개발: `npm run dev`
+- 테스트: `npm run test`
+- 빌드: `npm run build`
+- iPhone 확인: Vercel 배포 URL을 Safari로 열기 → 공유 → 홈 화면에 추가 → 홈 화면 아이콘으로 실행

@@ -1,0 +1,388 @@
+# SPEC.md: 습관 트래커 PWA 명세
+
+- 작성일: 2026-09-28
+- 개정: 2026-09-28 명세 쟁점 반영 (ADR-0002~0008, 사용자 승인)
+- 기준: Grit 공식 도움말 센터, App Store 설명·버전 기록(6.0.1), 외부 UI 분석, 사용자 제공 스크린샷
+- 표기: [사실] 공식 자료 확인 / [가정] 원본 확인 안 됨, 명세에서 정한 값 / [미확인] 추후 확인 필요
+
+---
+
+## 1. 목표·범위
+
+- 목표: Grit 유료(Premium) 기능을 포함한 핵심 기능을 개인용 웹앱으로 무료 사용
+- 원본 무료판 제한(습관 3개, 통계 화면 없음) [사실] → 본 앱은 제한 없음
+- 사용자 1명, 단일 기기(iPhone), 언어 `ko`·`en`
+- 데이터: 기기 내 IndexedDB. 백업은 JSON 내보내기/가져오기
+
+## 2. 기술 결정
+
+`CLAUDE.md` 2장 참조.
+
+---
+
+## 3. 데이터 모델
+
+```ts
+type HabitType = 'good' | 'bad' | 'todo';
+type GoalInterval = 'day' | 'week' | 'month';
+type GoalUnit = 'check' | 'count' | 'minutes' | 'hours' | 'custom'; // [가정] 원본 전체 단위 목록 미확인
+
+interface Goal {
+  value: number;          // check 유형은 1
+  unit: GoalUnit;
+  customUnitLabel?: string; // unit = 'custom'일 때 (예: 페이지, km)
+  interval: GoalInterval;
+}
+
+type RepeatRule =
+  | { kind: 'daily' }
+  | { kind: 'weekdays'; days: number[] }          // 0=일 ~ 6=토. 특정 요일 [사실]
+  | { kind: 'monthDays'; days: number[] };         // 월 특정 날짜 [사실]
+// "주 N회"·"월 N회"는 daily + Goal { interval: 'week'|'month', value: N } (ADR-0002)
+
+interface RepeatPlan {        // 일정 변경 시 과거 판정 유지 [사실: Repeat Plan]
+  id: string;
+  habitId: string;
+  effectiveFrom: string;      // 논리 날짜 YYYY-MM-DD
+  rule: RepeatRule;
+  goal: Goal;
+}
+
+interface Habit {
+  id: string;
+  name: string;
+  icon: string;               // 아이콘 키
+  color: string;              // 팔레트 키
+  type: HabitType;
+  startsOn: string;           // YYYY-MM-DD
+  endsOn?: string;
+  mainGroupId?: string;
+  secondaryGroupIds: string[];
+  streakEnabled: boolean;     // 스트릭 끄기 옵션 [사실]
+  excludeFromDailyProgress: boolean; // [사실]
+  reminder: { enabled: boolean; mode: 'auto' | 'custom'; times: string[] }; // 알림 제외(ADR-0004), 호환용 필드
+  timer?: { intervalAlertMinutes?: number; autoStopAtGoal: boolean; keepScreenOn: boolean };
+  order: number;
+  archived: boolean;
+  createdAt: number;
+}
+
+interface Log {
+  id: string;
+  habitId: string;
+  timestamp: number;          // 기록 순간. 날짜 소속은 조회 시 계산 [사실]
+  value: number;
+  note?: string;
+}
+
+interface DayMark {           // 수동 표시. 키 [habitId+date]
+  habitId: string;
+  date: string;               // 논리 날짜
+  mark: 'skipped' | 'failed';
+}
+
+interface Group {
+  id: string;
+  name: string;
+  order: number;
+  collapsed: boolean;
+  notificationsEnabled: boolean;
+}
+
+interface Vacation {
+  id: string;
+  name?: string;
+  start: string;
+  end: string;
+  habitIds: 'all' | string[]; // [사실]
+}
+
+interface Settings {
+  language: 'ko' | 'en';
+  theme: 'dark' | 'light' | 'system';
+  accentColor: string;
+  dayStartsAt: string;        // 'HH:mm', 기본 '04:00' [사실]
+  weekStartsOn: number;       // 0~6
+  hideCompleted: boolean;
+  hideFailed: boolean;
+  hideSkipped: boolean;
+  statsSectionOrder: string[];
+  rowChart: 'none' | 'bar' | 'grid' | 'line'; // 행 미니 차트, 전역 (ADR-0008)
+  lastBackupAt?: number;
+}
+```
+
+---
+
+## 4. 도메인 규칙
+
+### 4.1 논리 날짜 [사실]
+
+- 하루 경계는 자정이 아니라 `dayStartsAt`. 기본 04:00
+- `logicalDate(ts) = (로컬 시각 − dayStartsAt)의 날짜`. ms가 아닌 로컬 벽시계 시각 기준으로 뺀다
+- 예: 04:00 설정, 6/2 02:00 기록 → 6/1 소속
+- 설정 변경은 기존 기록의 timestamp를 바꾸지 않음. 소속 날짜만 재계산
+- 시간대 이동 시 현재 로컬 시간대 기준으로 재계산. 경계 근처 기록은 인접 날짜로 이동 가능
+
+### 4.2 주·월 기간 [사실]
+
+- 주간 습관은 `weekStartsOn` 요일의 `dayStartsAt`에 초기화
+- 통계 달력·주간·연간 보기도 `weekStartsOn` 기준
+- 월간 습관은 매월 1일 `dayStartsAt`에 초기화 [가정]
+
+### 4.3 예정일(Due) 판정
+
+해당 논리 날짜 d에서 습관이 예정인 조건. 전부 충족해야 목록에 표시.
+
+1. `startsOn ≤ d ≤ endsOn` [사실]
+2. d 시점에 유효한 RepeatPlan의 rule이 d 포함 [사실]
+3. `archived = false`
+
+주·월 목표 습관은 반복 규칙에 따라 기간 내 예정일마다 표시, 기간 합계가 목표에 달하면 기간 완료 (ADR-0002). 주·월 기간의 건너뛰기·휴가 적용은 ADR-0006.
+
+### 4.4 상태 판정
+
+기간(period) = goal.interval 단위(일/주/월). 우선순위 순서로 판정.
+
+| 순위 | 조건 | 상태 |
+|---|---|---|
+| 1 | 휴가 기간에 포함 | skipped [사실] |
+| 2 | DayMark = skipped | skipped |
+| 3 | DayMark = failed | failed (통계상 missed와 동일) [가정] |
+| 4 | good/todo: 기간 합계 ≥ 목표 | completed |
+| 5 | bad: 기간 합계 ≥ 목표 | missed (즉시) [사실] |
+| 6 | bad: 기간 종료, 합계 < 목표 | completed (자동) [사실] |
+| 7 | 기간 진행 중 | pending |
+| 8 | 기간 종료, 목표 미달 (good/todo) | missed |
+
+- skipped: 취소선 표시, 통계에서 제외, 스트릭 유지 [사실]
+- 건너뛰기 용도: 아픔 등 불가피한 사정. 게으름은 missed로 둠 [사실: 원본 안내 문구 → 도움말 텍스트로 사용]
+- todo: 1회성 할 일. 지정 날짜 1회 완료로 종료 [가정]. `startsOn = endsOn`, daily, check 1/일로 저장 (ADR-0003)
+
+### 4.5 스트릭
+
+- 연속 completed 기간 수. skipped 기간은 건너뛰고 끊지 않음 [사실]
+- skipped 기간은 스트릭 숫자에 더하지 않음 [가정]
+- 오늘(진행 중 기간)이 pending이면 끊지 않음. 어제까지로 계산 [가정]
+- missed/failed 발생 시 0
+- `streakEnabled = false`면 계산·표시 안 함
+- 최고 스트릭(best) 별도 계산
+
+### 4.6 성공률 [가정: 계산식 원본 미확인]
+
+- `completed ÷ (completed + missed + failed)`. pending·skipped 기간만 제외. 진행 중 기간이 이미 completed면 포함 (T05, ADR-0007)
+- skipped 제외 [사실: 통계 영향 없음]
+
+### 4.7 일일 진행률 (주간 스트립 링)
+
+- `오늘 completed 수 ÷ 오늘 예정 습관 수`
+- skipped, `excludeFromDailyProgress = true` 습관 제외 [사실]
+- 그룹 헤더 링: 같은 식을 그룹 내 습관에 적용
+
+### 4.8 기록 입력
+
+- check: 탭 1회 = +1. 목표가 1회/일이면 다시 탭 = 그날 기록 삭제 [가정] (ADR-0002)
+- count·custom: 탭 1회 = +1. + 버튼 동일
+- minutes·hours: 탭 = 타이머 화면(오늘). 과거 날짜는 값 입력. 길게 누르기 메뉴의 "값 입력"으로 직접 입력
+- 드래그: 행 위를 좌우로 끌어 진행량 조절 [사실]
+- 모든 입력은 Log 1건 추가. 수정·삭제는 기록 목록에서
+
+### 4.9 타이머 [사실: 기능 / 가정: 구현 방식]
+
+- 시작 시각을 저장하고 경과 시간은 `now − startedAt`로 계산 (백그라운드 중단 대비)
+- 정지 시 경과 분을 Log로 저장
+- 간격 알림: 앱이 화면에 떠 있을 때 소리·진동
+- 목표 도달 시 자동 정지 옵션
+- 화면 켜짐 유지: Screen Wake Lock API
+
+### 4.10 휴가 [사실]
+
+- 시작일·종료일·이름(선택), 대상은 전체 또는 선택 습관
+- 기간 내 대상 습관 자동 skipped
+
+### 4.11 알림
+
+제외 (ADR-0004). 푸시 서버가 필요하고 CLAUDE.md 6장이 서버를 금지한다. 원본 규칙(auto·custom 모드, 그룹 알림 끄기)은 기록으로만 남긴다.
+
+---
+
+## 5. 화면 명세
+
+### 5.1 오늘(메인) 화면
+
+스크린샷 기준 구성.
+
+- 상단 바: 설정(톱니), 통계(그래프), 제목(Today/오늘 또는 날짜), 정렬(목록), 추가(+)
+- 주간 스트립: 7일. 요일명 + 날짜 + 일일 진행률 링. 연속 달성일은 선으로 연결. 오늘 강조. 날짜 탭 시 해당 날짜로 이동, 과거 날짜 기록 가능
+- 그룹 섹션: 그룹명, 그룹 진행률 링, 접기/펼치기
+- 습관 행
+  - 배경: 습관 색상, 진행률만큼 채워지는 막대
+  - 아이콘, 이름, 일정·목표 설명 (예: "매일, 20분/45분")
+  - 스트릭 숫자(불꽃 아이콘)
+  - 오른쪽 + 버튼(진행률 링 포함)
+  - skipped: 취소선, completed/failed: 체크/X 표시 [사실: 나쁜 습관 체크·X 구분]
+- 제스처
+  - 탭: 4.8 규칙
+  - 길게 누르기: 메뉴 (메모 추가, 기록 보기, 복제, 건너뛰기/건너뛰지 않기, 실패 표시, 편집, 삭제) [사실]
+  - 좌우 드래그: 진행량 조절 [사실]
+- 검색, 빠른 필터 [사실]
+- 행 안 미니 차트(막대/격자/선) 선택 표시 [사실]
+- 목록 숨김: 4.3 조건 미충족, 또는 숨김 토글(완료/실패/건너뜀)에 해당 [사실]
+
+### 5.2 습관 편집 화면
+
+- 이름, 아이콘, 색상
+- 유형: 좋은 습관 / 나쁜 습관 / 할 일 [사실]
+- 목표: 값, 단위, 기간(일/주/월)
+- 반복: 3장 RepeatRule
+- 시작일, 종료일 [사실]
+- 주 그룹, 보조 그룹(복수) [사실]
+- 스트릭 사용, 일일 진행률 제외
+- 타이머 설정 (시간 단위일 때)
+- 보관 (기존 습관)
+- 기존 습관의 반복·목표 변경 시 새 RepeatPlan 생성, 과거 기간은 이전 계획으로 판정
+
+### 5.3 습관 상세 화면
+
+- 달력(월): 날짜별 상태 색상
+- 현재 스트릭, 최고 스트릭, 성공률, 총합
+- 기간별 그래프, 막대 탭 시 값 표시 [사실: 선택 가능한 차트]
+- 기록 목록: 시각, 값, 메모. 수정·삭제
+- 메뉴(점 3개): 편집, 복제, 삭제
+
+### 5.4 통계 화면 [사실: 구성 / 가정: 세부 지표]
+
+- 섹션: 전체 달력, 스트릭 기록, 성공률, 습관별 그래프, 주간·연간 개요
+- 섹션 순서 드래그 변경, `statsSectionOrder` 저장 [사실]
+- 습관 선택 필터
+- 주간 요약(Weekly Recap): 지난주 완료율, 습관별 달성 수, 최장 스트릭 [가정: 항목]
+
+### 5.5 타이머 화면
+
+- 큰 경과 시간 표시, 시작/일시정지/정지
+- 목표 대비 진행률 링
+- 옵션: 간격 알림, 목표 도달 자동 정지, 화면 켜짐 유지
+
+### 5.6 정렬 화면
+
+- 습관·그룹 드래그 정렬 [사실]
+- 숨김 토글: 완료, 실패, 건너뜀 [사실]
+
+### 5.7 설정 화면
+
+- 일반: 언어(ko/en), 테마(다크/라이트/시스템), 강조색, 하루 시작 시각, 주 시작 요일
+- 그룹: 추가, 이름 변경, 삭제, 정렬 [사실]
+- 휴가: 추가, 편집, 삭제
+- 데이터: JSON 내보내기, JSON 가져오기(덮어쓰기 전 확인), 마지막 백업 일시 표시
+- 성취 목록
+
+### 5.8 성취 [미확인: 원본 단계 기준]
+
+- 습관별 스트릭 마일스톤: 3, 7, 14, 30, 60, 100, 365일 [가정]
+- 달성 시 1회 축하 표시, 성취 목록에 기록
+
+### 5.9 시각 디자인
+
+- 기본 다크 테마, 검정 배경 + 습관별 채도 높은 색상 (스크린샷 기준)
+- 모서리 둥근 카드, 진행률 링, 채워지는 막대
+- 원본 아이콘·그래픽 복제 금지. 레이아웃과 조작 방식만 참고
+
+---
+
+## 6. 저장·백업
+
+- 앱 시작 시 `navigator.storage.persist()` 요청
+- 마지막 백업 후 7일 경과 시 설정 화면에 백업 안내 표시 [가정]
+- 내보내기 파일: `habits-backup-YYYY-MM-DD.json`, 스키마 버전 포함
+- 가져오기: 스키마 버전 검사, 실패 시 기존 데이터 유지
+
+---
+
+## 7. 구현 단계
+
+### Phase 1: MVP
+
+1. 프로젝트 생성, PWA 설정, i18n 기반, ADR-0001
+2. `src/domain/`: 논리 날짜, 예정일 판정, 상태 판정(good·check·count), 스트릭, 일일 진행률 + 테스트
+3. Dexie 스키마: Habit, RepeatPlan, Log, DayMark, Settings
+4. 습관 편집 화면 (유형 good, 반복 daily/weekdays, 단위 check/count/minutes)
+5. 오늘 화면: 주간 스트립, 습관 행, 탭 기록, 건너뛰기
+6. 설정: 언어, 테마, 하루 시작 시각, 주 시작 요일
+7. JSON 내보내기/가져오기
+8. Vercel 배포, iPhone 홈 화면 설치 확인
+
+### Phase 2
+
+1. 그룹(주·보조), 접기, 그룹 진행률
+2. 나쁜 습관, 할 일, 실패 표시
+3. 반복 확장: monthDays, 목표 기간 week/month (주·월 N회 포함)
+4. RepeatPlan 버전 관리
+5. 길게 누르기 메뉴, 드래그 진행량 조절, 메모
+6. 습관 상세 화면, 통계 화면, 섹션 순서 변경
+7. 휴가, 정렬·숨김 토글
+
+### Phase 3
+
+1. 타이머
+2. 성취, 주간 요약
+3. 검색·필터, 행 미니 차트
+4. ~~Web Push 알림~~ 제외 (ADR-0004)
+
+---
+
+## 8. 테스트 케이스
+
+| ID | Phase | 입력 | 기대 결과 |
+|---|---|---|---|
+| T01 | 1 | dayStartsAt 04:00, 6/2 02:00 기록 | 6/1 소속 |
+| T02 | 1 | dayStartsAt 04:00, 6/2 04:00 기록 | 6/2 소속 |
+| T03 | 1 | dayStartsAt 00:00으로 변경 후 T01 기록 조회 | 6/2 소속, timestamp 불변 |
+| T04 | 1 | 매일 습관, 6/1~6/5 완료 | 6/5 기준 스트릭 5 |
+| T05 | 1 | 6/1~6/5 완료, 6/6 건너뜀, 6/7 완료 | 6/7 기준 스트릭 6, 성공률 6/6 |
+| T06 | 1 | 6/1~6/5 완료, 6/6 기록 없음, 6/7 조회 | 스트릭 0, 성공률 5/6 |
+| T07 | 1 | 오늘 기록 없음(진행 중), 어제까지 3일 연속 | 스트릭 3 유지 |
+| T08 | 1 | 월·수·금 습관, 화요일 조회 | 목록에 없음 |
+| T09 | 1 | count 목표 3, 탭 2회 | pending, 진행률 67% |
+| T10 | 1 | 오늘 예정 4개 중 2개 완료, 1개 건너뜀 | 일일 진행률 2/3 |
+| T11 | 1 | 내보내기 → 데이터 삭제 → 가져오기 | 습관·기록 수 일치 |
+| T12 | 2 | 나쁜 습관 목표 3/일, 기록 2, 하루 종료 | completed |
+| T13 | 2 | 나쁜 습관 목표 3/일, 기록 3 | 즉시 missed |
+| T14 | 2 | 전체 휴가 6/10~6/12, 스트릭 5 상태 | 6/13 완료 후 스트릭 6 |
+| T15 | 2 | weekStartsOn 월요일, 주간 목표 3회 | 월요일 04:00에 합계 0으로 초기화 |
+| T16 | 2 | 6/1~6/10 매일 → 6/11부터 월·수·금으로 변경 | 6/1~6/10 판정 변화 없음 |
+| T17 | 2 | excludeFromDailyProgress 습관 완료 | 일일 진행률 분자·분모 변화 없음 |
+| T18 | 2 | 보조 그룹 2개 지정 | 두 그룹 섹션 모두에 표시 |
+| T19 | 3 | 타이머 목표 30분, 자동 정지 켜짐 | 30분에 정지, Log 30 저장 |
+| T20 | 3 | 타이머 실행 중 앱 백그라운드 10분 후 복귀 | 경과 시간 10분 반영 |
+
+---
+
+## 9. 미확인·가정 목록
+
+| 항목 | 명세 값 | 상태 |
+|---|---|---|
+| 목표 단위 전체 목록 | check, count, minutes, hours, custom | [가정] |
+| skipped 기간의 스트릭 합산 | 더하지 않음 | [가정] |
+| 성공률 분모 | completed + missed + failed | [가정] |
+| failed의 통계 처리 | missed와 동일 | [가정] |
+| 성취 단계 | 3/7/14/30/60/100/365일 | [가정] |
+| todo 반복 여부 | 1회성 | [가정] |
+| 월간 기간 초기화 | 매월 1일 dayStartsAt | [가정] |
+| 주간 요약 항목 | 완료율, 습관별 달성 수, 최장 스트릭 | [가정] |
+| PWA 저장소 자동 삭제 예외 | 홈 화면 설치 시 예외로 추정 | [미확인] |
+
+---
+
+## 10. 제외 기능
+
+위젯, Apple 건강 연동, Siri 단축어, Apple Watch, 앱 차단, iCloud 동기화, 친구 공유, 온보딩 퀴즈, 결제·구독, 알림(Web Push, ADR-0004)
+
+---
+
+## 11. 출처
+
+- Grit 도움말 센터: https://gritapp.net/help-center
+- Grit 소개 페이지: https://gritapp.net/
+- App Store (버전 기록 포함): https://apps.apple.com/ie/app/grit-habits-routines-goals/id6446997766
+- UI 분석: https://screensdesign.com/showcase/grit-daily-habit-tracker
+- 사용자 제공 App Store 스크린샷 (한국 스토어, 버전 6.0.1)

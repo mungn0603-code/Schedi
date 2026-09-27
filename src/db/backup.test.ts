@@ -1,0 +1,32 @@
+import 'fake-indexeddb/auto';
+import { describe, expect, it } from 'vitest';
+import { exportData, importData } from './backup';
+import { db } from './db';
+
+describe('SPEC 8장 Phase 1', () => {
+  it('T11 내보내기 → 삭제 → 가져오기 → 수 일치', async () => {
+    await db.habits.bulkAdd([{ id: 'a' }, { id: 'b' }] as never);
+    await db.logs.bulkAdd([
+      { id: 'l1', habitId: 'a', timestamp: 1, value: 1 },
+      { id: 'l2', habitId: 'b', timestamp: 2, value: 1 },
+      { id: 'l3', habitId: 'b', timestamp: 3, value: 2 },
+    ]);
+    const file = JSON.parse(JSON.stringify(await exportData(0)));
+    await db.delete();
+    await db.open();
+    expect(await db.habits.count()).toBe(0);
+    await importData(file);
+    expect(await db.habits.count()).toBe(2);
+    expect(await db.logs.count()).toBe(3);
+  });
+
+  it('잘못된 파일은 기존 데이터를 유지', async () => {
+    await expect(importData({ schemaVersion: 99, data: {} })).rejects.toThrow();
+    await expect(importData({ schemaVersion: 1, data: { habits: [] } })).rejects.toThrow();
+    // 중복 id로 쓰기 도중 실패 → 롤백
+    const bad = await exportData(0);
+    bad.data.logs = [bad.data.logs[0], bad.data.logs[0]];
+    await expect(importData(bad)).rejects.toThrow();
+    expect(await db.logs.count()).toBe(3);
+  });
+});

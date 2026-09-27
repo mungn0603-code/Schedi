@@ -1,0 +1,118 @@
+export type HabitType = 'good' | 'bad' | 'todo';
+export type GoalInterval = 'day' | 'week' | 'month';
+export type GoalUnit = 'check' | 'count' | 'minutes' | 'hours' | 'custom';
+
+export interface Goal {
+  value: number;
+  unit: GoalUnit;
+  customUnitLabel?: string;
+  interval: GoalInterval;
+}
+
+// timesPerWeek/timesPerMonth는 daily + Goal.interval week/month로 표현 (ADR-0002)
+export type RepeatRule =
+  | { kind: 'daily' }
+  | { kind: 'weekdays'; days: number[] }
+  | { kind: 'monthDays'; days: number[] };
+
+export interface RepeatPlan {
+  id: string;
+  habitId: string;
+  effectiveFrom: string;
+  rule: RepeatRule;
+  goal: Goal;
+}
+
+export interface Habit {
+  id: string;
+  name: string;
+  icon: string;
+  color: string;
+  type: HabitType;
+  startsOn: string;
+  endsOn?: string;
+  mainGroupId?: string;
+  secondaryGroupIds: string[];
+  streakEnabled: boolean;
+  excludeFromDailyProgress: boolean;
+  reminder: { enabled: boolean; mode: 'auto' | 'custom'; times: string[] };
+  timer?: { intervalAlertMinutes?: number; autoStopAtGoal: boolean; keepScreenOn: boolean };
+  order: number;
+  archived: boolean;
+  createdAt: number;
+}
+
+export interface Log {
+  id: string;
+  habitId: string;
+  timestamp: number;
+  value: number;
+  note?: string;
+}
+
+export interface DayMark {
+  habitId: string;
+  date: string;
+  mark: 'skipped' | 'failed';
+}
+
+export interface Group {
+  id: string;
+  name: string;
+  order: number;
+  collapsed: boolean;
+  notificationsEnabled: boolean;
+}
+
+export interface Vacation {
+  id: string;
+  name?: string;
+  start: string;
+  end: string;
+  habitIds: 'all' | string[];
+}
+
+export type RowChart = 'none' | 'bar' | 'grid' | 'line';
+
+export interface Settings {
+  language: 'ko' | 'en';
+  theme: 'dark' | 'light' | 'system';
+  accentColor: string;
+  dayStartsAt: string;
+  weekStartsOn: number;
+  hideCompleted: boolean;
+  hideFailed: boolean;
+  hideSkipped: boolean;
+  statsSectionOrder: string[];
+  rowChart: RowChart;
+  lastBackupAt?: number;
+}
+
+export interface Achievement {
+  id: string; // `${habitId}:${milestone}`
+  habitId: string;
+  milestone: number;
+  achievedAt: number;
+}
+
+export interface TimerState {
+  habitId: string;
+  startedAt: number | null; // null = 일시정지
+  accumulatedMs: number;
+  lastAlertAt: number; // 마지막 간격 알림 시점의 경과 ms
+}
+
+export type Status = 'completed' | 'missed' | 'failed' | 'skipped' | 'pending';
+
+export interface Ctx {
+  dayStartsAt: string;
+  weekStartsOn: number;
+  today: string; // 논리 날짜
+}
+
+export interface HabitData {
+  habit: Habit;
+  plans: RepeatPlan[];
+  logs: Log[];
+  marks: DayMark[];
+}
