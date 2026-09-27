@@ -55,8 +55,10 @@ export const DEFAULT_SETTINGS: Settings = {
   hideCompleted: false,
   hideFailed: false,
   hideSkipped: false,
-  statsSectionOrder: ['recap', 'calendar', 'streaks', 'success', 'habitChart', 'overview'],
+  statsSectionOrder: ['insights', 'recap', 'calendar', 'streaks', 'success', 'habitChart', 'overview'],
   rowChart: 'none',
+  progressDisplay: 'fill',
+  recommendPrefs: { categories: [], times: [], difficulty: 'any' },
 };
 
 export const uid = () => crypto.randomUUID();

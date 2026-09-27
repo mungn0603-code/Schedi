@@ -1,6 +1,7 @@
 import { useTranslation } from 'react-i18next';
 import { Header, SortableList, Toggle } from '../../components/ui';
 import { reorder } from '../../db/actions';
+import type { ProgressDisplay } from '../../domain/types';
 import { useNav } from '../../nav';
 import { useStore } from '../../store';
 
@@ -13,6 +14,12 @@ export function SortScreen() {
     <>
       <Header title={t('sort.title')} onBack={nav.back} />
       <main className="content form">
+        <label className="field row">
+          <span>{t('sort.progressDisplay')}</span>
+          <select value={s.settings.progressDisplay} onChange={(e) => s.setSettings({ progressDisplay: e.target.value as ProgressDisplay })}>
+            {(['fill', 'fillPercent', 'off'] as const).map((x) => <option key={x} value={x}>{t(`sort.progress.${x}`)}</option>)}
+          </select>
+        </label>
         <Toggle label={t('sort.hideCompleted')} checked={s.settings.hideCompleted} onChange={(v) => s.setSettings({ hideCompleted: v })} />
         <Toggle label={t('sort.hideFailed')} checked={s.settings.hideFailed} onChange={(v) => s.setSettings({ hideFailed: v })} />
         <Toggle label={t('sort.hideSkipped')} checked={s.settings.hideSkipped} onChange={(v) => s.setSettings({ hideSkipped: v })} />

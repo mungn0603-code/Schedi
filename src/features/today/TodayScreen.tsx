@@ -10,6 +10,7 @@ import type { HabitData } from '../../domain/types';
 import { useNav } from '../../nav';
 import { useStore } from '../../store';
 import { HabitRow } from './HabitRow';
+import { TodoList } from './TodoList';
 import { WeekStrip } from './WeekStrip';
 
 type Filter = 'all' | 'pending' | 'done';
@@ -24,14 +25,23 @@ export function TodayScreen() {
   const setDate = (d: string) => setPicked(d === s.ctx.today ? null : d);
   const [query, setQuery] = useState('');
   const [filter, setFilter] = useState<Filter>('all');
-  const [menu, setMenu] = useState<{ hd: HabitData; period: Period } | null>(null);
+  const [menu, setMenu] = useState<{ hd: HabitData; period: Period; date: string } | null>(null);
+  const [view, setView] = useState<'habits' | 'todos'>('habits');
 
   const { hideCompleted, hideFailed, hideSkipped } = s.settings;
   const rows = new Map<string, { hd: HabitData; period: Period }>();
+  // 오늘 현황 (숨김·검색과 무관하게 전체 기준)
+  const count = { completed: 0, pending: 0, failed: 0, skipped: 0, todoDone: 0, todoTotal: 0 };
   for (const hd of s.list) {
     if (!isDue(hd, date)) continue;
     const period = periodAt(hd, s.vacations, s.ctx, date)!;
     const st = period.status;
+    if (hd.habit.type === 'todo') {
+      count.todoTotal++;
+      if (st === 'completed') count.todoDone++;
+      continue;
+    }
+    count[st === 'missed' ? 'failed' : st]++;
     if (hideCompleted && st === 'completed') continue;
     if (hideFailed && (st === 'missed' || st === 'failed')) continue;
     if (hideSkipped && st === 'skipped') continue;
@@ -41,7 +51,7 @@ export function TodayScreen() {
     rows.set(hd.habit.id, { hd, period });
   }
   const secs = sections(
-    [...rows.values()].map((r) => r.hd.habit),
+    [...rows.values()].map((r) => r.hd.habit).filter((h) => h.type !== 'todo'),
     s.groups,
   ).filter((x) => x.habits.length);
 
@@ -54,24 +64,35 @@ export function TodayScreen() {
     <>
       <Header
         title={title}
-        left={
-          <>
-            <button className="icon-btn" onClick={() => nav.go({ name: 'settings' })} aria-label={t('settings.title')}>⚙︎</button>
-            <button className="icon-btn" onClick={() => nav.go({ name: 'stats' })} aria-label={t('stats.title')}>📊</button>
-          </>
-        }
-        right={
-          <>
-            <button className="icon-btn" onClick={() => nav.go({ name: 'sort' })} aria-label={t('sort.title')}>☰</button>
-            <button className="icon-btn" onClick={() => nav.go({ name: 'edit' })} aria-label={t('editor.new')}>＋</button>
-          </>
-        }
+        left={<button className="icon-btn" onClick={() => nav.go({ name: 'sort' })} aria-label={t('sort.title')}>☰</button>}
+        right={<button className="icon-btn" onClick={() => nav.go({ name: 'edit' })} aria-label={t('editor.new')}>＋</button>}
       />
       <main className="content">
         <WeekStrip date={date} onPick={setDate} />
         {date !== s.ctx.today && (
           <button className="link-btn" onClick={() => setDate(s.ctx.today)}>{t('today.backToToday')}</button>
         )}
+        <div className="summary">
+          {(['completed', 'pending', 'failed', 'skipped'] as const).map((k) => (
+            <div key={k} className={`sum-${k}`}>
+              <b>{count[k]}</b>
+              <span>{t(`today.summary.${k}`)}</span>
+            </div>
+          ))}
+          <div className="sum-todo">
+            <b>{count.todoDone}/{count.todoTotal}</b>
+            <span>{t('today.summary.todo')}</span>
+          </div>
+        </div>
+        <div className="segmented">
+          {(['habits', 'todos'] as const).map((v) => (
+            <button key={v} className={view === v ? 'on' : ''} onClick={() => setView(v)}>{t(`today.view.${v}`)}</button>
+          ))}
+        </div>
+        {view === 'todos' ? (
+          <TodoList date={date} onMenu={setMenu} />
+        ) : (
+        <>
         <div className="search-row">
           <input
             type="search"
@@ -111,15 +132,17 @@ export function TodayScreen() {
                       hd={r.hd}
                       period={r.period}
                       date={date}
-                      onMenu={() => setMenu(r)}
+                      onMenu={() => setMenu({ ...r, date })}
                     />
                   );
                 })}
             </section>
           );
         })}
+        </>
+        )}
       </main>
-      {menu && <HabitMenu {...menu} date={date} onClose={() => setMenu(null)} />}
+      {menu && <HabitMenu {...menu} onClose={() => setMenu(null)} />}
     </>
   );
 }

@@ -40,6 +40,7 @@ export interface Habit {
   order: number;
   archived: boolean;
   createdAt: number;
+  templateId?: string; // 추천 템플릿에서 만든 경우 (SPEC 5.10)
 }
 
 export interface Log {
@@ -73,6 +74,17 @@ export interface Vacation {
 }
 
 export type RowChart = 'none' | 'bar' | 'grid' | 'line';
+export type ProgressDisplay = 'fill' | 'fillPercent' | 'off';
+
+export type Category = 'health' | 'exercise' | 'study' | 'mind' | 'sleep' | 'tidy' | 'restraint';
+export type TimeOfDay = 'morning' | 'day' | 'evening';
+export type Difficulty = 'easy' | 'medium' | 'hard';
+
+export interface RecommendPrefs {
+  categories: Category[];
+  times: TimeOfDay[];
+  difficulty: Difficulty | 'any';
+}
 
 export interface Settings {
   language: 'ko' | 'en';
@@ -85,6 +97,8 @@ export interface Settings {
   hideSkipped: boolean;
   statsSectionOrder: string[];
   rowChart: RowChart;
+  progressDisplay: ProgressDisplay;
+  recommendPrefs: RecommendPrefs;
   lastBackupAt?: number;
 }
 

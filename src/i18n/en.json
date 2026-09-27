@@ -1,26 +1,94 @@
 {
-  "app": { "name": "Habits" },
-  "common": { "back": "Back", "done": "Done", "more": "More", "next": "Next", "prev": "Previous", "ok": "OK", "save": "Save" },
-  "dow": { "0": "Sun", "1": "Mon", "2": "Tue", "3": "Wed", "4": "Thu", "5": "Fri", "6": "Sat" },
-  "dowLong": { "0": "Sunday", "1": "Monday", "2": "Tuesday", "3": "Wednesday", "4": "Thursday", "5": "Friday", "6": "Saturday" },
-  "type": { "good": "Good habit", "bad": "Bad habit", "todo": "To-do" },
+  "app": {
+    "name": "Habits"
+  },
+  "common": {
+    "back": "Back",
+    "done": "Done",
+    "more": "More",
+    "next": "Next",
+    "prev": "Previous",
+    "ok": "OK",
+    "save": "Save"
+  },
+  "dow": {
+    "0": "Sun",
+    "1": "Mon",
+    "2": "Tue",
+    "3": "Wed",
+    "4": "Thu",
+    "5": "Fri",
+    "6": "Sat"
+  },
+  "dowLong": {
+    "0": "Sunday",
+    "1": "Monday",
+    "2": "Tuesday",
+    "3": "Wednesday",
+    "4": "Thursday",
+    "5": "Friday",
+    "6": "Saturday"
+  },
+  "type": {
+    "good": "Good habit",
+    "bad": "Bad habit",
+    "todo": "To-do"
+  },
   "typeHint": {
     "good": "Completed when you reach the goal.",
     "bad": "Fails as soon as you hit the limit; completes automatically if you stay under it until the period ends.",
     "todo": "A one-off task, done once on the chosen date."
   },
-  "unit": { "check": "Check", "count": "Count", "minutes": "Minutes", "hours": "Hours", "custom": "Custom" },
-  "unitShort": { "check": "×", "count": "×", "minutes": "m", "hours": "h" },
-  "interval": { "day": "per day", "week": "per week", "month": "per month" },
-  "intervalThis": { "week": "(this week)", "month": "(this month)" },
-  "rule": { "daily": "Every day", "weekdays": "Specific weekdays", "monthDays": "Specific days of month", "monthDaysText": "Monthly on {{days}}" },
+  "unit": {
+    "check": "Check",
+    "count": "Count",
+    "minutes": "Minutes",
+    "hours": "Hours",
+    "custom": "Custom"
+  },
+  "unitShort": {
+    "check": "×",
+    "count": "×",
+    "minutes": "m",
+    "hours": "h"
+  },
+  "interval": {
+    "day": "per day",
+    "week": "per week",
+    "month": "per month"
+  },
+  "intervalThis": {
+    "week": "(this week)",
+    "month": "(this month)"
+  },
+  "rule": {
+    "daily": "Every day",
+    "weekdays": "Specific weekdays",
+    "monthDays": "Specific days of month",
+    "monthDaysText": "Monthly on {{days}}"
+  },
   "today": {
     "title": "Today",
     "backToToday": "Back to today",
     "empty": "No habits yet. Tap ＋ at the top right to add one.",
     "search": "Search",
     "record": "Log {{name}}",
-    "filter": { "all": "All", "pending": "To do", "done": "Done" }
+    "filter": {
+      "all": "All",
+      "pending": "To do",
+      "done": "Done"
+    },
+    "summary": {
+      "completed": "Done",
+      "pending": "Left",
+      "failed": "Failed",
+      "skipped": "Skipped",
+      "todo": "To-dos"
+    },
+    "view": {
+      "habits": "Habits",
+      "todos": "To-dos"
+    }
   },
   "menu": {
     "note": "Add note",
@@ -90,7 +158,8 @@
       "streaks": "Streaks",
       "success": "Success rate",
       "habitChart": "Habit chart",
-      "overview": "Week & year overview"
+      "overview": "Week & year overview",
+      "insights": "What works · what doesn't"
     }
   },
   "timer": {
@@ -110,19 +179,34 @@
     "habits": "Habits",
     "hideCompleted": "Hide completed",
     "hideFailed": "Hide failed",
-    "hideSkipped": "Hide skipped"
+    "hideSkipped": "Hide skipped",
+    "progressDisplay": "Progress display",
+    "progress": {
+      "fill": "Fill bar",
+      "fillPercent": "Bar + %",
+      "off": "Off"
+    }
   },
   "settings": {
     "title": "Settings",
     "general": "General",
     "language": "Language",
     "theme": "Theme",
-    "themes": { "dark": "Dark", "light": "Light", "system": "System" },
+    "themes": {
+      "dark": "Dark",
+      "light": "Light",
+      "system": "System"
+    },
     "accent": "Accent color",
     "dayStartsAt": "Day starts at",
     "weekStartsOn": "Week starts on",
     "rowChart": "Row mini chart",
-    "charts": { "none": "None", "bar": "Bars", "grid": "Grid", "line": "Line" },
+    "charts": {
+      "none": "None",
+      "bar": "Bars",
+      "grid": "Grid",
+      "line": "Line"
+    },
     "groups": "Groups",
     "groupName": "Group name",
     "addGroup": "Add group",
@@ -147,5 +231,105 @@
     "none": "No achievements yet.",
     "days": "{{n}} days",
     "reached": "{{name}}: {{n}}-day streak!"
+  },
+  "tabs": {
+    "today": "Habits",
+    "recommend": "Discover",
+    "stats": "Stats",
+    "settings": "Settings"
+  },
+  "todo": {
+    "placeholder": "Add a to-do",
+    "add": "Add",
+    "empty": "No to-dos.",
+    "section": {
+      "overdue": "Overdue",
+      "today": "Today",
+      "upcoming": "Upcoming",
+      "done": "Done"
+    }
+  },
+  "recommend": {
+    "title": "Discover",
+    "prefs": "Personalize",
+    "categories": "Interests",
+    "times": "Usual time",
+    "difficulty": "Difficulty",
+    "add": "Add",
+    "allAdded": "You've added every suggestion.",
+    "reason": {
+      "category": "Your interest",
+      "time": "Your time",
+      "difficulty": "Your difficulty",
+      "easyStart": "Easy to start",
+      "nextStep": "Next step in an area you keep up"
+    }
+  },
+  "category": {
+    "health": "Health",
+    "exercise": "Exercise",
+    "study": "Learning",
+    "mind": "Mind",
+    "sleep": "Sleep",
+    "tidy": "Home & life",
+    "restraint": "Cut back"
+  },
+  "timeOfDay": {
+    "morning": "Morning",
+    "day": "Daytime",
+    "evening": "Evening",
+    "any": "Anytime"
+  },
+  "difficulty": {
+    "any": "Any",
+    "easy": "Easy",
+    "medium": "Medium",
+    "hard": "Hard"
+  },
+  "templates": {
+    "water": "Drink water",
+    "vitamins": "Take vitamins",
+    "floss": "Floss",
+    "fruit": "Eat fruit",
+    "salad": "Veggie meal",
+    "walk": "Walk",
+    "stretch": "Stretch",
+    "pushups": "Push-ups",
+    "cycle": "Cycling",
+    "run": "Run",
+    "gym": "Go to the gym",
+    "read": "Read",
+    "language": "Study a language",
+    "coding": "Practice coding",
+    "instrument": "Practice an instrument",
+    "deepWork": "Deep work",
+    "meditate": "Meditate",
+    "gratitude": "Gratitude note",
+    "journal": "Journal",
+    "sunlight": "Morning sunlight",
+    "wakeOnTime": "Wake up on time",
+    "sleepOnTime": "Go to bed on time",
+    "screenOff": "Screens off before bed",
+    "makeBed": "Make the bed",
+    "planDay": "Plan the day",
+    "tidyDesk": "Tidy the desk",
+    "budget": "Track spending",
+    "sugar": "Sweets",
+    "sns": "Social media",
+    "games": "Gaming",
+    "alcohol": "Alcohol",
+    "smoking": "Smoking"
+  },
+  "insights": {
+    "window": "Last {{n}} days",
+    "noData": "Not enough records yet.",
+    "missed": "missed {{n}}",
+    "weekday": "Completion by weekday",
+    "weakest": "You miss most on {{day}} ({{rate}}).",
+    "tier": {
+      "strong": "Going well",
+      "shaky": "Wobbly",
+      "hard": "Struggling"
+    }
   }
 }

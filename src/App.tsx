@@ -3,38 +3,49 @@ import { useTranslation } from 'react-i18next';
 import { colorOf } from './components/palette';
 import { Sheet } from './components/ui';
 import { EditorScreen } from './features/habit-editor/EditorScreen';
+import { RecommendScreen } from './features/recommend/RecommendScreen';
 import { DetailScreen } from './features/habit-detail/DetailScreen';
 import { SettingsScreen } from './features/settings/SettingsScreen';
 import { StatsScreen } from './features/stats/StatsScreen';
 import { TimerScreen } from './features/timer/TimerScreen';
 import { SortScreen } from './features/today/SortScreen';
 import { TodayScreen } from './features/today/TodayScreen';
-import { NavCtx, type Nav, type Route } from './nav';
+import { NavCtx, type Nav, type Route, type Tab } from './nav';
 import { useStore } from './store';
 
 function Screen({ route }: { route: Route }) {
   switch (route.name) {
-    case 'today': return <TodayScreen />;
-    case 'edit': return <EditorScreen habitId={route.habitId} />;
+    case 'edit': return <EditorScreen habitId={route.habitId} templateId={route.templateId} />;
     case 'detail': return <DetailScreen habitId={route.habitId} />;
-    case 'stats': return <StatsScreen />;
-    case 'settings': return <SettingsScreen />;
     case 'sort': return <SortScreen />;
     case 'timer': return <TimerScreen habitId={route.habitId} />;
   }
 }
 
+const TABS: { tab: Tab; icon: string }[] = [
+  { tab: 'today', icon: '☰' },
+  { tab: 'recommend', icon: '✦' },
+  { tab: 'stats', icon: '▥' },
+  { tab: 'settings', icon: '⚙︎' },
+];
+
 export default function App() {
   const { t } = useTranslation();
   const s = useStore();
-  const [stack, setStack] = useState<Route[]>([{ name: 'today' }]);
+  const [tab, setTab] = useState<Tab>('today');
+  const [stack, setStack] = useState<Route[]>([]);
   const nav = useMemo<Nav>(
     () => ({
       go: (r) => setStack((st) => [...st, r]),
-      back: () => setStack((st) => (st.length > 1 ? st.slice(0, -1) : st)),
+      back: () => setStack((st) => st.slice(0, -1)),
+      setTab: (t) => {
+        setStack([]);
+        setTab(t);
+      },
     }),
     [],
   );
+  const onRoot = stack.length === 0;
 
   const { theme, accentColor } = s.settings;
   useEffect(() => {
@@ -53,12 +64,30 @@ export default function App() {
 
   return (
     <NavCtx.Provider value={nav}>
-      {/* 아래 화면은 상태(선택 날짜, 스크롤)를 유지하도록 숨김만 */}
+      {/* 오늘 탭과 아래에 깔린 화면은 상태(선택 날짜, 스크롤)를 유지하도록 숨김만 */}
+      <div className="screen" hidden={!(onRoot && tab === 'today')}>
+        <TodayScreen />
+      </div>
+      {tab !== 'today' && (
+        <div className="screen" hidden={!onRoot}>
+          {tab === 'recommend' ? <RecommendScreen /> : tab === 'stats' ? <StatsScreen /> : <SettingsScreen />}
+        </div>
+      )}
       {stack.map((r, i) => (
         <div key={i} className="screen" hidden={i !== stack.length - 1}>
           <Screen route={r} />
         </div>
       ))}
+      {onRoot && (
+        <nav className="tabbar">
+          {TABS.map((x) => (
+            <button key={x.tab} className={tab === x.tab ? 'on' : ''} onClick={() => nav.setTab(x.tab)} aria-current={tab === x.tab ? 'page' : undefined}>
+              <span className="tab-icon">{x.icon}</span>
+              <span>{t(`tabs.${x.tab}`)}</span>
+            </button>
+          ))}
+        </nav>
+      )}
       {s.celebrate.length > 0 && (
         <Sheet onClose={s.dismissCelebrate}>
           <div className="celebrate">

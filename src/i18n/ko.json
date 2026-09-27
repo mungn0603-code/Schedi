@@ -1,26 +1,94 @@
 {
-  "app": { "name": "습관" },
-  "common": { "back": "뒤로", "done": "완료", "more": "더보기", "next": "다음", "prev": "이전", "ok": "확인", "save": "저장" },
-  "dow": { "0": "일", "1": "월", "2": "화", "3": "수", "4": "목", "5": "금", "6": "토" },
-  "dowLong": { "0": "일요일", "1": "월요일", "2": "화요일", "3": "수요일", "4": "목요일", "5": "금요일", "6": "토요일" },
-  "type": { "good": "좋은 습관", "bad": "나쁜 습관", "todo": "할 일" },
+  "app": {
+    "name": "습관"
+  },
+  "common": {
+    "back": "뒤로",
+    "done": "완료",
+    "more": "더보기",
+    "next": "다음",
+    "prev": "이전",
+    "ok": "확인",
+    "save": "저장"
+  },
+  "dow": {
+    "0": "일",
+    "1": "월",
+    "2": "화",
+    "3": "수",
+    "4": "목",
+    "5": "금",
+    "6": "토"
+  },
+  "dowLong": {
+    "0": "일요일",
+    "1": "월요일",
+    "2": "화요일",
+    "3": "수요일",
+    "4": "목요일",
+    "5": "금요일",
+    "6": "토요일"
+  },
+  "type": {
+    "good": "좋은 습관",
+    "bad": "나쁜 습관",
+    "todo": "할 일"
+  },
   "typeHint": {
     "good": "목표에 도달하면 완료됩니다.",
     "bad": "한도에 도달하면 즉시 실패, 기간이 끝날 때까지 한도 아래면 자동 완료됩니다.",
     "todo": "지정한 날짜에 한 번 완료하면 끝나는 할 일입니다."
   },
-  "unit": { "check": "체크", "count": "횟수", "minutes": "분", "hours": "시간", "custom": "직접 입력" },
-  "unitShort": { "check": "회", "count": "회", "minutes": "분", "hours": "시간" },
-  "interval": { "day": "하루에", "week": "일주일에", "month": "한 달에" },
-  "intervalThis": { "week": "(이번 주)", "month": "(이번 달)" },
-  "rule": { "daily": "매일", "weekdays": "특정 요일", "monthDays": "매월 특정 날짜", "monthDaysText": "매월 {{days}}일" },
+  "unit": {
+    "check": "체크",
+    "count": "횟수",
+    "minutes": "분",
+    "hours": "시간",
+    "custom": "직접 입력"
+  },
+  "unitShort": {
+    "check": "회",
+    "count": "회",
+    "minutes": "분",
+    "hours": "시간"
+  },
+  "interval": {
+    "day": "하루에",
+    "week": "일주일에",
+    "month": "한 달에"
+  },
+  "intervalThis": {
+    "week": "(이번 주)",
+    "month": "(이번 달)"
+  },
+  "rule": {
+    "daily": "매일",
+    "weekdays": "특정 요일",
+    "monthDays": "매월 특정 날짜",
+    "monthDaysText": "매월 {{days}}일"
+  },
   "today": {
     "title": "오늘",
     "backToToday": "오늘로 돌아가기",
     "empty": "아직 습관이 없습니다. 오른쪽 위 ＋로 추가하세요.",
     "search": "검색",
     "record": "{{name}} 기록",
-    "filter": { "all": "전체", "pending": "남음", "done": "끝남" }
+    "filter": {
+      "all": "전체",
+      "pending": "남음",
+      "done": "끝남"
+    },
+    "summary": {
+      "completed": "완료",
+      "pending": "남음",
+      "failed": "실패",
+      "skipped": "건너뜀",
+      "todo": "할 일"
+    },
+    "view": {
+      "habits": "습관",
+      "todos": "할 일"
+    }
   },
   "menu": {
     "note": "메모 추가",
@@ -90,7 +158,8 @@
       "streaks": "스트릭",
       "success": "성공률",
       "habitChart": "습관별 그래프",
-      "overview": "주간·연간 개요"
+      "overview": "주간·연간 개요",
+      "insights": "할 수 있는 것 · 못한 것"
     }
   },
   "timer": {
@@ -110,19 +179,34 @@
     "habits": "습관",
     "hideCompleted": "완료 숨기기",
     "hideFailed": "실패 숨기기",
-    "hideSkipped": "건너뜀 숨기기"
+    "hideSkipped": "건너뜀 숨기기",
+    "progressDisplay": "진행률 보기",
+    "progress": {
+      "fill": "채움 막대",
+      "fillPercent": "막대 + %",
+      "off": "끔"
+    }
   },
   "settings": {
     "title": "설정",
     "general": "일반",
     "language": "언어",
     "theme": "테마",
-    "themes": { "dark": "다크", "light": "라이트", "system": "시스템" },
+    "themes": {
+      "dark": "다크",
+      "light": "라이트",
+      "system": "시스템"
+    },
     "accent": "강조색",
     "dayStartsAt": "하루 시작 시각",
     "weekStartsOn": "주 시작 요일",
     "rowChart": "행 미니 차트",
-    "charts": { "none": "없음", "bar": "막대", "grid": "격자", "line": "선" },
+    "charts": {
+      "none": "없음",
+      "bar": "막대",
+      "grid": "격자",
+      "line": "선"
+    },
     "groups": "그룹",
     "groupName": "그룹 이름",
     "addGroup": "그룹 추가",
@@ -147,5 +231,105 @@
     "none": "아직 성취가 없습니다.",
     "days": "{{n}}일",
     "reached": "{{name}} {{n}}일 연속 달성!"
+  },
+  "tabs": {
+    "today": "습관",
+    "recommend": "추천",
+    "stats": "통계",
+    "settings": "설정"
+  },
+  "todo": {
+    "placeholder": "할 일 추가",
+    "add": "추가",
+    "empty": "할 일이 없습니다.",
+    "section": {
+      "overdue": "지난 할 일",
+      "today": "오늘",
+      "upcoming": "예정",
+      "done": "완료"
+    }
+  },
+  "recommend": {
+    "title": "추천",
+    "prefs": "나에게 맞추기",
+    "categories": "관심 분야",
+    "times": "주로 하는 시간",
+    "difficulty": "난이도",
+    "add": "추가",
+    "allAdded": "추천할 습관을 모두 추가했습니다.",
+    "reason": {
+      "category": "관심 분야",
+      "time": "선호 시간대",
+      "difficulty": "원하는 난이도",
+      "easyStart": "쉽게 시작하기 좋아요",
+      "nextStep": "잘 지키는 분야의 다음 단계"
+    }
+  },
+  "category": {
+    "health": "건강",
+    "exercise": "운동",
+    "study": "공부·성장",
+    "mind": "마음",
+    "sleep": "수면",
+    "tidy": "정리·생활",
+    "restraint": "줄이기"
+  },
+  "timeOfDay": {
+    "morning": "아침",
+    "day": "낮",
+    "evening": "저녁",
+    "any": "언제든"
+  },
+  "difficulty": {
+    "any": "상관없음",
+    "easy": "쉬움",
+    "medium": "보통",
+    "hard": "어려움"
+  },
+  "templates": {
+    "water": "물 마시기",
+    "vitamins": "비타민 챙기기",
+    "floss": "치실 하기",
+    "fruit": "과일 먹기",
+    "salad": "채소 한 끼",
+    "walk": "걷기",
+    "stretch": "스트레칭",
+    "pushups": "팔굽혀펴기",
+    "cycle": "자전거 타기",
+    "run": "달리기",
+    "gym": "헬스장 가기",
+    "read": "독서",
+    "language": "외국어 공부",
+    "coding": "코딩 공부",
+    "instrument": "악기 연습",
+    "deepWork": "집중 작업",
+    "meditate": "명상",
+    "gratitude": "감사 일기",
+    "journal": "일기 쓰기",
+    "sunlight": "아침 햇빛 쬐기",
+    "wakeOnTime": "제시간에 일어나기",
+    "sleepOnTime": "제시간에 자기",
+    "screenOff": "자기 전 화면 끄기",
+    "makeBed": "침대 정리하기",
+    "planDay": "하루 계획 세우기",
+    "tidyDesk": "책상 정리",
+    "budget": "가계부 쓰기",
+    "sugar": "단 음식",
+    "sns": "SNS 사용",
+    "games": "게임",
+    "alcohol": "음주",
+    "smoking": "흡연"
+  },
+  "insights": {
+    "window": "최근 {{n}}일 기준",
+    "noData": "아직 판정할 기록이 없습니다.",
+    "missed": "놓침 {{n}}회",
+    "weekday": "요일별 완료율",
+    "weakest": "{{day}}에 가장 자주 놓칩니다 ({{rate}}).",
+    "tier": {
+      "strong": "잘 지키는 습관",
+      "shaky": "흔들리는 습관",
+      "hard": "어려운 습관"
+    }
   }
 }

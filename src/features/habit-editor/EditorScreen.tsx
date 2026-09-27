@@ -4,6 +4,7 @@ import { COLORS, ICONS } from '../../components/palette';
 import { Header, Toggle } from '../../components/ui';
 import { saveHabit } from '../../db/actions';
 import { uid } from '../../db/db';
+import { CATALOG } from '../../domain/recommend';
 import { planAt } from '../../domain/status';
 import type { Goal, GoalInterval, GoalUnit, Habit, HabitType, RepeatRule } from '../../domain/types';
 import { useNav } from '../../nav';
@@ -13,21 +14,23 @@ const UNITS: GoalUnit[] = ['check', 'count', 'minutes', 'hours', 'custom'];
 const INTERVALS: GoalInterval[] = ['day', 'week', 'month'];
 const TYPES: HabitType[] = ['good', 'bad', 'todo'];
 
-export function EditorScreen({ habitId }: { habitId?: string }) {
+export function EditorScreen({ habitId, templateId }: { habitId?: string; templateId?: string }) {
   const { t } = useTranslation();
   const s = useStore();
   const nav = useNav();
   const existing = habitId ? s.byId.get(habitId) : undefined;
   const plan = existing?.plans.length ? planAt(existing.plans, s.ctx.today) : undefined;
+  const tpl = templateId ? CATALOG.find((x) => x.id === templateId) : undefined;
 
   const [h, setH] = useState<Habit>(
     () =>
       existing?.habit ?? {
         id: uid(),
-        name: '',
-        icon: ICONS[0],
-        color: 'orange',
-        type: 'good',
+        name: tpl ? t(`templates.${tpl.id}`) : '',
+        icon: tpl?.icon ?? ICONS[0],
+        color: tpl?.color ?? 'orange',
+        type: tpl?.type ?? 'good',
+        templateId: tpl?.id,
         startsOn: s.ctx.today,
         secondaryGroupIds: [],
         streakEnabled: true,
@@ -38,8 +41,8 @@ export function EditorScreen({ habitId }: { habitId?: string }) {
         createdAt: s.now,
       },
   );
-  const [goal, setGoal] = useState<Goal>(plan?.goal ?? { value: 1, unit: 'check', interval: 'day' });
-  const [rule, setRule] = useState<RepeatRule>(plan?.rule ?? { kind: 'daily' });
+  const [goal, setGoal] = useState<Goal>(plan?.goal ?? tpl?.goal ?? { value: 1, unit: 'check', interval: 'day' });
+  const [rule, setRule] = useState<RepeatRule>(plan?.rule ?? tpl?.rule ?? { kind: 'daily' });
   const [error, setError] = useState('');
 
   const set = (p: Partial<Habit>) => setH((x) => ({ ...x, ...p }));

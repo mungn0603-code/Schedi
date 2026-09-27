@@ -7,22 +7,22 @@ import { PeriodChart } from '../../components/PeriodChart';
 import { Header, MonthCalendar, SortableList } from '../../components/ui';
 import { addDays, periodOf } from '../../domain/date';
 import { bestStreak, dailyProgress, periods, streak, successRate } from '../../domain/status';
-import { useNav } from '../../nav';
 import { useStore } from '../../store';
 import { DEFAULT_SETTINGS } from '../../db/db';
+import { habitInsights, weakestDay, weekdayRates, WINDOW_DAYS, type Tier } from '../../domain/insights';
 
 const pct = (x: number | null) => (x === null ? '–' : `${Math.round(x * 100)}%`);
 
 export function StatsScreen() {
   const { t } = useTranslation();
   const s = useStore();
-  const nav = useNav();
   const [sel, setSel] = useState<string[] | null>(null); // null = 전체
   const [reorder, setReorder] = useState(false);
   const [month, setMonth] = useState(`${s.ctx.today.slice(0, 7)}-01`);
   const [chartHabit, setChartHabit] = useState<string>('');
 
-  const active = s.list.filter((hd) => !hd.habit.archived);
+  // 할 일은 1회성이라 습관 통계에서 뺀다
+  const active = s.list.filter((hd) => !hd.habit.archived && hd.habit.type !== 'todo');
   const list = sel ? active.filter((hd) => sel.includes(hd.habit.id)) : active;
   const ps = new Map(list.map((hd) => [hd.habit.id, periods(hd, s.vacations, s.ctx)]));
   const ratio = (d: string) => {
@@ -30,9 +30,10 @@ export function StatsScreen() {
     return p.total ? p.done / p.total : null;
   };
 
+  // 새로 추가된 섹션은 저장된 순서 앞에 둔다
   const order = [
-    ...s.settings.statsSectionOrder.filter((x) => DEFAULT_SETTINGS.statsSectionOrder.includes(x)),
     ...DEFAULT_SETTINGS.statsSectionOrder.filter((x) => !s.settings.statsSectionOrder.includes(x)),
+    ...s.settings.statsSectionOrder.filter((x) => DEFAULT_SETTINGS.statsSectionOrder.includes(x)),
   ];
 
   const thisWeek = periodOf(s.ctx.today, 'week', s.ctx.weekStartsOn).start;
@@ -40,6 +41,51 @@ export function StatsScreen() {
   const lastEnd = addDays(thisWeek, -1);
 
   const sectionsById: Record<string, () => ReactNode> = {
+    // 할 수 있는 것·못한 것 (SPEC 5.4, ADR-0011)
+    insights: () => {
+      const ins = habitInsights(list, s.vacations, s.ctx);
+      const wd = weekdayRates(list, s.vacations, s.ctx);
+      const weak = weakestDay(wd);
+      const tiers: Tier[] = ['strong', 'shaky', 'hard'];
+      return (
+        <>
+          <p className="muted">{t('insights.window', { n: WINDOW_DAYS })}</p>
+          {!ins.length && <p className="muted">{t('insights.noData')}</p>}
+          {tiers.map((tier) => {
+            const xs = ins.filter((x) => x.tier === tier);
+            if (!xs.length) return null;
+            return (
+              <div key={tier} className={`tier tier-${tier}`}>
+                <h3>{t(`insights.tier.${tier}`)} <span className="muted">{xs.length}</span></h3>
+                <ul className="stat-list">
+                  {xs.map((x) => (
+                    <li key={x.hd.habit.id} className="bar-item">
+                      <span>{x.hd.habit.icon} {x.hd.habit.name}</span>
+                      <b>
+                        {pct(x.rate)}
+                        {x.missed > 0 && <small className="muted"> · {t('insights.missed', { n: x.missed })}</small>}
+                      </b>
+                      <i style={{ width: `${x.rate * 100}%`, background: `var(--tier-${tier})` }} />
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            );
+          })}
+          <h3>{t('insights.weekday')}</h3>
+          <div className="weekday-bars">
+            {[0, 1, 2, 3, 4, 5, 6].map((i) => (s.ctx.weekStartsOn + i) % 7).map((d) => (
+              <div key={d} className={d === weak ? 'weak' : ''}>
+                <span className="bar"><i style={{ height: `${(wd[d] ?? 0) * 100}%` }} /></span>
+                <small>{pct(wd[d])}</small>
+                <span>{t(`dow.${d}`)}</span>
+              </div>
+            ))}
+          </div>
+          {weak !== null && <p className="hint">{t('insights.weakest', { day: t(`dowLong.${weak}`), rate: pct(wd[weak]) })}</p>}
+        </>
+      );
+    },
     // 주간 요약 (SPEC 5.4, 항목은 [가정])
     recap: () => {
       let done = 0;
@@ -175,7 +221,6 @@ export function StatsScreen() {
     <>
       <Header
         title={t('stats.title')}
-        onBack={nav.back}
         right={<button className="text-btn" onClick={() => setReorder(!reorder)}>{reorder ? t('common.done') : t('stats.reorder')}</button>}
       />
       <main className="content">

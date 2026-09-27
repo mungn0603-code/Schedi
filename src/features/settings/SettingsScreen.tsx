@@ -8,7 +8,6 @@ import { exportData, importData } from '../../db/backup';
 import { uid } from '../../db/db';
 import { addDays } from '../../domain/date';
 import type { RowChart, Settings, Vacation } from '../../domain/types';
-import { useNav } from '../../nav';
 import { useStore } from '../../store';
 
 const BACKUP_WARN_MS = 7 * 24 * 3600_000; // SPEC 6 [가정]
@@ -16,7 +15,6 @@ const BACKUP_WARN_MS = 7 * 24 * 3600_000; // SPEC 6 [가정]
 export function SettingsScreen() {
   const { t } = useTranslation();
   const s = useStore();
-  const nav = useNav();
   const file = useRef<HTMLInputElement>(null);
   const [vac, setVac] = useState<Vacation | null>(null);
   const [msg, setMsg] = useState('');
@@ -48,7 +46,7 @@ export function SettingsScreen() {
 
   return (
     <>
-      <Header title={t('settings.title')} onBack={nav.back} />
+      <Header title={t('settings.title')} />
       <main className="content form">
         <h2>{t('settings.general')}</h2>
         <label className="field row">
