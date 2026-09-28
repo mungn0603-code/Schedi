@@ -5,6 +5,8 @@ import { cleanTodos, MAX_TODOS, type ParsedTodo } from '../domain/todoParse';
 const MODEL = 'gemini-3.5-flash-lite';
 const URL_ = `https://generativelanguage.googleapis.com/v1beta/models/${MODEL}:generateContent`;
 export const MAX_INPUT = 2000;
+// 로컬 개발 전용 키 (.env.local). 배포 빌드에서는 DEV가 false라 값이 번들에 들어가지 않는다 (ADR-0014)
+export const DEV_KEY: string | undefined = import.meta.env.DEV ? import.meta.env.VITE_GEMINI_API_KEY : undefined;
 
 export type AgentError = 'key' | 'network' | 'quota' | 'failed';
 

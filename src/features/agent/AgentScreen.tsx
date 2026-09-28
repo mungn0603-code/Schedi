@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { MAX_INPUT, organizeTodos, type AgentError } from '../../agent/gemini';
+import { DEV_KEY, MAX_INPUT, organizeTodos, type AgentError } from '../../agent/gemini';
 import { Header } from '../../components/ui';
 import { addTodos } from '../../db/actions';
 import { parseTodos, type ParsedTodo } from '../../domain/todoParse';
@@ -10,7 +10,7 @@ import { useStore } from '../../store';
 export function AgentScreen() {
   const { t } = useTranslation();
   const s = useStore();
-  const key = s.settings.geminiApiKey;
+  const key = s.settings.geminiApiKey || DEV_KEY;
   const today = s.ctx.today;
   const [keyInput, setKeyInput] = useState('');
   const [text, setText] = useState('');
@@ -118,7 +118,7 @@ export function AgentScreen() {
             <p className="empty">{t('agent.none')}</p>
           )
         )}
-        {key && (
+        {s.settings.geminiApiKey && (
           <button className="link-btn" onClick={() => confirm(t('agent.removeKeyConfirm')) && s.setSettings({ geminiApiKey: undefined })}>
             {t('agent.removeKey')}
           </button>
