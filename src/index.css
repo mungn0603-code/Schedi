@@ -209,13 +209,15 @@ h3 { font-size: 13px; color: var(--muted); margin: 12px 0 6px; }
 .tabbar button.on { color: var(--accent); background: var(--card2); }
 .content { padding-bottom: calc(env(safe-area-inset-bottom) + 96px); }
 
-/* 스와이프 삭제 */
-.swipe-wrap { position: relative; margin-bottom: 8px; border-radius: var(--radius); overflow: hidden; }
-.swipe-wrap .habit-row { margin-bottom: 0; transition: transform 0.2s; }
-.swipe-wrap .habit-row.swiping { transition: none; }
-.swipe-delete { position: absolute; inset: 0 0 0 auto; width: 88px; background: var(--danger); color: #fff; font-weight: 700; }
-/* 반투명 행(건너뜀·미래 날짜) 뒤로 삭제 칸이 비치지 않게 밀었을 때만 보인다 */
-.swipe-wrap:not(.revealed) .swipe-delete { visibility: hidden; }
+/* 길게 누르기: 누르는 동안 살짝 작아지고 메뉴가 뜨면 되돌아온다 (ADR-0016) */
+.habit-row { transition: transform 0.2s ease-out; }
+.habit-row.pressing { transform: scale(0.96); transition: transform 0.5s ease-in; }
+.habit-row.todo { touch-action: pan-x pan-y; }
+.sheet-backdrop { animation: fade-in 0.2s ease-out; }
+.sheet { animation: sheet-up 0.28s cubic-bezier(0.2, 0.9, 0.3, 1.1); }
+@keyframes fade-in { from { opacity: 0; } }
+@keyframes sheet-up { from { transform: translateY(100%); } }
+@media (prefers-reduced-motion: reduce) { .habit-row, .sheet, .sheet-backdrop { animation: none; transition: none; } }
 
 /* 오늘 현황 */
 .summary { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; margin-bottom: 12px; }

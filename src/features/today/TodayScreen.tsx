@@ -28,7 +28,7 @@ export function TodayScreen() {
   const [menu, setMenu] = useState<{ hd: HabitData; period: Period; date: string } | null>(null);
   const [view, setView] = useState<'habits' | 'todos'>('habits');
   // 습관·할 일을 가로로 붙인 scroll-snap 페이지. 손가락을 따라 넘어가고 위 표시도 함께 움직인다 (ADR-0014)
-  // 습관 행은 touch-action: pan-y라 행 위 가로 제스처는 삭제·진행량이 그대로 받는다
+  // 습관 행은 touch-action: pan-y라 오른쪽 드래그는 진행량이 받고, 왼쪽 밀기는 아래 onTouchEnd가 넘긴다
   const pager = useRef<HTMLDivElement>(null);
   const seg = useRef<HTMLDivElement>(null);
   const goView = (v: 'habits' | 'todos') => {
@@ -41,11 +41,12 @@ export function TodayScreen() {
     seg.current?.style.setProperty('--p', String(Math.min(1, Math.max(0, p))));
     setView(p > 0.5 ? 'todos' : 'habits');
   };
-  // 페이지 밖(현황 카드 등)에서 민 가로 스와이프도 전환
+  // 페이지 밖(현황 카드 등)과 습관 행에서 민 가로 스와이프도 전환
   const touch = useRef<{ x: number; y: number } | null>(null);
   const onTouchStart = (e: TouchEvent) => {
     const el = e.target as HTMLElement;
-    touch.current = el.closest('.pager, input, textarea') ? null : { x: e.touches[0].clientX, y: e.touches[0].clientY };
+    const inPager = el.closest('.pager') && !el.closest('.habit-row:not(.todo)');
+    touch.current = inPager || el.closest('input, textarea') ? null : { x: e.touches[0].clientX, y: e.touches[0].clientY };
   };
   const onTouchEnd = (e: TouchEvent) => {
     const t0 = touch.current;
