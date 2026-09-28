@@ -63,7 +63,7 @@ export function EditorScreen({ habitId, templateId }: { habitId?: string; templa
     const habit: Habit = {
       ...h,
       name: h.name.trim(),
-      endsOn: isTodo ? h.startsOn : h.endsOn || undefined,
+      endsOn: isTodo ? h.endsOn || h.startsOn : h.endsOn || undefined, // 할 일 마감일 (ADR-0015)
       secondaryGroupIds: h.secondaryGroupIds.filter((x) => x !== h.mainGroupId),
       timer: isTime ? (h.timer ?? { autoStopAtGoal: true, keepScreenOn: false }) : h.timer,
     };
@@ -188,15 +188,13 @@ export function EditorScreen({ habitId, templateId }: { habitId?: string; templa
 
         <div className="field inline">
           <label>
-            <span>{isTodo ? t('editor.date') : t('editor.startsOn')}</span>
+            <span>{t('editor.startsOn')}</span>
             <input type="date" value={h.startsOn} onChange={(e) => e.target.value && set({ startsOn: e.target.value })} />
           </label>
-          {!isTodo && (
-            <label>
-              <span>{t('editor.endsOn')}</span>
-              <input type="date" value={h.endsOn ?? ''} onChange={(e) => set({ endsOn: e.target.value || undefined })} />
-            </label>
-          )}
+          <label>
+            <span>{isTodo ? t('editor.deadline') : t('editor.endsOn')}</span>
+            <input type="date" value={h.endsOn ?? ''} onChange={(e) => set({ endsOn: e.target.value || undefined })} />
+          </label>
         </div>
 
         {s.groups.length > 0 && (

@@ -124,9 +124,9 @@
     "customUnit": "단위 이름 (예: 페이지)",
     "repeat": "반복",
     "planHint": "반복·목표 변경은 오늘부터 적용되고, 지난 기록 판정은 바뀌지 않습니다.",
-    "date": "날짜",
     "startsOn": "시작일",
     "endsOn": "종료일",
+    "deadline": "마감일",
     "mainGroup": "주 그룹",
     "noGroup": "없음",
     "secondaryGroups": "보조 그룹",
@@ -256,11 +256,15 @@
     "bulkAdd": "{{count}}개 추가",
     "empty": "할 일이 없습니다.",
     "section": {
-      "overdue": "지난 할 일",
-      "today": "오늘",
-      "upcoming": "예정",
+      "overdue": "기한 지남",
+      "today": "오늘 마감",
+      "week": "이번 주",
+      "later": "나중에",
       "done": "완료"
-    }
+    },
+    "dday": "D-{{n}}",
+    "dueToday": "오늘 마감",
+    "overdueDays": "{{n}}일 지남"
   },
   "recommend": {
     "title": "추천",

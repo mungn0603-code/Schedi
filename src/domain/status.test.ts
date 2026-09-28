@@ -161,3 +161,31 @@ describe('SPEC 8장 Phase 2', () => {
     expect(dailyProgress([a, b, habit({ done: [3], exclude: true })], [], ctx(day(3)), day(3))).toEqual(base);
   });
 });
+
+describe('SPEC 8장 Phase 8 (ADR-0015)', () => {
+  const todo = (start: number, end: number, done: number[] = []) => {
+    const hd = habit({ type: 'todo', done });
+    hd.habit.startsOn = day(start);
+    hd.habit.endsOn = day(end);
+    return hd;
+  };
+
+  it('T33 기간 할 일 6/3~6/7은 기간 전체가 한 기간, 매일 예정', () => {
+    const hd = todo(3, 7);
+    const p = periodAt(hd, [], ctx(day(4)), day(4))!;
+    expect([p.start, p.end, p.status]).toEqual([day(3), day(7), 'pending']);
+    expect(isDue(hd, day(2))).toBe(false);
+    expect(isDue(hd, day(7))).toBe(true);
+    expect(periods(hd, [], ctx(day(10)))).toHaveLength(1);
+  });
+
+  it('T34 시작 전에 완료해도, 기간 중 다른 날 완료해도 completed', () => {
+    expect(periodAt(todo(3, 7, [1]), [], ctx(day(5)), day(5))!.status).toBe('completed');
+    expect(periodAt(todo(3, 7, [4]), [], ctx(day(6)), day(6))!.status).toBe('completed');
+  });
+
+  it('T35 마감일이 지나도록 기록 없음 → missed, 늦게 완료 → completed', () => {
+    expect(periods(todo(3, 7), [], ctx(day(8)))[0].status).toBe('missed');
+    expect(periods(todo(3, 7, [9]), [], ctx(day(9)))[0].status).toBe('completed');
+  });
+});

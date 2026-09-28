@@ -53,3 +53,22 @@ describe('cleanTodos', () => {
     expect(cleanTodos({ todos: [] }, T)).toEqual([]);
   });
 });
+
+describe('cleanTodos 시작일 (ADR-0015)', () => {
+  it('T36 시작일은 마감일보다 앞일 때만 유지', () => {
+    expect(
+      cleanTodos(
+        [
+          { name: '여행 준비', start: '2026-10-05', date: '2026-10-07' },
+          { name: '독서', start: '2026-10-09', date: '2026-10-07' },
+          { name: '청소', start: 'x', date: '2026-10-07' },
+        ],
+        T,
+      ),
+    ).toEqual([
+      { name: '여행 준비', date: '2026-10-07', start: '2026-10-05' },
+      { name: '독서', date: '2026-10-07' },
+      { name: '청소', date: '2026-10-07' },
+    ]);
+  });
+});

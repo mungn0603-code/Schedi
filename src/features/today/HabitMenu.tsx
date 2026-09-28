@@ -19,7 +19,8 @@ export function HabitMenu({ hd, period, date, onClose }: { hd: HabitData; period
   const { habit } = hd;
   const id = habit.id;
   const mark = hd.marks.find((m) => m.date === date)?.mark;
-  const dayLogs = hd.logs.filter((l) => logicalDate(l.timestamp, s.ctx.dayStartsAt) === date);
+  // 할 일의 초기화는 어느 날 기록이든 전부 (ADR-0015)
+  const dayLogs = hd.habit.type === 'todo' ? hd.logs : hd.logs.filter((l) => logicalDate(l.timestamp, s.ctx.dayStartsAt) === date);
   const ts = timestampFor(date, s.ctx.dayStartsAt, s.ctx.today, s.now);
   const future = date > s.ctx.today;
   const goal = period.plan.goal;

@@ -78,7 +78,7 @@ docs/
 |---|---|
 | [SPEC.md](SPEC.md) | 명세 원본. 데이터 모델, 도메인 규칙, 화면, 구현 단계, 테스트 케이스 |
 | [docs/features/](docs/features/README.md) | 기능별 요약: 사용법, 코드 위치, 관련 ADR, 테스트 |
-| [docs/adr/](docs/adr) | 설계 결정 기록 (ADR-0001~0014) |
+| [docs/adr/](docs/adr) | 설계 결정 기록 (ADR-0001~0015) |
 | [docs/qa/iphone-checklist.md](docs/qa/iphone-checklist.md) | iPhone 실사용 점검 목록과 자동 점검 결과 |
 | [CLAUDE.md](CLAUDE.md) | 작업 규칙 (고정 결정, 코드 규칙, 금지 사항) |
 

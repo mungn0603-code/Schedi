@@ -52,6 +52,12 @@ export function sumsByDate(hd: HabitData, dayStartsAt: string): Map<string, numb
   return m;
 }
 
+// 할 일은 시작일~마감일 전체가 한 기간 (ADR-0015)
+function spanOf(hd: HabitData, date: string, plan: RepeatPlan, weekStartsOn: number) {
+  const h = hd.habit;
+  return h.type === 'todo' ? { start: h.startsOn, end: h.endsOn ?? h.startsOn } : periodOf(date, plan.goal.interval, weekStartsOn);
+}
+
 // SPEC 4.4. 주·월 기간: 예정일이 모두 휴가면 skipped, 기간 내 DayMark 하나라도 있으면 그 표시 적용 (ADR-0006)
 function statusOf(
   hd: HabitData,
@@ -60,11 +66,14 @@ function statusOf(
   p: Omit<Period, 'status' | 'sum'>,
   sums: Map<string, number>,
 ): Period {
+  // 할 일은 기간 밖(시작 전·마감 후)에 한 기록·표시도 인정 (ADR-0015)
+  const todo = hd.habit.type === 'todo';
   let sum = 0;
-  for (const d of eachDay(p.start, p.end)) sum += sums.get(d) ?? 0;
+  if (todo) for (const v of sums.values()) sum += v;
+  else for (const d of eachDay(p.start, p.end)) sum += sums.get(d) ?? 0;
   const mk = (status: Status): Period => ({ ...p, sum, status });
   if (p.dueDays.every((d) => onVacation(vacations, hd.habit.id, d))) return mk('skipped');
-  const marks = hd.marks.filter((m) => p.start <= m.date && m.date <= p.end);
+  const marks = todo ? hd.marks : hd.marks.filter((m) => p.start <= m.date && m.date <= p.end);
   if (marks.some((m) => m.mark === 'skipped')) return mk('skipped');
   if (marks.some((m) => m.mark === 'failed')) return mk('failed');
   const goal = p.plan.goal.value;
@@ -82,7 +91,7 @@ export function periods(hd: HabitData, vacations: Vacation[], ctx: Ctx, until = 
   for (const d of eachDay(hd.habit.startsOn, last)) {
     if (!scheduled(hd.habit, hd.plans, d)) continue;
     const plan = planAt(hd.plans, d);
-    const { start, end } = periodOf(d, plan.goal.interval, ctx.weekStartsOn);
+    const { start, end } = spanOf(hd, d, plan, ctx.weekStartsOn);
     const p = map.get(start);
     if (p) p.dueDays.push(d);
     else map.set(start, { start, end, plan, dueDays: [d] });
@@ -95,7 +104,7 @@ export function periods(hd: HabitData, vacations: Vacation[], ctx: Ctx, until = 
 export function periodAt(hd: HabitData, vacations: Vacation[], ctx: Ctx, date: string): Period | null {
   if (!hd.plans.length || !scheduled(hd.habit, hd.plans, date)) return null;
   const plan = planAt(hd.plans, date);
-  const { start, end } = periodOf(date, plan.goal.interval, ctx.weekStartsOn);
+  const { start, end } = spanOf(hd, date, plan, ctx.weekStartsOn);
   const dueDays = [...eachDay(start, end)].filter((d) => scheduled(hd.habit, hd.plans, d));
   return statusOf(hd, vacations, ctx, { start, end, plan, dueDays }, sumsByDate(hd, ctx.dayStartsAt));
 }

@@ -114,9 +114,9 @@ export async function stopTimer(t: TimerState, now: number, goal: Goal, value?: 
 
 export const markAlerted = (t: TimerState, now: number) => db.timers.put({ ...t, lastAlertAt: elapsedMs(t, now) });
 
-// 할 일 여러 개를 한 번에 추가. 할 일은 날짜 하나짜리 습관 (ADR-0003)
-export async function addTodos(list: { name: string; date: string }[], order: number, now: number, today: string) {
-  for (const [i, { name, date }] of list.entries())
+// 할 일 여러 개를 한 번에 추가. date = 마감일, 시작일 기본은 오늘 (마감일이 과거면 마감일) (ADR-0015)
+export async function addTodos(list: { name: string; date: string; start?: string }[], order: number, now: number, today: string) {
+  for (const [i, { name, date, start }] of list.entries())
     await saveHabit(
       {
         id: uid(),
@@ -124,7 +124,7 @@ export async function addTodos(list: { name: string; date: string }[], order: nu
         icon: '📝',
         color: 'blue',
         type: 'todo',
-        startsOn: date,
+        startsOn: start ?? (date < today ? date : today),
         endsOn: date,
         secondaryGroupIds: [],
         streakEnabled: false,

@@ -124,9 +124,9 @@
     "customUnit": "Unit name (e.g. pages)",
     "repeat": "Repeat",
     "planHint": "Schedule and goal changes apply from today; past results stay the same.",
-    "date": "Date",
     "startsOn": "Start date",
     "endsOn": "End date",
+    "deadline": "Due date",
     "mainGroup": "Main group",
     "noGroup": "None",
     "secondaryGroups": "Secondary groups",
@@ -257,10 +257,14 @@
     "empty": "No to-dos.",
     "section": {
       "overdue": "Overdue",
-      "today": "Today",
-      "upcoming": "Upcoming",
+      "today": "Due today",
+      "week": "This week",
+      "later": "Later",
       "done": "Done"
-    }
+    },
+    "dday": "D-{{n}}",
+    "dueToday": "Due today",
+    "overdueDays": "{{n}}d overdue"
   },
   "recommend": {
     "title": "Discover",

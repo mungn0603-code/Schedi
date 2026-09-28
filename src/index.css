@@ -230,7 +230,7 @@ h3 { font-size: 13px; color: var(--muted); margin: 12px 0 6px; }
 .quick-add input:first-child { flex: 1; }
 .quick-add input[type='date'] { width: 130px; }
 /* 에이전트 */
-.agent { display: flex; flex-direction: column; gap: 10px; }
+.agent { display: flex; flex-direction: column; gap: 10px; padding-top: 8px; }
 .agent textarea { resize: vertical; }
 .agent ol { padding-left: 18px; }
 .agent a { color: var(--accent); }

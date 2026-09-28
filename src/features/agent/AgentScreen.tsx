@@ -6,6 +6,8 @@ import { addTodos } from '../../db/actions';
 import { parseTodos, type ParsedTodo } from '../../domain/todoParse';
 import { useStore } from '../../store';
 
+const md = (d: string) => d.slice(5).replace('-', '/');
+
 // 에이전트 탭: 자유롭게 쓴 글을 할 일로 정리해 한 번에 추가 (SPEC 5.11, ADR-0014)
 export function AgentScreen() {
   const { t } = useTranslation();
@@ -26,7 +28,7 @@ export function AgentScreen() {
     }
     setBusy(true);
     try {
-      setItems(await organizeTodos(key, text, today, today));
+      setItems(await organizeTodos(key, text, today, today, s.ctx.weekStartsOn));
     } catch (e) {
       // AI 실패 시 기기 안 규칙으로 대신 정리
       setItems(parseTodos(text, today, today));
@@ -101,7 +103,7 @@ export function AgentScreen() {
                 {items.map((x, i) => (
                   <li key={`${x.date}|${x.name}`}>
                     <span>{x.name}</span>
-                    <small>{x.date}</small>
+                    <small>{x.start ? `${md(x.start)}~${md(x.date)}` : md(x.date)}</small>
                     <button
                       className="icon-btn"
                       aria-label={t('menu.delete')}

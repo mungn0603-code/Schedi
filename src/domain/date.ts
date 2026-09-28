@@ -1,4 +1,4 @@
-import { addDays as dfAddDays, endOfMonth, format, getDay, parseISO, startOfMonth } from 'date-fns';
+import { addDays as dfAddDays, differenceInCalendarDays, endOfMonth, format, getDay, parseISO, startOfMonth } from 'date-fns';
 import type { GoalInterval } from './types';
 
 const FMT = 'yyyy-MM-dd';
@@ -23,6 +23,7 @@ export function timestampFor(date: string, dayStartsAt: string, today: string, n
   return d.getTime();
 }
 
+export const daysUntil = (from: string, to: string) => differenceInCalendarDays(parseISO(to), parseISO(from));
 export const addDays = (date: string, n: number) => format(dfAddDays(parseISO(date), n), FMT);
 export const dayOfWeek = (date: string) => getDay(parseISO(date));
 export const dayOfMonth = (date: string) => Number(date.slice(8, 10));

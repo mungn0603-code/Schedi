@@ -1,10 +1,11 @@
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
+import type { TFunction } from 'i18next';
 import { useTranslation } from 'react-i18next';
 import { goalText, ruleText } from '../../components/format';
 import { colorOf } from '../../components/palette';
 import { Ring } from '../../components/ui';
 import { addLog, deleteHabit, deleteLogs } from '../../db/actions';
-import { logicalDate, timestampFor } from '../../domain/date';
+import { daysUntil, logicalDate, timestampFor } from '../../domain/date';
 import { periods, progressOf, streak, type Period } from '../../domain/status';
 import type { HabitData } from '../../domain/types';
 import { useNav } from '../../nav';
@@ -28,12 +29,22 @@ function usePrimaryAction(hd: HabitData, period: Period, date: string) {
       if (v > 0) await s.run(() => addLog(hd.habit.id, ts, v));
       return;
     }
-    const today = hd.logs.filter((l) => logicalDate(l.timestamp, s.ctx.dayStartsAt) === date);
+    // 할 일은 어느 날 완료했든 다시 탭하면 취소 (ADR-0015)
+    const today = hd.habit.type === 'todo' ? hd.logs : hd.logs.filter((l) => logicalDate(l.timestamp, s.ctx.dayStartsAt) === date);
     // 목표 1회/일 check는 다시 탭하면 취소 (ADR-0002)
     if (goal.unit === 'check' && goal.value === 1 && goal.interval === 'day' && period.sum > 0)
       return s.run(() => deleteLogs(today.map((l) => l.id)));
     await s.run(() => addLog(hd.habit.id, ts, 1));
   };
+}
+
+const md = (d: string) => d.slice(5).replace('-', '/');
+// 할 일: 기간과 마감까지 남은 날 (ADR-0015)
+function todoText(t: TFunction, start: string, end: string, today: string, st: string) {
+  const range = start === end ? md(end) : `${md(start)}~${md(end)}`;
+  if (st === 'completed' || st === 'skipped') return range;
+  const n = daysUntil(today, end);
+  return `${range} · ${n > 0 ? t('todo.dday', { n }) : n === 0 ? t('todo.dueToday') : t('todo.overdueDays', { n: -n })}`;
 }
 
 const DEL_W = 88; // 왼쪽으로 밀면 드러나는 삭제 칸 폭
@@ -86,8 +97,8 @@ export function HabitRow({ hd, period, date, onMenu }: {
   const dragSum = dragFrac === null ? period.sum : Math.round((dragFrac * goal.value) / step) * step;
   const display = s.settings.progressDisplay;
   const sub = [
-    habit.type === 'todo' ? habit.startsOn.slice(5).replace('-', '/') : ruleText(t, period.plan.rule),
-    goalText(t, goal, dragSum),
+    habit.type === 'todo' ? todoText(t, habit.startsOn, habit.endsOn ?? habit.startsOn, s.ctx.today, st) : ruleText(t, period.plan.rule),
+    habit.type !== 'todo' && goalText(t, goal, dragSum),
     display === 'fillPercent' && `${Math.round(Math.min(1, frac) * 100)}%`,
   ].filter(Boolean).join(', ');
 
