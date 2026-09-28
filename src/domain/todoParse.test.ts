@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { parseTodos } from './todoParse';
+import { cleanTodos, parseTodos } from './todoParse';
 
 // 2026-09-28은 월요일
 const T = '2026-09-28';
@@ -31,5 +31,25 @@ describe('parseTodos', () => {
 
   it('단어 일부는 날짜로 보지 않음', () => {
     expect(parseTodos('일요일마다', T, T)).toEqual([{ name: '일요일마다', date: T }]);
+  });
+});
+
+describe('cleanTodos', () => {
+  it('T31 AI 응답 검사: 잘못된 항목 제거, 잘못된 날짜는 기본값, 중복 제거, 날짜순', () => {
+    const raw = [
+      { name: '  보고서  제출 ', date: '2026-10-02' },
+      { name: '은행', date: '내일' },
+      { name: '', date: '2026-09-29' },
+      { name: 42 },
+      null,
+      { name: '보고서 제출', date: '2026-10-02' },
+      { name: '치과', date: '2026-02-31' },
+    ];
+    expect(cleanTodos(raw, T)).toEqual([
+      { name: '은행', date: T },
+      { name: '치과', date: T },
+      { name: '보고서 제출', date: '2026-10-02' },
+    ]);
+    expect(cleanTodos({ todos: [] }, T)).toEqual([]);
   });
 });

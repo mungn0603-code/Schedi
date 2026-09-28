@@ -5,6 +5,8 @@ export const SCHEMA_VERSION = 1;
 export async function exportData(now: number) {
   const data: Record<string, unknown[]> = {};
   for (const t of TABLES) data[t] = await db.table(t).toArray();
+  // API 키는 백업 파일에 넣지 않는다 (ADR-0014)
+  data.settings = (data.settings as { geminiApiKey?: string }[]).map(({ geminiApiKey: _, ...x }) => x);
   return { app: 'habit-tracker', schemaVersion: SCHEMA_VERSION, exportedAt: now, data };
 }
 
@@ -14,9 +16,11 @@ export async function importData(json: unknown) {
   if (o?.schemaVersion !== SCHEMA_VERSION) throw new Error('schema');
   if (!o.data || TABLES.some((t) => !Array.isArray(o.data![t]))) throw new Error('shape');
   await db.transaction('rw', [...TABLES], async () => {
+    const key = (await db.settings.get('app'))?.geminiApiKey;
     for (const t of TABLES) {
       await db.table(t).clear();
       await db.table(t).bulkAdd(o.data![t] as object[]);
     }
+    if (key) await db.settings.update('app', { geminiApiKey: key });
   });
 }

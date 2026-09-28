@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { colorOf } from './components/palette';
 import { Sheet } from './components/ui';
+import { AgentScreen } from './features/agent/AgentScreen';
 import { EditorScreen } from './features/habit-editor/EditorScreen';
 import { RecommendScreen } from './features/recommend/RecommendScreen';
 import { DetailScreen } from './features/habit-detail/DetailScreen';
@@ -23,6 +24,7 @@ function Screen({ route }: { route: Route }) {
 }
 
 const TABS: { tab: Tab; icon: string }[] = [
+  { tab: 'agent', icon: '✎' },
   { tab: 'today', icon: '☰' },
   { tab: 'recommend', icon: '✦' },
   { tab: 'stats', icon: '▥' },
@@ -70,7 +72,7 @@ export default function App() {
       </div>
       {tab !== 'today' && (
         <div className="screen" hidden={!onRoot}>
-          {tab === 'recommend' ? <RecommendScreen /> : tab === 'stats' ? <StatsScreen /> : <SettingsScreen />}
+          {tab === 'agent' ? <AgentScreen /> : tab === 'recommend' ? <RecommendScreen /> : tab === 'stats' ? <StatsScreen /> : <SettingsScreen />}
         </div>
       )}
       {stack.map((r, i) => (

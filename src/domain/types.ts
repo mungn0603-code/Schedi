@@ -101,6 +101,7 @@ export interface Settings {
   recommendPrefs: RecommendPrefs;
   pushDeviceId?: string; // 알림을 켠 기기 (ADR-0012)
   lastBackupAt?: number;
+  geminiApiKey?: string; // 에이전트 탭. 기기에만 저장, 백업 제외 (ADR-0014)
 }
 
 export interface Achievement {

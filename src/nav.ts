@@ -1,6 +1,6 @@
 import { createContext, useContext } from 'react';
 
-export type Tab = 'today' | 'recommend' | 'stats' | 'settings';
+export type Tab = 'agent' | 'today' | 'recommend' | 'stats' | 'settings';
 
 // 탭 위에 쌓이는 하위 화면
 export type Route =

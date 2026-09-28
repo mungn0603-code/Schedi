@@ -1,4 +1,4 @@
-import { format, isValid } from 'date-fns';
+import { format, isValid, parseISO } from 'date-fns';
 import { addDays, dayOfWeek } from './date';
 
 export type ParsedTodo = { name: string; date: string };
@@ -48,5 +48,27 @@ export function parseTodos(text: string, today: string, fallback: string): Parse
     out.push({ name, date });
   }
   // 날짜순, 같은 날짜는 입력 순서 (sort는 안정 정렬)
+  return out.sort((a, b) => a.date.localeCompare(b.date));
+}
+
+const ISO = /^\d{4}-\d{2}-\d{2}$/;
+export const MAX_TODOS = 50;
+// 2026-02-31 같은 넘치는 날짜 거부
+const realDate = (d: string) => isValid(parseISO(d)) && format(parseISO(d), 'yyyy-MM-dd') === d;
+const MAX_NAME = 80;
+
+// 신뢰 경계: AI 응답을 검사해 형식이 맞는 항목만 남긴다. 날짜가 없거나 잘못되면 fallback (ADR-0014)
+export function cleanTodos(raw: unknown, fallback: string): ParsedTodo[] {
+  if (!Array.isArray(raw)) return [];
+  const seen = new Set<string>();
+  const out: ParsedTodo[] = [];
+  for (const x of raw.slice(0, MAX_TODOS)) {
+    const name = typeof x?.name === 'string' ? x.name.replace(/\s+/g, ' ').trim().slice(0, MAX_NAME) : '';
+    const d = typeof x?.date === 'string' && ISO.test(x.date) && realDate(x.date) ? x.date : fallback;
+    const key = `${d}|${name.toLowerCase()}`;
+    if (!name || seen.has(key)) continue;
+    seen.add(key);
+    out.push({ name, date: d });
+  }
   return out.sort((a, b) => a.date.localeCompare(b.date));
 }

@@ -29,4 +29,12 @@ describe('SPEC 8장 Phase 1', () => {
     await expect(importData(bad)).rejects.toThrow();
     expect(await db.logs.count()).toBe(3);
   });
+
+  it('T32 API 키는 내보내기에서 빠지고, 가져오기 후에도 기기 값 유지', async () => {
+    await db.settings.put({ id: 'app', geminiApiKey: 'k1' } as never);
+    const file = JSON.parse(JSON.stringify(await exportData(0)));
+    expect(JSON.stringify(file)).not.toContain('k1');
+    await importData(file);
+    expect((await db.settings.get('app'))?.geminiApiKey).toBe('k1');
+  });
 });

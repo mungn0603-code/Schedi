@@ -6,6 +6,7 @@ iPhone 홈 화면에 설치해 쓰는 **개인용 습관 트래커 웹앱(PWA)**
 - **기기 안 저장**: 서버·로그인 없음. 백업은 JSON 내보내기/가져오기
 - **무료**: Vercel·Supabase 무료 플랜만 사용
 - **리마인더만 서버 사용**: 앱이 닫혀 있어도 알림이 오도록 Supabase가 Web Push를 보낸다 ([ADR-0012](docs/adr/0012-supabase-푸시-알림-서버-도입.md))
+- **에이전트 탭만 외부 AI 사용**: 직접 넣은 Gemini 키로, 정리하기를 누를 때 입력한 글만 보낸다 ([ADR-0014](docs/adr/0014-에이전트-탭과-gemini-api.md))
 
 기능·동작은 공개된 iOS 습관 앱 자료를 기준으로 만들었다. 상세 규칙은 [SPEC.md](SPEC.md).
 
@@ -77,7 +78,7 @@ docs/
 |---|---|
 | [SPEC.md](SPEC.md) | 명세 원본. 데이터 모델, 도메인 규칙, 화면, 구현 단계, 테스트 케이스 |
 | [docs/features/](docs/features/README.md) | 기능별 요약: 사용법, 코드 위치, 관련 ADR, 테스트 |
-| [docs/adr/](docs/adr) | 설계 결정 기록 (ADR-0001~0012) |
+| [docs/adr/](docs/adr) | 설계 결정 기록 (ADR-0001~0014) |
 | [docs/qa/iphone-checklist.md](docs/qa/iphone-checklist.md) | iPhone 실사용 점검 목록과 자동 점검 결과 |
 | [CLAUDE.md](CLAUDE.md) | 작업 규칙 (고정 결정, 코드 규칙, 금지 사항) |
 

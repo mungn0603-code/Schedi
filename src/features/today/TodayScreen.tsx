@@ -27,11 +27,25 @@ export function TodayScreen() {
   const [filter, setFilter] = useState<Filter>('pending');
   const [menu, setMenu] = useState<{ hd: HabitData; period: Period; date: string } | null>(null);
   const [view, setView] = useState<'habits' | 'todos'>('habits');
-  // 행 바깥 수평 스와이프로 습관↔할 일 전환. 행은 자체 스와이프·드래그가 있어 제외 (ADR-0013)
+  // 습관·할 일을 가로로 붙인 scroll-snap 페이지. 손가락을 따라 넘어가고 위 표시도 함께 움직인다 (ADR-0014)
+  // 습관 행은 touch-action: pan-y라 행 위 가로 제스처는 삭제·진행량이 그대로 받는다
+  const pager = useRef<HTMLDivElement>(null);
+  const seg = useRef<HTMLDivElement>(null);
+  const goView = (v: 'habits' | 'todos') => {
+    const el = pager.current!;
+    el.scrollTo({ left: v === 'todos' ? el.clientWidth : 0, behavior: 'smooth' });
+  };
+  const onPagerScroll = () => {
+    const el = pager.current!;
+    const p = el.scrollLeft / el.clientWidth;
+    seg.current?.style.setProperty('--p', String(Math.min(1, Math.max(0, p))));
+    setView(p > 0.5 ? 'todos' : 'habits');
+  };
+  // 페이지 밖(현황 카드 등)에서 민 가로 스와이프도 전환
   const touch = useRef<{ x: number; y: number } | null>(null);
   const onTouchStart = (e: TouchEvent) => {
     const el = e.target as HTMLElement;
-    touch.current = el.closest('.swipe-wrap, input, textarea') ? null : { x: e.touches[0].clientX, y: e.touches[0].clientY };
+    touch.current = el.closest('.pager, input, textarea') ? null : { x: e.touches[0].clientX, y: e.touches[0].clientY };
   };
   const onTouchEnd = (e: TouchEvent) => {
     const t0 = touch.current;
@@ -40,7 +54,7 @@ export function TodayScreen() {
     const dx = e.changedTouches[0].clientX - t0.x;
     const dy = e.changedTouches[0].clientY - t0.y;
     if (Math.abs(dx) < 60 || Math.abs(dx) < Math.abs(dy) * 2) return;
-    setView(dx < 0 ? 'todos' : 'habits');
+    goView(dx < 0 ? 'todos' : 'habits');
   };
 
   const { hideCompleted, hideFailed, hideSkipped } = s.settings;
@@ -99,15 +113,14 @@ export function TodayScreen() {
             <span>{t('today.summary.todo')}</span>
           </div>
         </div>
-        <div className="segmented">
+        <div className="segmented sliding" ref={seg}>
+          <span className="thumb" />
           {(['habits', 'todos'] as const).map((v) => (
-            <button key={v} className={view === v ? 'on' : ''} onClick={() => setView(v)}>{t(`today.view.${v}`)}</button>
+            <button key={v} className={view === v ? 'on' : ''} onClick={() => goView(v)}>{t(`today.view.${v}`)}</button>
           ))}
         </div>
-        {view === 'todos' ? (
-          <TodoList date={date} onMenu={setMenu} />
-        ) : (
-        <>
+        <div className="pager" ref={pager} onScroll={onPagerScroll}>
+        <section className={view === 'habits' ? '' : 'away'} aria-hidden={view !== 'habits'}>
         <div className="search-row">
           <input
             type="search"
@@ -154,8 +167,11 @@ export function TodayScreen() {
             </section>
           );
         })}
-        </>
-        )}
+        </section>
+        <section className={view === 'todos' ? '' : 'away'} aria-hidden={view !== 'todos'}>
+          <TodoList date={date} onMenu={setMenu} />
+        </section>
+        </div>
       </main>
       {menu && <HabitMenu {...menu} onClose={() => setMenu(null)} />}
     </>
