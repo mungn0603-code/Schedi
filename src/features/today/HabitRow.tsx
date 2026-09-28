@@ -107,7 +107,6 @@ export function HabitRow({ hd, period, date, onMenu }: {
     <div className={`swipe-wrap${offset || swiping ? ' revealed' : ''}`} ref={wrap}>
       <button
         className="swipe-delete"
-        hidden={!offset && !open} // 흐린 행(예정·건너뜀) 뒤로 비치지 않게
         tabIndex={open ? 0 : -1}
         onClick={async () => {
           settle(false);
