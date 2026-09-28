@@ -1,8 +1,10 @@
+import { parseISO } from 'date-fns';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { addTodos } from '../../db/actions';
+import { addTodos, putHabit } from '../../db/actions';
 import { addDays } from '../../domain/date';
-import { periodAt, type Period } from '../../domain/status';
+import { canUndoRoutine, undoRoutine } from '../../domain/routine';
+import { dayStreak, periodAt, todoDoneDays, type Period } from '../../domain/status';
 import type { HabitData } from '../../domain/types';
 import { useStore } from '../../store';
 import { HabitRow } from './HabitRow';
@@ -15,7 +17,7 @@ export function TodoList({ date, onMenu }: {
   date: string;
   onMenu: (m: { hd: HabitData; period: Period; date: string }) => void;
 }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const s = useStore();
   const [name, setName] = useState('');
   const [due, setDue] = useState<string | null>(null); // null = 선택한 날짜
@@ -47,8 +49,26 @@ export function TodoList({ date, onMenu }: {
     ['done', items.filter(done).reverse().slice(0, MAX_DONE)],
   ];
 
+  const newRoutines = s.list.filter((hd) => canUndoRoutine(hd.habit, today));
+  const doneDays = todoDoneDays(s.list, s.ctx.dayStartsAt);
+  const streak = dayStreak(doneDays, today);
+  const last7 = [6, 5, 4, 3, 2, 1, 0].map((i) => addDays(today, -i));
+
   return (
     <>
+      <div className="streak-card">
+        <div>
+          <b>🔥 {t('todo.streak', { count: streak })}</b>
+          {!doneDays.has(today) && <span className="muted">{t('todo.streakHint')}</span>}
+        </div>
+        <div className="streak-week">
+          {last7.map((d) => (
+            <span key={d} className={doneDays.has(d) ? 'on' : ''}>
+              {parseISO(d).toLocaleDateString(i18n.language, { weekday: 'narrow' })}
+            </span>
+          ))}
+        </div>
+      </div>
       <form
         className="quick-add"
         onSubmit={(e) => {
@@ -60,7 +80,20 @@ export function TodoList({ date, onMenu }: {
         <input type="date" value={due ?? date} onChange={(e) => setDue(e.target.value || null)} aria-label={t('editor.deadline')} />
         <button className="btn primary" disabled={!name.trim()}>{t('todo.add')}</button>
       </form>
-      {!items.length && <p className="empty">{t('todo.empty')}</p>}
+      {newRoutines.length > 0 && (
+        <section className="group">
+          <h2>{t('routine.pending')} <span className="muted">{newRoutines.length}</span></h2>
+          <ul className="stat-list">
+            {newRoutines.map(({ habit: h }) => (
+              <li key={h.id}>
+                <span>🔁 {h.name}</span>
+                <button className="link-btn" onClick={() => s.run(() => putHabit(undoRoutine(h)))}>{t('routine.undo')}</button>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+      {!items.length && !newRoutines.length && <p className="empty">{t('todo.empty')}</p>}
       {groups.map(([key, xs]) =>
         xs.length ? (
           <section key={key} className="group">

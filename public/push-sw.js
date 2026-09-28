@@ -6,7 +6,7 @@ self.addEventListener('push', (e) => {
   } catch {
     d = { body: e.data && e.data.text() };
   }
-  e.waitUntil(self.registration.showNotification(d.title || 'Habits', { body: d.body || '', tag: d.tag, icon: '/icon-192.png' }));
+  e.waitUntil(self.registration.showNotification(d.title || 'Schedi', { body: d.body || '', tag: d.tag, icon: '/icon-192.png' }));
 });
 
 self.addEventListener('notificationclick', (e) => {

@@ -6,7 +6,8 @@ import { colorOf } from '../../components/palette';
 import { PeriodChart } from '../../components/PeriodChart';
 import { Header, MonthCalendar, SortableList } from '../../components/ui';
 import { addDays, periodOf } from '../../domain/date';
-import { bestStreak, dailyProgress, periods, streak, successRate } from '../../domain/status';
+import { bestDayStreak, bestStreak, dailyProgress, dayStreak, periods, streak, successRate, todoDoneDays, todoRate } from '../../domain/status';
+import { appMinutes, sleepAverage } from '../../domain/events';
 import { useStore } from '../../store';
 import { DEFAULT_SETTINGS } from '../../db/db';
 import { habitInsights, weakestDay, weekdayRates, WINDOW_DAYS, type Tier } from '../../domain/insights';
@@ -20,6 +21,7 @@ export function StatsScreen() {
   const [reorder, setReorder] = useState(false);
   const [month, setMonth] = useState(`${s.ctx.today.slice(0, 7)}-01`);
   const [chartHabit, setChartHabit] = useState<string>('');
+  const [view, setView] = useState<'schedule' | 'habits'>('schedule'); // 일정이 기본 (ADR-0019)
 
   // 할 일은 1회성이라 습관 통계에서 뺀다
   const active = s.list.filter((hd) => !hd.habit.archived && hd.habit.type !== 'todo');
@@ -217,13 +219,94 @@ export function StatsScreen() {
     },
   };
 
+  const schedule = () => {
+    const cur = todoRate(s.list, s.vacations, s.ctx, thisWeek, addDays(thisWeek, 6));
+    const prev = todoRate(s.list, s.vacations, s.ctx, lastStart, lastEnd);
+    const r = (x: typeof cur) => (x.total ? Math.round((x.done / x.total) * 100) : null);
+    const diff = r(cur) !== null && r(prev) !== null ? r(cur)! - r(prev)! : null;
+    const days = todoDoneDays(s.list, s.ctx.dayStartsAt);
+    // SNS·수면 (ADR-0025): 단축어가 보낸 기록, 이번 주
+    const weekEnd = addDays(thisWeek, 6);
+    const apps = appMinutes(s.events, s.ctx.dayStartsAt, thisWeek, weekEnd);
+    const snsTotal = apps.reduce((a, [, m]) => a + m, 0);
+    const sleep = sleepAverage(s.events, s.ctx.dayStartsAt, thisWeek, weekEnd);
+    const hm = (m: number) => t('stats.life.hm', { h: Math.floor(m / 60), m: m % 60 });
+    const last = s.events.at(-1);
+    return (
+      <>
+        <section className="card">
+          <h2>{t('stats.schedule.rate')}</h2>
+          {cur.total ? (
+            <div className="stat-grid">
+              <div className="stat">
+                <b>{r(cur)}%</b>
+                <span>{t('stats.schedule.rateDetail', { done: cur.done, total: cur.total })}</span>
+              </div>
+              <div className="stat">
+                <b>{diff === null ? '–' : `${diff > 0 ? '+' : ''}${diff}%p`}</b>
+                <span>{t('stats.schedule.vsLast')}</span>
+              </div>
+            </div>
+          ) : (
+            <p className="muted">{t('stats.schedule.noPlan')}</p>
+          )}
+        </section>
+        <section className="card">
+          <h2>{t('stats.schedule.streak')}</h2>
+          <div className="stat-grid">
+            <div className="stat"><b>🔥 {t('todo.streak', { count: dayStreak(days, s.ctx.today) })}</b><span>{t('stats.schedule.current')}</span></div>
+            <div className="stat"><b>{t('todo.streak', { count: bestDayStreak(days) })}</b><span>{t('detail.best')}</span></div>
+          </div>
+        </section>
+        <section className="card">
+          <h2>{t('stats.life.title')}</h2>
+          {s.events.length ? (
+            <>
+              <div className="stat-grid">
+                <div className="stat"><b>{apps.length ? hm(snsTotal) : '–'}</b><span>{t('stats.life.sns')}</span></div>
+                <div className="stat"><b>{sleep === null ? '–' : hm(sleep)}</b><span>{t('stats.life.sleep')}</span></div>
+              </div>
+              {apps.length > 0 && (
+                <ul className="stat-list">
+                  {apps.map(([app, m]) => <li key={app}><span>{app}</span><b>{hm(m)}</b></li>)}
+                </ul>
+              )}
+              <p className="hint">{t('stats.life.last', { n: s.events.length, at: new Date(last!.ts).toLocaleString() })}</p>
+            </>
+          ) : (
+            <p className="muted">{t('stats.life.empty')}</p>
+          )}
+        </section>
+        <section className="card">
+          <h2>{t('stats.schedule.calendar')}</h2>
+          <MonthCalendar
+            month={month}
+            weekStartsOn={s.ctx.weekStartsOn}
+            onMonth={setMonth}
+            cell={(d) => (
+              <span className="cal-day heat" style={{ '--r': days.has(d) ? 1 : 0 } as CSSProperties}>
+                {Number(d.slice(8))}
+              </span>
+            )}
+          />
+        </section>
+      </>
+    );
+  };
+
   return (
     <>
       <Header
         title={t('stats.title')}
-        right={<button className="text-btn" onClick={() => setReorder(!reorder)}>{reorder ? t('common.done') : t('stats.reorder')}</button>}
+        right={view === 'habits' && <button className="text-btn" onClick={() => setReorder(!reorder)}>{reorder ? t('common.done') : t('stats.reorder')}</button>}
       />
       <main className="content">
+        <div className="segmented">
+          {(['schedule', 'habits'] as const).map((v) => (
+            <button key={v} className={view === v ? 'on' : ''} onClick={() => setView(v)}>{t(`stats.view.${v}`)}</button>
+          ))}
+        </div>
+        {view === 'schedule' ? schedule() : (<>
         <div className="day-chips">
           <button className={sel === null ? 'chip on' : 'chip'} onClick={() => setSel(null)}>{t('stats.all')}</button>
           {active.map((hd) => {
@@ -259,6 +342,7 @@ export function StatsScreen() {
             </section>
           ))
         )}
+        </>)}
       </main>
     </>
   );

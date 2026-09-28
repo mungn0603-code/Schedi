@@ -23,29 +23,28 @@ export function TodayScreen() {
   const [picked, setPicked] = useState<string | null>(null);
   const date = picked ?? s.ctx.today;
   const setDate = (d: string) => setPicked(d === s.ctx.today ? null : d);
-  const [query, setQuery] = useState('');
   const [filter, setFilter] = useState<Filter>('pending');
   const [menu, setMenu] = useState<{ hd: HabitData; period: Period; date: string } | null>(null);
-  const [view, setView] = useState<'habits' | 'todos'>('habits');
-  // 습관·할 일을 가로로 붙인 scroll-snap 페이지. 손가락을 따라 넘어가고 위 표시도 함께 움직인다 (ADR-0014)
-  // 습관 행은 touch-action: pan-y라 오른쪽 드래그는 진행량이 받고, 왼쪽 밀기는 아래 onTouchEnd가 넘긴다
+  const [view, setView] = useState<'habits' | 'todos'>('todos');
+  // 할 일(왼쪽, 기본)·습관을 가로로 붙인 scroll-snap 페이지. 손가락을 따라 넘어가고 위 표시도 함께 움직인다 (ADR-0014)
+  // 습관 행은 touch-action: pan-y라 오른쪽 드래그는 진행량이 받는다. 습관 페이지가 오른쪽이라 행 위 가로 밀기로는 넘기지 않는다
   const pager = useRef<HTMLDivElement>(null);
   const seg = useRef<HTMLDivElement>(null);
   const goView = (v: 'habits' | 'todos') => {
     const el = pager.current!;
-    el.scrollTo({ left: v === 'todos' ? el.clientWidth : 0, behavior: 'smooth' });
+    el.scrollTo({ left: v === 'habits' ? el.clientWidth : 0, behavior: 'smooth' });
   };
   const onPagerScroll = () => {
     const el = pager.current!;
     const p = el.scrollLeft / el.clientWidth;
     seg.current?.style.setProperty('--p', String(Math.min(1, Math.max(0, p))));
-    setView(p > 0.5 ? 'todos' : 'habits');
+    setView(p > 0.5 ? 'habits' : 'todos');
   };
-  // 페이지 밖(현황 카드 등)과 습관 행에서 민 가로 스와이프도 전환
+  // 페이지 밖(현황 카드 등)에서 민 가로 스와이프도 전환
   const touch = useRef<{ x: number; y: number } | null>(null);
   const onTouchStart = (e: TouchEvent) => {
     const el = e.target as HTMLElement;
-    const inPager = el.closest('.pager') && !el.closest('.habit-row:not(.todo)');
+    const inPager = el.closest('.pager');
     touch.current = inPager || el.closest('input, textarea') ? null : { x: e.touches[0].clientX, y: e.touches[0].clientY };
   };
   const onTouchEnd = (e: TouchEvent) => {
@@ -55,12 +54,12 @@ export function TodayScreen() {
     const dx = e.changedTouches[0].clientX - t0.x;
     const dy = e.changedTouches[0].clientY - t0.y;
     if (Math.abs(dx) < 60 || Math.abs(dx) < Math.abs(dy) * 2) return;
-    goView(dx < 0 ? 'todos' : 'habits');
+    goView(dx < 0 ? 'habits' : 'todos');
   };
 
   const { hideCompleted, hideFailed, hideSkipped } = s.settings;
   const rows = new Map<string, { hd: HabitData; period: Period }>();
-  // 오늘 현황 (숨김·검색과 무관하게 전체 기준)
+  // 오늘 현황 (숨김과 무관하게 전체 기준)
   const count = { completed: 0, pending: 0, failed: 0, skipped: 0, todoDone: 0, todoTotal: 0 };
   for (const hd of s.list) {
     if (!isDue(hd, date)) continue;
@@ -75,7 +74,6 @@ export function TodayScreen() {
     if (hideCompleted && st === 'completed') continue;
     if (hideFailed && (st === 'missed' || st === 'failed')) continue;
     if (hideSkipped && st === 'skipped') continue;
-    if (query && !hd.habit.name.toLowerCase().includes(query.toLowerCase())) continue;
     if (filter === 'pending' && st !== 'pending') continue;
     if (filter === 'done' && st === 'pending') continue;
     rows.set(hd.habit.id, { hd, period });
@@ -116,19 +114,16 @@ export function TodayScreen() {
         </div>
         <div className="segmented sliding" ref={seg}>
           <span className="thumb" />
-          {(['habits', 'todos'] as const).map((v) => (
+          {(['todos', 'habits'] as const).map((v) => (
             <button key={v} className={view === v ? 'on' : ''} onClick={() => goView(v)}>{t(`today.view.${v}`)}</button>
           ))}
         </div>
         <div className="pager" ref={pager} onScroll={onPagerScroll}>
+        <section className={view === 'todos' ? '' : 'away'} aria-hidden={view !== 'todos'}>
+          <TodoList date={date} onMenu={setMenu} />
+        </section>
         <section className={view === 'habits' ? '' : 'away'} aria-hidden={view !== 'habits'}>
         <div className="search-row">
-          <input
-            type="search"
-            placeholder={t('today.search')}
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-          />
           {(['pending', 'done', 'all'] as Filter[]).map((f) => (
             <button key={f} className={`chip${filter === f ? ' on' : ''}`} onClick={() => setFilter(f)}>
               {t(`today.filter.${f}`)}
@@ -168,9 +163,6 @@ export function TodayScreen() {
             </section>
           );
         })}
-        </section>
-        <section className={view === 'todos' ? '' : 'away'} aria-hidden={view !== 'todos'}>
-          <TodoList date={date} onMenu={setMenu} />
         </section>
         </div>
       </main>

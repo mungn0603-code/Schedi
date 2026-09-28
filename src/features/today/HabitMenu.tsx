@@ -1,8 +1,10 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Sheet } from '../../components/ui';
-import { addLog, deleteHabit, deleteLogs, duplicateHabit, resetHabitHistory, setArchived, setMark } from '../../db/actions';
+import { addLog, deleteHabit, deleteLogs, duplicateHabit, putHabit, resetHabitHistory, setArchived, setMark } from '../../db/actions';
 import { logicalDate, timestampFor } from '../../domain/date';
+import { chatGptUrl, CLAUDE_URL, startPrompt } from '../../domain/launch';
+import { sameNameRoutine, toRoutine } from '../../domain/routine';
 import type { Period } from '../../domain/status';
 import type { HabitData } from '../../domain/types';
 import { useNav } from '../../nav';
@@ -16,6 +18,8 @@ export function HabitMenu({ hd, period, date, onClose }: { hd: HabitData; period
   const s = useStore();
   const nav = useNav();
   const [more, setMore] = useState(false);
+  const [launch, setLaunch] = useState(false);
+  const [copied, setCopied] = useState(false);
   const { habit } = hd;
   const id = habit.id;
   const mark = hd.marks.find((m) => m.date === date)?.mark;
@@ -54,6 +58,18 @@ export function HabitMenu({ hd, period, date, onClose }: { hd: HabitData; period
         }),
       });
   }
+  // 착수: 할 일 정보로 LLM 프롬프트를 만들어 복사·열기 (ADR-0024)
+  if (habit.type === 'todo') grid.push({ icon: '🚀', label: t('launch.title'), run: () => setLaunch(true) });
+  // 매일 반복: 다음 날부터 습관 목록으로 옮긴다 (ADR-0022)
+  if (habit.type === 'todo')
+    grid.push({
+      icon: '🔁',
+      label: t('menu.repeatDaily'),
+      run: act(async () => {
+        if (sameNameRoutine(s.list, habit)) alert(t('routine.duplicate', { name: habit.name }));
+        else await putHabit(toRoutine(habit, s.ctx.today));
+      }),
+    });
   grid.push(
     { icon: '⧉', label: t('menu.duplicate'), run: act(() => duplicateHabit(id, t('menu.copySuffix'))) },
     {
@@ -87,6 +103,32 @@ export function HabitMenu({ hd, period, date, onClose }: { hd: HabitData; period
     date === s.ctx.today
       ? t('today.title')
       : new Date(`${date}T00:00`).toLocaleDateString(i18n.language, { month: 'short', day: 'numeric', weekday: 'short' });
+
+  if (launch) {
+    const notes = hd.logs.map((l) => l.note).filter(Boolean).join(' / ');
+    const prompt = startPrompt(
+      [[t('launch.task'), habit.name], [t('launch.due'), habit.endsOn], [t('launch.memo'), notes]],
+      t('launch.request'),
+    );
+    // iOS는 누른 직후(사용자 동작 안)에만 복사·새 창을 허용해서 await 없이 부른다
+    const copy = () => {
+      navigator.clipboard?.writeText(prompt).then(() => setCopied(true), () => setCopied(false));
+    };
+    const open = (url: string) => () => {
+      copy();
+      window.open(url, '_blank', 'noopener');
+    };
+    return (
+      <Sheet onClose={onClose}>
+        <div className="sheet-title">🚀 {habit.name}</div>
+        <pre className="launch-prompt">{prompt}</pre>
+        <button className="btn primary" onClick={copy}>{copied ? t('launch.copied') : t('launch.copy')}</button>
+        <button className="sheet-item" onClick={open(chatGptUrl(prompt))}>{t('launch.openChatGpt')}</button>
+        <button className="sheet-item" onClick={open(CLAUDE_URL)}>{t('launch.openClaude')}</button>
+        <p className="hint">{t('launch.hint')}</p>
+      </Sheet>
+    );
+  }
 
   return (
     <Sheet onClose={onClose}>

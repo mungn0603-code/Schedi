@@ -1,6 +1,6 @@
 import { planAt } from '../domain/status';
 import { msToUnit, elapsedMs } from '../domain/timer';
-import type { DayMark, Goal, Group, Habit, Log, RepeatRule, TimerState, Vacation } from '../domain/types';
+import type { AppEvent, DayMark, Goal, Group, Habit, Log, RepeatRule, TimerState, Vacation } from '../domain/types';
 import { db, uid } from './db';
 
 export const addLog = (habitId: string, timestamp: number, value: number, note?: string) =>
@@ -61,6 +61,11 @@ export async function resetHabitHistory(id: string) {
     await db.timers.delete(id);
   });
 }
+
+export const addEvent = (e: Omit<AppEvent, 'id'>) => db.events.add({ id: uid(), ...e });
+
+// 계획은 두고 습관 필드만 바꿀 때 (ADR-0022)
+export const putHabit = (h: Habit) => db.habits.put(h);
 
 export const setArchived = (id: string, archived: boolean) => db.habits.update(id, { archived });
 

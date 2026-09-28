@@ -3,13 +3,16 @@ import { addDays, eachDay, periodOf } from '../domain/date';
 import { cleanTodos, MAX_TODOS, type ParsedTodo } from '../domain/todoParse';
 
 // 에이전트 탭: 자유 문장을 할 일 목록으로 정리 (ADR-0014). 키는 사용자가 기기에 넣은 본인 키
-const MODEL = 'gemini-3.5-flash-lite';
-const URL_ = `https://generativelanguage.googleapis.com/v1beta/models/${MODEL}:generateContent`;
+// 과부하(503)·사용량 초과·시간 초과면 다음 모델로, 다 실패하면 잠시 뒤 한 바퀴 더 (ADR-0020). 모두 무료 등급 Stable 모델
+const MODELS = ['gemini-3.5-flash-lite', 'gemini-3.1-flash-lite', 'gemini-3.8-flash'];
+const ROUNDS = 2;
+const RETRY_DELAY_MS = 2000;
+const TIMEOUT_MS = 15_000; // 과부하 때 503이 50초 뒤에 오기도 해서 끊고 넘긴다
 export const MAX_INPUT = 2000;
 // 로컬 개발 전용 키 (.env.local). 배포 빌드에서는 DEV가 false라 값이 번들에 들어가지 않는다 (ADR-0014)
 export const DEV_KEY: string | undefined = import.meta.env.DEV ? import.meta.env.VITE_GEMINI_API_KEY : undefined;
 
-export type AgentError = 'key' | 'network' | 'quota' | 'failed';
+export type AgentError = 'key' | 'network' | 'quota' | 'busy' | 'failed';
 
 const SCHEMA = {
   type: 'object',
@@ -63,27 +66,40 @@ export async function organizeTodos(
     text.slice(0, MAX_INPUT),
   ].join('\n');
 
-  let res: Response;
-  try {
-    res = await fetch(URL_, {
-      method: 'POST',
-      headers: { 'content-type': 'application/json', 'x-goog-api-key': apiKey },
-      body: JSON.stringify({
-        contents: [{ parts: [{ text: prompt }] }],
-        generationConfig: { responseMimeType: 'application/json', responseJsonSchema: SCHEMA },
-      }),
-    });
-  } catch {
-    throw 'network' satisfies AgentError;
+  const body = JSON.stringify({
+    contents: [{ parts: [{ text: prompt }] }],
+    generationConfig: { responseMimeType: 'application/json', responseJsonSchema: SCHEMA },
+  });
+  let err: AgentError = 'failed';
+  const tries = Array.from({ length: ROUNDS }, () => MODELS).flat();
+  for (const [i, model] of tries.entries()) {
+    if (i === MODELS.length) await new Promise((r) => setTimeout(r, RETRY_DELAY_MS));
+    let res: Response;
+    try {
+      res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json', 'x-goog-api-key': apiKey },
+        body,
+        signal: AbortSignal.timeout(TIMEOUT_MS),
+      });
+    } catch (e) {
+      if (!navigator.onLine) throw 'network' satisfies AgentError;
+      err = (e as Error).name === 'TimeoutError' ? 'busy' : 'network';
+      continue;
+    }
+    if (res.status === 401 || res.status === 403) throw 'key' satisfies AgentError;
+    if (res.status === 400 && (await res.text()).includes('API_KEY')) throw 'key' satisfies AgentError; // 잘못된 키는 400 API_KEY_INVALID
+    if (res.status === 429 || res.status >= 500) {
+      err = res.status === 429 ? 'quota' : 'busy';
+      continue;
+    }
+    if (!res.ok) throw 'failed' satisfies AgentError;
+    try {
+      const json = await res.json();
+      return cleanTodos(JSON.parse(json.candidates[0].content.parts[0].text).todos, fallback);
+    } catch {
+      throw 'failed' satisfies AgentError;
+    }
   }
-  if (res.status === 401 || res.status === 403) throw 'key' satisfies AgentError;
-  if (res.status === 400 && (await res.text()).includes('API_KEY')) throw 'key' satisfies AgentError; // 잘못된 키는 400 API_KEY_INVALID
-  if (res.status === 429) throw 'quota' satisfies AgentError;
-  if (!res.ok) throw 'failed' satisfies AgentError;
-  try {
-    const body = await res.json();
-    return cleanTodos(JSON.parse(body.candidates[0].content.parts[0].text).todos, fallback);
-  } catch {
-    throw 'failed' satisfies AgentError;
-  }
+  throw err;
 }

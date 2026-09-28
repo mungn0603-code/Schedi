@@ -1,4 +1,4 @@
-import { db, TABLES } from './db';
+import { db, OPTIONAL_TABLES, TABLES } from './db';
 
 export const SCHEMA_VERSION = 1;
 
@@ -14,12 +14,13 @@ export async function exportData(now: number) {
 export async function importData(json: unknown) {
   const o = json as { schemaVersion?: unknown; data?: Record<string, unknown> };
   if (o?.schemaVersion !== SCHEMA_VERSION) throw new Error('schema');
-  if (!o.data || TABLES.some((t) => !Array.isArray(o.data![t]))) throw new Error('shape');
+  const rows = (t: string) => o.data![t] ?? (OPTIONAL_TABLES.includes(t) ? [] : undefined);
+  if (!o.data || TABLES.some((t) => !Array.isArray(rows(t)))) throw new Error('shape');
   await db.transaction('rw', [...TABLES], async () => {
     const key = (await db.settings.get('app'))?.geminiApiKey;
     for (const t of TABLES) {
       await db.table(t).clear();
-      await db.table(t).bulkAdd(o.data![t] as object[]);
+      await db.table(t).bulkAdd(rows(t) as object[]);
     }
     if (key) await db.settings.update('app', { geminiApiKey: key });
   });

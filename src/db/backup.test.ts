@@ -37,4 +37,11 @@ describe('SPEC 8장 Phase 1', () => {
     await importData(file);
     expect((await db.settings.get('app'))?.geminiApiKey).toBe('k1');
   });
+
+  it('events가 없는 예전 백업도 가져옴 (ADR-0025)', async () => {
+    const file = JSON.parse(JSON.stringify(await exportData(0)));
+    delete file.data.events;
+    await importData(file);
+    expect(await db.events.count()).toBe(0);
+  });
 });

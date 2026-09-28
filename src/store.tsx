@@ -7,6 +7,7 @@ import { bestStreak, periods } from './domain/status';
 import { syncPush } from './push/push';
 import type {
   Achievement,
+  AppEvent,
   Ctx,
   DayMark,
   Group,
@@ -30,6 +31,7 @@ interface Data {
   vacations: Vacation[];
   achievements: Achievement[];
   timers: TimerState[];
+  events: AppEvent[];
   settings: Settings;
 }
 
@@ -48,7 +50,7 @@ const StoreCtx = createContext<Store | null>(null);
 export const useStore = () => useContext(StoreCtx)!;
 
 async function load(): Promise<Data> {
-  const [habits, plans, logs, dayMarks, groups, vacations, achievements, timers, s] = await Promise.all([
+  const [habits, plans, logs, dayMarks, groups, vacations, achievements, timers, events, s] = await Promise.all([
     db.habits.orderBy('order').toArray(),
     db.plans.toArray(),
     db.logs.orderBy('timestamp').toArray(),
@@ -57,6 +59,7 @@ async function load(): Promise<Data> {
     db.vacations.toArray(),
     db.achievements.toArray(),
     db.timers.toArray(),
+    db.events.orderBy('ts').toArray(),
     db.settings.get('app'),
   ]);
   return {
@@ -68,6 +71,7 @@ async function load(): Promise<Data> {
     vacations,
     achievements,
     timers,
+    events,
     settings: { ...DEFAULT_SETTINGS, ...s },
   };
 }

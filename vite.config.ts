@@ -10,8 +10,8 @@ export default defineConfig({
       includeAssets: ['apple-touch-icon.png'],
       workbox: { importScripts: ['push-sw.js'] },
       manifest: {
-        name: 'Habits',
-        short_name: 'Habits',
+        name: 'Schedi',
+        short_name: 'Schedi',
         lang: 'ko',
         display: 'standalone',
         background_color: '#000000',

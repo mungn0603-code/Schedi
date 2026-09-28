@@ -8,10 +8,12 @@ const REL: Record<string, number> = { 오늘: 0, today: 0, 내일: 1, tomorrow: 
 const KO_DAYS = '일월화수목금토';
 const EN_DAYS = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday'];
 
-// 앞뒤가 공백·문장 경계인 날짜 단어. 뒤에 붙은 '까지'·'에'는 함께 지운다
-const word = (body: string) => new RegExp(`(^|\\s)(?:${body})(?:까지|에)?(?=\\s|$)`, 'i');
+// 앞뒤가 공백·문장 경계인 날짜 단어. 뒤에 붙은 '까지'·'에'·'엔'·'에는'은 함께 지운다
+const word = (body: string) => new RegExp(`(^|\\s)(?:${body})(?:까지|에는|에|엔)?(?=\\s|$)`, 'i');
 const PATTERNS: [RegExp, (m: RegExpMatchArray, today: string) => string | null][] = [
   [word('(오늘|today|내일|tomorrow|모레)'), (m, t) => addDays(t, REL[m[2].toLowerCase()])],
+  // ponytail: 주 시작을 월요일(기본 설정)로 가정. 일요일 시작 설정이면 일요일 입력에서 하루 어긋난다
+  [word(`다음\\s?주\\s?([${KO_DAYS}])요일`), (m, t) => addDays(t, 7 - ((dayOfWeek(t) + 6) % 7) + ((KO_DAYS.indexOf(m[2]) + 6) % 7))],
   [word(`([${KO_DAYS}])요일`), (m, t) => nextWeekday(t, KO_DAYS.indexOf(m[2]))],
   [word(`(${EN_DAYS.join('|')})`), (m, t) => nextWeekday(t, EN_DAYS.indexOf(m[2].toLowerCase()))],
   [word('(\\d{1,2})월\\s?(\\d{1,2})일'), (m, t) => monthDay(t, m[2], m[3])],
@@ -27,11 +29,45 @@ function monthDay(today: string, m: string, d: string) {
   return isValid(date) && date.getMonth() === Number(m) - 1 ? format(date, 'yyyy-MM-dd') : null;
 }
 
+// 한글 음절 = 0xAC00 + (초성×21 + 중성)×28 + 종성
+const HANGUL = 0xac00;
+const isHangul = (c: string) => c >= '가' && c <= '힣';
+const jung = (c: string) => Math.floor(((c.charCodeAt(0) - HANGUL) % 588) / 28);
+const withJung = (c: string, j: number) => String.fromCharCode(c.charCodeAt(0) + (j - jung(c)) * 28);
+const JONG_RIEUL = 8;
+// 줄어든 어간 음절을 기본형으로: 봐→보, 줘→주, 셔→시, 돼→되, 해→하. 중성 번호 ㅘ9→ㅗ8, ㅝ14→ㅜ13, ㅕ6→ㅣ20, ㅙ10→ㅚ11
+const UNCONTRACT: Record<number, number> = { 9: 8, 14: 13, 6: 20, 10: 11 };
+// ㅓ는 기본형(서다·건너다)과 줄어든 꼴(쓰다→써)이 같아 흔한 것만 따로
+const SPECIAL: Record<string, string> = { 해: '하', 써: '쓰', 꺼: '끄', 떠: '뜨' };
+function stemSyllable(c: string) {
+  if (SPECIAL[c]) return SPECIAL[c];
+  const j = UNCONTRACT[jung(c)];
+  return j === undefined ? c : withJung(c, j);
+}
+
+// 규칙 정리 이름의 말끝을 명사형으로 (ADR-0021): "은행 가야 해" → "은행 가기", "보고서 쓸 거야" → "보고서 쓰기"
+// ponytail: 흔한 어미만 다룬다. 르 불규칙(불러야→부르기)·ㅂ 불규칙(도와야→돕기)은 틀린 형태가 나올 수 있다
+export function tidyName(name: string): string {
+  const will = name.match(/^(.*[가-힣]) (?:거야|거임|거다|것|예정)$/);
+  if (will) {
+    if (will[1].endsWith('을')) return will[1].slice(0, -1) + '기'; // 먹을 → 먹기
+    const last = will[1].charCodeAt(will[1].length - 1);
+    return (last - HANGUL) % 28 === JONG_RIEUL ? will[1].slice(0, -1) + String.fromCharCode(last - JONG_RIEUL) + '기' : name;
+  }
+  const must = name.match(/^(.*?)(아|어|여)?야(?: ?(?:해|함|한다|합니다|해요|돼|됨|된다|돼요|됩니다|하는데|겠다|겠어|지))?$/);
+  if (must && must[1] && isHangul(must[1].at(-1)!)) {
+    const stem = must[1];
+    return (must[2] ? stem : stem.slice(0, -1) + stemSyllable(stem.at(-1)!)) + '기';
+  }
+  return name.replace(/기로 ?(?:했어|했음|했다|함|해)$/, '기');
+}
+
 // 붙여넣은 여러 줄을 할 일 목록으로 정리 (SPEC 5.1). 날짜 단어가 없으면 fallback 날짜
 export function parseTodos(text: string, today: string, fallback: string): ParsedTodo[] {
   const seen = new Set<string>();
   const out: ParsedTodo[] = [];
-  for (const raw of text.split(/[\n,;]+/)) {
+  // 줄·쉼표·세미콜론, 문장 끝 마침표(번호 '1.'은 제외), '그리고'·'하고'로 나눈다 (ADR-0020)
+  for (const raw of text.split(/[\n,;]+|(?<!\d)\.(?=\s|$)|\s(?:그리고|하고)\s/)) {
     let name = raw.replace(/^\s*(?:[-*•·□☐▪◦]|\d+[.)]|\[[ xX]?\])\s*/, '').trim();
     let date = fallback;
     for (const [re, fn] of PATTERNS) {
@@ -42,7 +78,7 @@ export function parseTodos(text: string, today: string, fallback: string): Parse
       name = name.replace(re, '$1');
       break;
     }
-    name = name.replace(/\s+/g, ' ').trim();
+    name = tidyName(name.replace(/\s+/g, ' ').trim());
     const key = `${date}|${name.toLowerCase()}`;
     if (!name || seen.has(key)) continue;
     seen.add(key);

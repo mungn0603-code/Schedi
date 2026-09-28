@@ -41,6 +41,7 @@ export interface Habit {
   archived: boolean;
   createdAt: number;
   templateId?: string; // 추천 템플릿에서 만든 경우 (SPEC 5.10)
+  fromTodo?: { on: string; startsOn: string; endsOn?: string }; // 할 일에서 매일 루틴으로 바꾼 날과 원래 기간 (ADR-0022)
 }
 
 export interface Log {
@@ -102,6 +103,16 @@ export interface Settings {
   pushDeviceId?: string; // 알림을 켠 기기 (ADR-0012)
   lastBackupAt?: number;
   geminiApiKey?: string; // 에이전트 탭. 기기에만 저장, 백업 제외 (ADR-0014)
+}
+
+// 단축어가 URL로 보낸 기록 (ADR-0025). sleep의 value = 수면 시간(분)
+export type EventKind = 'app_open' | 'app_close' | 'sleep';
+export interface AppEvent {
+  id: string;
+  kind: EventKind;
+  app?: string;
+  ts: number;
+  value?: number;
 }
 
 export interface Achievement {

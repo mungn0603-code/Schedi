@@ -1,6 +1,6 @@
 {
   "app": {
-    "name": "습관"
+    "name": "Schedi"
   },
   "common": {
     "back": "뒤로",
@@ -71,7 +71,6 @@
     "title": "오늘",
     "backToToday": "오늘로 돌아가기",
     "empty": "아직 습관이 없습니다. 오른쪽 위 ＋로 추가하세요.",
-    "search": "검색",
     "record": "{{name}} 기록",
     "filter": {
       "all": "전체",
@@ -110,7 +109,8 @@
     "resetHistoryConfirm": "'{{name}}'의 모든 기록을 지울까요? 습관 설정은 남습니다.",
     "archive": "보관",
     "stats": "통계",
-    "more": "더 보기"
+    "more": "더 보기",
+    "repeatDaily": "매일 반복"
   },
   "editor": {
     "new": "새 습관",
@@ -167,6 +167,27 @@
       "habitChart": "습관별 그래프",
       "overview": "주간·연간 개요",
       "insights": "할 수 있는 것 · 못한 것"
+    },
+    "view": {
+      "schedule": "일정",
+      "habits": "습관"
+    },
+    "schedule": {
+      "rate": "이번 주 실행률",
+      "rateDetail": "마감 {{total}}개 중 {{done}}개 완료",
+      "vsLast": "지난주 대비",
+      "noPlan": "이번 주 마감인 일정이 없어요",
+      "streak": "연속 달성",
+      "current": "현재",
+      "calendar": "일정을 끝낸 날"
+    },
+    "life": {
+      "title": "SNS · 수면 (이번 주)",
+      "sns": "SNS 사용 시간",
+      "sleep": "평균 수면",
+      "hm": "{{h}}시간 {{m}}분",
+      "last": "받은 기록 {{n}}건 · 마지막 {{at}}",
+      "empty": "iPhone 단축어로 기록을 보내면 여기에 표시됩니다."
     }
   },
   "timer": {
@@ -245,7 +266,7 @@
   },
   "tabs": {
     "agent": "에이전트",
-    "today": "습관",
+    "today": "일정",
     "recommend": "추천",
     "stats": "통계",
     "settings": "설정"
@@ -264,7 +285,9 @@
     },
     "dday": "D-{{n}}",
     "dueToday": "오늘 마감",
-    "overdueDays": "{{n}}일 지남"
+    "overdueDays": "{{n}}일 지남",
+    "streak": "{{count}}일 연속",
+    "streakHint": "오늘 일정 1개를 끝내면 이어져요"
   },
   "recommend": {
     "title": "추천",
@@ -386,7 +409,25 @@
       "key": "API 키가 올바르지 않습니다. 규칙으로 대신 정리했습니다.",
       "network": "인터넷에 연결할 수 없습니다. 규칙으로 대신 정리했습니다.",
       "quota": "무료 사용량을 넘었습니다. 잠시 후 다시 시도하세요. 규칙으로 대신 정리했습니다.",
+      "busy": "AI 서버가 붐빕니다. 잠시 후 다시 시도하세요. 규칙으로 대신 정리했습니다.",
       "failed": "AI 정리에 실패했습니다. 규칙으로 대신 정리했습니다."
     }
+  },
+  "routine": {
+    "pending": "내일부터 매일 반복",
+    "undo": "취소",
+    "duplicate": "'{{name}}' 습관이 이미 있어서 새로 만들지 않았어요."
+  },
+  "launch": {
+    "title": "착수",
+    "task": "과제",
+    "due": "마감",
+    "memo": "메모",
+    "request": "요청: 이 과제를 지금 시작한다. 첫 30분 동안 할 일부터 순서대로 알려줘.",
+    "copy": "프롬프트 복사",
+    "copied": "복사됨",
+    "openChatGpt": "ChatGPT에서 열기",
+    "openClaude": "복사하고 Claude 열기",
+    "hint": "여는 버튼도 프롬프트를 복사합니다. 입력칸이 비어 있으면 붙여넣으세요."
   }
 }

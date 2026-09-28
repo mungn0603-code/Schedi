@@ -1,6 +1,6 @@
 {
   "app": {
-    "name": "Habits"
+    "name": "Schedi"
   },
   "common": {
     "back": "Back",
@@ -71,7 +71,6 @@
     "title": "Today",
     "backToToday": "Back to today",
     "empty": "No habits yet. Tap ＋ at the top right to add one.",
-    "search": "Search",
     "record": "Log {{name}}",
     "filter": {
       "all": "All",
@@ -110,7 +109,8 @@
     "resetHistoryConfirm": "Clear all records for '{{name}}'? The habit itself is kept.",
     "archive": "Archive",
     "stats": "Statistics",
-    "more": "More"
+    "more": "More",
+    "repeatDaily": "Repeat daily"
   },
   "editor": {
     "new": "New habit",
@@ -167,6 +167,27 @@
       "habitChart": "Habit chart",
       "overview": "Week & year overview",
       "insights": "What works · what doesn't"
+    },
+    "view": {
+      "schedule": "Schedule",
+      "habits": "Habits"
+    },
+    "schedule": {
+      "rate": "This week's completion",
+      "rateDetail": "{{done}} of {{total}} due done",
+      "vsLast": "vs last week",
+      "noPlan": "Nothing due this week",
+      "streak": "Streak",
+      "current": "Current",
+      "calendar": "Days you finished something"
+    },
+    "life": {
+      "title": "Social media · Sleep (this week)",
+      "sns": "Social media time",
+      "sleep": "Average sleep",
+      "hm": "{{h}}h {{m}}m",
+      "last": "{{n}} records received · last {{at}}",
+      "empty": "Records sent from iPhone Shortcuts will appear here."
     }
   },
   "timer": {
@@ -245,7 +266,7 @@
   },
   "tabs": {
     "agent": "Agent",
-    "today": "Habits",
+    "today": "Schedule",
     "recommend": "Discover",
     "stats": "Stats",
     "settings": "Settings"
@@ -264,7 +285,9 @@
     },
     "dday": "D-{{n}}",
     "dueToday": "Due today",
-    "overdueDays": "{{n}}d overdue"
+    "overdueDays": "{{n}}d overdue",
+    "streak": "{{count}}-day streak",
+    "streakHint": "Finish one item today to keep it going"
   },
   "recommend": {
     "title": "Discover",
@@ -386,7 +409,25 @@
       "key": "Invalid API key. Organized with rules instead.",
       "network": "No internet connection. Organized with rules instead.",
       "quota": "Free quota exceeded. Try again later. Organized with rules instead.",
+      "busy": "The AI server is busy. Try again shortly. Organized with rules instead.",
       "failed": "AI organizing failed. Organized with rules instead."
     }
+  },
+  "routine": {
+    "pending": "Daily from tomorrow",
+    "undo": "Undo",
+    "duplicate": "A habit named '{{name}}' already exists, so none was created."
+  },
+  "launch": {
+    "title": "Start",
+    "task": "Task",
+    "due": "Due",
+    "memo": "Notes",
+    "request": "Request: I'm starting this task now. Tell me what to do in the first 30 minutes, step by step.",
+    "copy": "Copy prompt",
+    "copied": "Copied",
+    "openChatGpt": "Open in ChatGPT",
+    "openClaude": "Copy and open Claude",
+    "hint": "The open buttons also copy the prompt. Paste it if the input is empty."
   }
 }

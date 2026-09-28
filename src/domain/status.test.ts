@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { logicalDate } from './date';
-import { bestStreak, dailyProgress, isDue, periodAt, periods, progressOf, streak, successRate } from './status';
+import { bestDayStreak, bestStreak, dailyProgress, dayStreak, todoDoneDays, todoRate, isDue, periodAt, periods, progressOf, streak, successRate } from './status';
 import type { Ctx, DayMark, Goal, HabitData, HabitType, RepeatPlan, RepeatRule, Vacation } from './types';
 
 const ts = (m: number, d: number, h = 12, min = 0) => new Date(2026, m - 1, d, h, min).getTime();
@@ -188,4 +188,39 @@ describe('SPEC 8장 Phase 8 (ADR-0015)', () => {
     expect(periods(todo(3, 7), [], ctx(day(8)))[0].status).toBe('missed');
     expect(periods(todo(3, 7, [9]), [], ctx(day(9)))[0].status).toBe('completed');
   });
+});
+
+describe('일정 연속 달성 (ADR-0018)', () => {
+  const days = (...ds: number[]) => new Set(ds.map(day));
+  it('오늘 포함 연속 일수', () => expect(dayStreak(days(8, 9, 10), day(10))).toBe(3));
+  it('오늘 아직 안 했으면 어제까지 유지', () => expect(dayStreak(days(8, 9), day(10))).toBe(2));
+  it('어제 빠지면 0', () => expect(dayStreak(days(7, 8), day(10))).toBe(0));
+  it('중간에 빠진 날에서 끊김', () => expect(dayStreak(days(6, 8, 9, 10), day(10))).toBe(3));
+  it('할 일 기록만, 논리 날짜로 센다', () => {
+    const t = habit({ type: 'todo', logs: [[ts(6, 3, 2), 1], [ts(6, 5, 12), 0]] });
+    const g = habit({ done: [4] });
+    expect([...todoDoneDays([t, g], '04:00')]).toEqual([day(2)]);
+  });
+  it('루틴으로 바꾼 할 일은 루틴 시작 전 기록만 (ADR-0022)', () => {
+    const r = habit({ done: [3, 5] });
+    r.habit.startsOn = day(4);
+    r.habit.fromTodo = { on: day(3), startsOn: day(1) };
+    expect([...todoDoneDays([r], '04:00')]).toEqual([day(3)]);
+  });
+});
+
+describe('일정 통계 (ADR-0019)', () => {
+  const todo = (start: number, end: number, done: number[] = []) => {
+    const hd = habit({ type: 'todo', done });
+    hd.habit.startsOn = day(start);
+    hd.habit.endsOn = day(end);
+    return hd;
+  };
+  it('최장 연속', () => expect(bestDayStreak(new Set([1, 2, 3, 5, 6].map(day)))).toBe(3));
+  it('빈 집합 최장 0', () => expect(bestDayStreak(new Set())).toBe(0));
+  it('마감일이 범위 안인 할 일 5개 중 4개 완료 → 4/5', () => {
+    const list = [todo(8, 8, [8]), todo(9, 9, [9]), todo(7, 10, [8]), todo(11, 11, [10]), todo(12, 12), todo(20, 20, [9])];
+    expect(todoRate(list, [], ctx(day(12)), day(8), day(14))).toEqual({ done: 4, total: 5 });
+  });
+  it('계획 0개 → total 0', () => expect(todoRate([habit()], [], ctx(day(12)), day(8), day(14))).toEqual({ done: 0, total: 0 }));
 });

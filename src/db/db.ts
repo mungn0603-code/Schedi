@@ -1,6 +1,7 @@
 import Dexie, { type EntityTable, type Table } from 'dexie';
 import type {
   Achievement,
+  AppEvent,
   DayMark,
   Group,
   Habit,
@@ -21,6 +22,7 @@ export const db = new Dexie('habits') as Dexie & {
   settings: EntityTable<Settings & { id: 'app' }, 'id'>;
   achievements: EntityTable<Achievement, 'id'>;
   timers: EntityTable<TimerState, 'habitId'>;
+  events: EntityTable<AppEvent, 'id'>;
 };
 
 db.version(1).stores({
@@ -34,6 +36,8 @@ db.version(1).stores({
   achievements: 'id, habitId',
   timers: 'habitId',
 });
+// v2: 단축어 기록 (ADR-0025). 기존 테이블은 그대로라 옮길 데이터 없음
+db.version(2).stores({ events: 'id, ts' });
 
 export const TABLES = [
   'habits',
@@ -44,7 +48,10 @@ export const TABLES = [
   'vacations',
   'settings',
   'achievements',
+  'events',
 ] as const;
+// 이 목록의 테이블은 예전 백업 파일에 없어도 빈 목록으로 가져온다
+export const OPTIONAL_TABLES: readonly string[] = ['events'];
 
 export const DEFAULT_SETTINGS: Settings = {
   language: navigator.language.startsWith('ko') ? 'ko' : 'en',
