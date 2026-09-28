@@ -104,7 +104,7 @@ export function HabitRow({ hd, period, date, onMenu }: {
   };
 
   return (
-    <div className="swipe-wrap" ref={wrap}>
+    <div className={`swipe-wrap${offset || swiping ? ' revealed' : ''}`} ref={wrap}>
       <button
         className="swipe-delete"
         tabIndex={open ? 0 : -1}
