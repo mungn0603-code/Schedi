@@ -54,17 +54,23 @@ export function HabitRow({ hd, period, date, onMenu }: {
   const wrap = useRef<HTMLDivElement>(null);
   const g = useRef<{ x: number; y: number; w: number; mode: 'idle' | 'drag' | 'swipe' | 'long' | 'scroll'; timer: number }>(null);
 
-  // 열린 삭제 칸은 바깥을 누르면 닫는다
+  // 열린 삭제 칸은 바깥을 누르면 닫는다. 그 누름은 닫기에만 쓰고 다른 행 기록 등으로 전달하지 않는다
   useEffect(() => {
     if (!open) return;
     const close = (e: PointerEvent) => {
-      if (!wrap.current?.contains(e.target as Node)) {
-        setOpen(false);
-        setOffset(0);
-      }
+      if (wrap.current?.contains(e.target as Node)) return;
+      e.stopPropagation();
+      const swallow = (c: MouseEvent) => {
+        c.stopPropagation();
+        c.preventDefault();
+      };
+      document.addEventListener('click', swallow, { capture: true, once: true });
+      window.setTimeout(() => document.removeEventListener('click', swallow, true), 500);
+      setOpen(false);
+      setOffset(0);
     };
-    document.addEventListener('pointerdown', close);
-    return () => document.removeEventListener('pointerdown', close);
+    document.addEventListener('pointerdown', close, true);
+    return () => document.removeEventListener('pointerdown', close, true);
   }, [open]);
 
   const { habit } = hd;
