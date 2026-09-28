@@ -28,7 +28,7 @@ html, body { margin: 0; background: var(--bg); color: var(--text); }
 body { min-height: 100dvh; overscroll-behavior-y: none; }
 button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; padding: 0; }
 button:disabled { opacity: 0.4; cursor: default; }
-input, select { font: inherit; color: var(--text); background: var(--card2); border: 0; border-radius: 10px; padding: 10px 12px; min-width: 0; }
+input, select, textarea { font: inherit; color: var(--text); background: var(--card2); border: 0; border-radius: 10px; padding: 10px 12px; min-width: 0; }
 input[type='checkbox'] { padding: 0; }
 h2 { font-size: 15px; color: var(--muted); font-weight: 600; margin: 20px 0 8px; }
 h3 { font-size: 13px; color: var(--muted); margin: 12px 0 6px; }
@@ -229,6 +229,11 @@ h3 { font-size: 13px; color: var(--muted); margin: 12px 0 6px; }
 .quick-add { display: flex; gap: 6px; margin-bottom: 12px; }
 .quick-add input:first-child { flex: 1; }
 .quick-add input[type='date'] { width: 130px; }
+.bulk-add { display: flex; flex-direction: column; gap: 8px; margin-bottom: 12px; }
+.bulk-add textarea { resize: vertical; }
+.bulk-add ul { list-style: none; padding: 0; margin: 0; }
+.bulk-add li { display: flex; justify-content: space-between; gap: 8px; padding: 6px 2px; border-bottom: 1px solid var(--card2); }
+.bulk-add small { color: var(--muted); }
 
 /* 추천 */
 .suggest-list { list-style: none; padding: 0; margin: 0; }

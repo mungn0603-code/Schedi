@@ -1,5 +1,5 @@
 import { parseISO } from 'date-fns';
-import { useState } from 'react';
+import { useRef, useState, type TouchEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Header, Ring } from '../../components/ui';
 import { saveGroup } from '../../db/actions';
@@ -24,9 +24,24 @@ export function TodayScreen() {
   const date = picked ?? s.ctx.today;
   const setDate = (d: string) => setPicked(d === s.ctx.today ? null : d);
   const [query, setQuery] = useState('');
-  const [filter, setFilter] = useState<Filter>('all');
+  const [filter, setFilter] = useState<Filter>('pending');
   const [menu, setMenu] = useState<{ hd: HabitData; period: Period; date: string } | null>(null);
   const [view, setView] = useState<'habits' | 'todos'>('habits');
+  // 행 바깥 수평 스와이프로 습관↔할 일 전환. 행은 자체 스와이프·드래그가 있어 제외 (ADR-0013)
+  const touch = useRef<{ x: number; y: number } | null>(null);
+  const onTouchStart = (e: TouchEvent) => {
+    const el = e.target as HTMLElement;
+    touch.current = el.closest('.swipe-wrap, input, textarea') ? null : { x: e.touches[0].clientX, y: e.touches[0].clientY };
+  };
+  const onTouchEnd = (e: TouchEvent) => {
+    const t0 = touch.current;
+    touch.current = null;
+    if (!t0) return;
+    const dx = e.changedTouches[0].clientX - t0.x;
+    const dy = e.changedTouches[0].clientY - t0.y;
+    if (Math.abs(dx) < 60 || Math.abs(dx) < Math.abs(dy) * 2) return;
+    setView(dx < 0 ? 'todos' : 'habits');
+  };
 
   const { hideCompleted, hideFailed, hideSkipped } = s.settings;
   const rows = new Map<string, { hd: HabitData; period: Period }>();
@@ -67,7 +82,7 @@ export function TodayScreen() {
         left={<button className="icon-btn" onClick={() => nav.go({ name: 'sort' })} aria-label={t('sort.title')}>☰</button>}
         right={<button className="icon-btn" onClick={() => nav.go({ name: 'edit' })} aria-label={t('editor.new')}>＋</button>}
       />
-      <main className="content">
+      <main className="content" onTouchStart={onTouchStart} onTouchEnd={onTouchEnd}>
         <WeekStrip date={date} onPick={setDate} />
         {date !== s.ctx.today && (
           <button className="link-btn" onClick={() => setDate(s.ctx.today)}>{t('today.backToToday')}</button>
@@ -100,7 +115,7 @@ export function TodayScreen() {
             value={query}
             onChange={(e) => setQuery(e.target.value)}
           />
-          {(['all', 'pending', 'done'] as Filter[]).map((f) => (
+          {(['pending', 'done', 'all'] as Filter[]).map((f) => (
             <button key={f} className={`chip${filter === f ? ' on' : ''}`} onClick={() => setFilter(f)}>
               {t(`today.filter.${f}`)}
             </button>

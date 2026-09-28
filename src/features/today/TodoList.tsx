@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { saveHabit } from '../../db/actions';
 import { uid } from '../../db/db';
 import { periodAt, type Period } from '../../domain/status';
+import { parseTodos } from '../../domain/todoParse';
 import type { HabitData } from '../../domain/types';
 import { useStore } from '../../store';
 import { HabitRow } from './HabitRow';
@@ -18,36 +19,43 @@ export function TodoList({ date, onMenu }: {
   const s = useStore();
   const [name, setName] = useState('');
   const [due, setDue] = useState<string | null>(null); // null = 선택한 날짜
+  const [bulk, setBulk] = useState<string | null>(null); // null = 일괄 입력 닫힘
   const today = s.ctx.today;
+  const parsed = bulk ? parseTodos(bulk, today, due ?? date) : [];
+
+  const create = (list: { name: string; date: string }[]) => {
+    const base = s.habits.length ? Math.max(...s.habits.map((h) => h.order)) + 1 : 0;
+    return s.run(async () => {
+      for (const [i, { name: n, date: d }] of list.entries())
+        await saveHabit(
+          {
+            id: uid(),
+            name: n,
+            icon: '📝',
+            color: 'blue',
+            type: 'todo',
+            startsOn: d,
+            endsOn: d,
+            secondaryGroupIds: [],
+            streakEnabled: false,
+            excludeFromDailyProgress: false,
+            reminder: { enabled: false, mode: 'auto', times: [] },
+            order: base + i,
+            archived: false,
+            createdAt: s.now,
+          },
+          { kind: 'daily' },
+          { value: 1, unit: 'check', interval: 'day' },
+          today,
+        );
+    });
+  };
 
   const add = async () => {
     const n = name.trim();
     if (!n) return;
-    const d = due ?? date;
     setName('');
-    await s.run(() =>
-      saveHabit(
-        {
-          id: uid(),
-          name: n,
-          icon: '📝',
-          color: 'blue',
-          type: 'todo',
-          startsOn: d,
-          endsOn: d,
-          secondaryGroupIds: [],
-          streakEnabled: false,
-          excludeFromDailyProgress: false,
-          reminder: { enabled: false, mode: 'auto', times: [] },
-          order: s.habits.length ? Math.max(...s.habits.map((h) => h.order)) + 1 : 0,
-          archived: false,
-          createdAt: s.now,
-        },
-        { kind: 'daily' },
-        { value: 1, unit: 'check', interval: 'day' },
-        today,
-      ),
-    );
+    await create([{ name: n, date: due ?? date }]);
   };
 
   const items = s.list
@@ -76,6 +84,34 @@ export function TodoList({ date, onMenu }: {
         <input type="date" value={due ?? date} onChange={(e) => setDue(e.target.value || null)} aria-label={t('editor.date')} />
         <button className="btn primary" disabled={!name.trim()}>{t('todo.add')}</button>
       </form>
+      <button className="link-btn" onClick={() => setBulk(bulk === null ? '' : null)} aria-expanded={bulk !== null}>
+        {t('todo.bulk')}
+      </button>
+      {bulk !== null && (
+        <div className="bulk-add">
+          <textarea
+            rows={5}
+            placeholder={t('todo.bulkPlaceholder')}
+            value={bulk}
+            onChange={(e) => setBulk(e.target.value)}
+            autoFocus
+          />
+          {parsed.length > 0 && (
+            <ul>
+              {parsed.map((x) => (
+                <li key={`${x.date}|${x.name}`}><span>{x.name}</span><small>{x.date}</small></li>
+              ))}
+            </ul>
+          )}
+          <button
+            className="btn primary"
+            disabled={!parsed.length}
+            onClick={() => create(parsed).then(() => setBulk(null))}
+          >
+            {t('todo.bulkAdd', { count: parsed.length })}
+          </button>
+        </div>
+      )}
       {!items.length && <p className="empty">{t('todo.empty')}</p>}
       {groups.map(([key, xs]) =>
         xs.length ? (

@@ -76,7 +76,7 @@
     "filter": {
       "all": "전체",
       "pending": "남음",
-      "done": "끝남"
+      "done": "완료"
     },
     "summary": {
       "completed": "완료",
@@ -252,6 +252,9 @@
   "todo": {
     "placeholder": "할 일 추가",
     "add": "추가",
+    "bulk": "여러 개 한꺼번에 추가",
+    "bulkPlaceholder": "한 줄에 하나씩 적으세요.\n예) 내일 은행\n금요일 보고서\n10/3 치과",
+    "bulkAdd": "{{count}}개 추가",
     "empty": "할 일이 없습니다.",
     "section": {
       "overdue": "지난 할 일",

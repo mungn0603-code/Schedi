@@ -252,6 +252,9 @@
   "todo": {
     "placeholder": "Add a to-do",
     "add": "Add",
+    "bulk": "Add several at once",
+    "bulkPlaceholder": "One per line.\ne.g. bank tomorrow\nreport friday\ndentist 10/3",
+    "bulkAdd": "Add {{count}}",
     "empty": "No to-dos.",
     "section": {
       "overdue": "Overdue",
