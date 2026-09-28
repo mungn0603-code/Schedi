@@ -225,6 +225,7 @@
     "addVacation": "Add vacation",
     "data": "Data",
     "backupWarn": "It's been over 7 days since your last backup. Export a backup.",
+    "backupNever": "You haven't backed up yet. Export a backup.",
     "lastBackup": "Last backup",
     "never": "Never",
     "export": "Export JSON",

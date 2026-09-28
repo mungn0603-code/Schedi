@@ -174,7 +174,7 @@ export function SettingsScreen() {
         </ul>
 
         <h2>{t('settings.data')}</h2>
-        {stale && <p className="warn">{t('settings.backupWarn')}</p>}
+        {stale && <p className="warn">{t(st.lastBackupAt ? 'settings.backupWarn' : 'settings.backupNever')}</p>}
         <p className="muted">
           {t('settings.lastBackup')}: {st.lastBackupAt ? format(st.lastBackupAt, 'yyyy-MM-dd HH:mm') : t('settings.never')}
         </p>
