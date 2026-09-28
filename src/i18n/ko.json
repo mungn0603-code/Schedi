@@ -225,6 +225,7 @@
     "addVacation": "휴가 추가",
     "data": "데이터",
     "backupWarn": "마지막 백업 후 7일이 지났습니다. 내보내기로 백업하세요.",
+    "backupNever": "아직 백업하지 않았습니다. 내보내기로 백업하세요.",
     "lastBackup": "마지막 백업",
     "never": "없음",
     "export": "JSON 내보내기",

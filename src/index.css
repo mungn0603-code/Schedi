@@ -214,6 +214,8 @@ h3 { font-size: 13px; color: var(--muted); margin: 12px 0 6px; }
 .swipe-wrap .habit-row { margin-bottom: 0; transition: transform 0.2s; }
 .swipe-wrap .habit-row.swiping { transition: none; }
 .swipe-delete { position: absolute; inset: 0 0 0 auto; width: 88px; background: var(--danger); color: #fff; font-weight: 700; }
+/* 반투명 행(건너뜀·미래 날짜) 뒤로 삭제 칸이 비치지 않게 밀었을 때만 보인다 */
+.swipe-wrap:not(.revealed) .swipe-delete { visibility: hidden; }
 
 /* 오늘 현황 */
 .summary { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; margin-bottom: 12px; }
