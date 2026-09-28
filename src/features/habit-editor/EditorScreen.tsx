@@ -262,6 +262,49 @@ export function EditorScreen({ habitId, templateId }: { habitId?: string; templa
           </div>
         )}
 
+        {h.type !== 'bad' && (
+          <div className="field">
+            <Toggle
+              label={t('push.reminder')}
+              checked={h.reminder.enabled}
+              onChange={(v) => set({ reminder: { ...h.reminder, enabled: v, times: h.reminder.times.length ? h.reminder.times : ['09:00'] } })}
+            />
+            {h.reminder.enabled && (
+              <>
+                <div className="segmented">
+                  {(['auto', 'custom'] as const).map((m) => (
+                    <button key={m} className={h.reminder.mode === m ? 'on' : ''} onClick={() => set({ reminder: { ...h.reminder, mode: m } })}>
+                      {t(`push.mode.${m}`)}
+                    </button>
+                  ))}
+                </div>
+                {h.reminder.mode === 'auto' ? (
+                  <small className="hint">{t('push.autoHint')}</small>
+                ) : (
+                  <div className="inline">
+                    {h.reminder.times.map((tm, i) => (
+                      <span key={i} className="inline">
+                        <input
+                          type="time"
+                          value={tm}
+                          onChange={(e) => e.target.value && set({ reminder: { ...h.reminder, times: h.reminder.times.map((x, j) => (j === i ? e.target.value : x)) } })}
+                        />
+                        {h.reminder.times.length > 1 && (
+                          <button className="text-btn danger" aria-label={t('menu.delete')} onClick={() => set({ reminder: { ...h.reminder, times: h.reminder.times.filter((_, j) => j !== i) } })}>✕</button>
+                        )}
+                      </span>
+                    ))}
+                    {h.reminder.times.length < 5 && (
+                      <button className="text-btn" onClick={() => set({ reminder: { ...h.reminder, times: [...h.reminder.times, '21:00'] } })}>＋ {t('push.addTime')}</button>
+                    )}
+                  </div>
+                )}
+                {!s.settings.pushDeviceId && <small className="warn">{t('push.offHint')}</small>}
+              </>
+            )}
+          </div>
+        )}
+
         {existing && (
           <Toggle label={t('editor.archived')} checked={h.archived} onChange={(v) => set({ archived: v })} />
         )}

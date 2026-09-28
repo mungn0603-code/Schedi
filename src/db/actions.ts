@@ -54,6 +54,16 @@ export async function deleteHabit(id: string) {
   });
 }
 
+// 기록 초기화: 기록·표시·성취·타이머를 지우고 습관 설정은 남긴다
+export async function resetHabitHistory(id: string) {
+  await db.transaction('rw', [db.logs, db.dayMarks, db.achievements, db.timers], async () => {
+    for (const t of [db.logs, db.dayMarks, db.achievements]) await t.where('habitId').equals(id).delete();
+    await db.timers.delete(id);
+  });
+}
+
+export const setArchived = (id: string, archived: boolean) => db.habits.update(id, { archived });
+
 async function renumber() {
   const hs = await db.habits.orderBy('order').toArray();
   await db.habits.bulkPut(hs.map((h, i) => ({ ...h, order: i })));

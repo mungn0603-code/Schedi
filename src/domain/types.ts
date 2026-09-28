@@ -99,6 +99,7 @@ export interface Settings {
   rowChart: RowChart;
   progressDisplay: ProgressDisplay;
   recommendPrefs: RecommendPrefs;
+  pushDeviceId?: string; // 알림을 켠 기기 (ADR-0012)
   lastBackupAt?: number;
 }
 

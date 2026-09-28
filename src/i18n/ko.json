@@ -103,7 +103,14 @@
     "unfail": "실패 표시 해제",
     "edit": "편집",
     "delete": "삭제",
-    "deleteConfirm": "'{{name}}'과 모든 기록을 삭제할까요?"
+    "deleteConfirm": "'{{name}}'과 모든 기록을 삭제할까요?",
+    "complete": "완료",
+    "resetDay": "초기화",
+    "resetHistory": "기록 초기화",
+    "resetHistoryConfirm": "'{{name}}'의 모든 기록을 지울까요? 습관 설정은 남습니다.",
+    "archive": "보관",
+    "stats": "통계",
+    "more": "더 보기"
   },
   "editor": {
     "new": "새 습관",
@@ -224,7 +231,10 @@
     "import": "JSON 가져오기",
     "importConfirm": "현재 데이터를 모두 덮어씁니다. 계속할까요?",
     "importDone": "가져오기를 완료했습니다.",
-    "importFail": "가져오기 실패. 기존 데이터는 그대로입니다."
+    "importFail": "가져오기 실패. 기존 데이터는 그대로입니다.",
+    "archived": "보관된 습관",
+    "noArchived": "보관된 습관이 없습니다.",
+    "restore": "복원"
   },
   "achievements": {
     "title": "성취",
@@ -331,5 +341,22 @@
       "shaky": "흔들리는 습관",
       "hard": "어려운 습관"
     }
+  },
+  "push": {
+    "title": "알림",
+    "enable": "알림 받기",
+    "hint": "iOS 16.4 이상, 홈 화면에 설치한 앱에서만 받을 수 있습니다. 알림 시각은 최대 5분 늦을 수 있습니다.",
+    "unsupported": "이 브라우저는 푸시 알림을 지원하지 않습니다. 홈 화면에 설치한 앱에서 열어 주세요.",
+    "denied": "알림 권한이 거부되었습니다. iPhone 설정 → 알림에서 허용해 주세요.",
+    "groupToggle": "그룹 알림 켜기/끄기",
+    "reminder": "리마인더",
+    "mode": {
+      "auto": "자동",
+      "custom": "직접 지정"
+    },
+    "autoHint": "가장 최근에 기록한 시각에 알립니다. 완료하기 전까지 매일 알립니다.",
+    "addTime": "시각 추가",
+    "offHint": "설정 → 알림에서 알림 받기를 켜야 발송됩니다.",
+    "body": "아직 기록하지 않았어요."
   }
 }

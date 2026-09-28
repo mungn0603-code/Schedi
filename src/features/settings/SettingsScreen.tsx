@@ -2,12 +2,13 @@ import { format } from 'date-fns';
 import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { COLORS } from '../../components/palette';
-import { Header, Sheet } from '../../components/ui';
-import { deleteGroup, deleteVacation, saveGroup, saveVacation } from '../../db/actions';
+import { Header, Sheet, Toggle } from '../../components/ui';
+import { deleteGroup, deleteHabit, deleteVacation, saveGroup, saveVacation, setArchived } from '../../db/actions';
 import { exportData, importData } from '../../db/backup';
 import { uid } from '../../db/db';
 import { addDays } from '../../domain/date';
 import type { RowChart, Settings, Vacation } from '../../domain/types';
+import { disablePush, enablePush, pushSupported } from '../../push/push';
 import { useStore } from '../../store';
 
 const BACKUP_WARN_MS = 7 * 24 * 3600_000; // SPEC 6 [가정]
@@ -87,12 +88,45 @@ export function SettingsScreen() {
           </select>
         </label>
 
+        <h2>{t('push.title')}</h2>
+        {!pushSupported() ? (
+          <p className="muted">{t('push.unsupported')}</p>
+        ) : (
+          <>
+            <Toggle
+              label={t('push.enable')}
+              checked={!!st.pushDeviceId}
+              onChange={async (on) => {
+                setMsg('');
+                try {
+                  if (on) await set({ pushDeviceId: await enablePush() });
+                  else {
+                    if (st.pushDeviceId) await disablePush(st.pushDeviceId);
+                    await set({ pushDeviceId: undefined });
+                  }
+                } catch {
+                  setMsg(t('push.denied'));
+                }
+              }}
+            />
+            <p className="hint">{t('push.hint')}</p>
+          </>
+        )}
+
         <h2>{t('settings.groups')}</h2>
         <ul className="stat-list">
           {s.groups.map((g) => (
             <li key={g.id}>
               <span>{g.name}</span>
               <span className="inline">
+                <button
+                  className="text-btn"
+                  aria-label={t('push.groupToggle')}
+                  aria-pressed={g.notificationsEnabled}
+                  onClick={() => s.run(() => saveGroup({ ...g, notificationsEnabled: !g.notificationsEnabled }))}
+                >
+                  {g.notificationsEnabled ? '🔔' : '🔕'}
+                </button>
                 <button className="text-btn" onClick={() => {
                   const name = prompt(t('settings.groupName'), g.name)?.trim();
                   if (name) s.run(() => saveGroup({ ...g, name }));
@@ -122,6 +156,22 @@ export function SettingsScreen() {
         <button className="btn" onClick={() => setVac({ id: uid(), start: s.ctx.today, end: addDays(s.ctx.today, 6), habitIds: 'all' })}>
           {t('settings.addVacation')}
         </button>
+
+        <h2>{t('settings.archived')}</h2>
+        {!s.habits.some((h) => h.archived) && <p className="muted">{t('settings.noArchived')}</p>}
+        <ul className="stat-list">
+          {s.habits.filter((h) => h.archived).map((h) => (
+            <li key={h.id}>
+              <span>{h.icon} {h.name}</span>
+              <span className="inline">
+                <button className="text-btn" onClick={() => s.run(() => setArchived(h.id, false))}>{t('settings.restore')}</button>
+                <button className="text-btn danger" onClick={() => {
+                  if (confirm(t('menu.deleteConfirm', { name: h.name }))) s.run(() => deleteHabit(h.id));
+                }}>{t('menu.delete')}</button>
+              </span>
+            </li>
+          ))}
+        </ul>
 
         <h2>{t('settings.data')}</h2>
         {stale && <p className="warn">{t('settings.backupWarn')}</p>}

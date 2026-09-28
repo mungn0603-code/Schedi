@@ -2,7 +2,9 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState, t
 import i18n from './i18n';
 import { db, DEFAULT_SETTINGS } from './db/db';
 import { logicalDate } from './domain/date';
+import { computeReminders } from './domain/reminders';
 import { bestStreak, periods } from './domain/status';
+import { syncPush } from './push/push';
 import type {
   Achievement,
   Ctx,
@@ -106,6 +108,18 @@ export function StoreProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     if (data) i18n.changeLanguage(data.settings.language);
+  }, [data]);
+
+  // 알림을 켰으면 데이터가 바뀔 때마다 향후 알림 목록을 서버에 올린다 (ADR-0012)
+  useEffect(() => {
+    const deviceId = data?.settings.pushDeviceId;
+    if (!data || !deviceId) return;
+    const id = setTimeout(() => {
+      const t = Date.now();
+      const rows = computeReminders([...index(data).values()], data.groups, data.vacations, makeCtx(data.settings, t), t, i18n.t('push.body'));
+      syncPush(deviceId, rows).catch((e) => console.warn('push sync', e));
+    }, 1500);
+    return () => clearTimeout(id);
   }, [data]);
 
   const run = useCallback(

@@ -8,6 +8,7 @@ export default defineConfig({
     VitePWA({
       registerType: 'autoUpdate',
       includeAssets: ['apple-touch-icon.png'],
+      workbox: { importScripts: ['push-sw.js'] },
       manifest: {
         name: 'Habits',
         short_name: 'Habits',

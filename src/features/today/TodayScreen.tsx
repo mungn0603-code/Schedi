@@ -1,14 +1,14 @@
 import { parseISO } from 'date-fns';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Header, Ring, Sheet } from '../../components/ui';
-import { addLog, deleteHabit, duplicateHabit, saveGroup, setMark } from '../../db/actions';
-import { timestampFor } from '../../domain/date';
+import { Header, Ring } from '../../components/ui';
+import { saveGroup } from '../../db/actions';
 import { sections } from '../../domain/groups';
 import { dailyProgress, isDue, periodAt, type Period } from '../../domain/status';
 import type { HabitData } from '../../domain/types';
 import { useNav } from '../../nav';
 import { useStore } from '../../store';
+import { HabitMenu } from './HabitMenu';
 import { HabitRow } from './HabitRow';
 import { TodoList } from './TodoList';
 import { WeekStrip } from './WeekStrip';
@@ -144,52 +144,5 @@ export function TodayScreen() {
       </main>
       {menu && <HabitMenu {...menu} onClose={() => setMenu(null)} />}
     </>
-  );
-}
-
-// 길게 누르기 메뉴 (SPEC 5.1)
-function HabitMenu({ hd, period, date, onClose }: { hd: HabitData; period: Period; date: string; onClose: () => void }) {
-  const { t } = useTranslation();
-  const s = useStore();
-  const nav = useNav();
-  const id = hd.habit.id;
-  const mark = hd.marks.find((m) => m.date === date)?.mark;
-  const ts = timestampFor(date, s.ctx.dayStartsAt, s.ctx.today, s.now);
-  const future = date > s.ctx.today;
-  const act = (fn: () => Promise<unknown>) => async () => {
-    onClose();
-    await s.run(fn);
-  };
-  const items: [string, () => void, boolean?][] = [
-    [t('menu.note'), act(async () => {
-      const note = prompt(t('menu.note'))?.trim();
-      if (note) await addLog(id, ts, 0, note);
-    }), future],
-    [t('menu.enterValue'), act(async () => {
-      const v = Number(prompt(t('menu.enterValue'), ''));
-      if (v) await addLog(id, ts, v);
-    }), future],
-    [t('menu.history'), () => { onClose(); nav.go({ name: 'detail', habitId: id }); }],
-    [t('menu.duplicate'), act(() => duplicateHabit(id, t('menu.copySuffix')))],
-    [mark === 'skipped' ? t('menu.unskip') : t('menu.skip'), act(() => setMark(id, date, mark === 'skipped' ? null : 'skipped'))],
-    [mark === 'failed' ? t('menu.unfail') : t('menu.fail'), act(() => setMark(id, date, mark === 'failed' ? null : 'failed'))],
-    [t('menu.edit'), () => { onClose(); nav.go({ name: 'edit', habitId: id }); }],
-  ];
-  return (
-    <Sheet onClose={onClose}>
-      <div className="sheet-title">{hd.habit.icon} {hd.habit.name}</div>
-      {period.status === 'pending' && !mark && <p className="hint">{t('menu.skipHint')}</p>}
-      {items.map(([label, fn, disabled]) => (
-        <button key={label} className="sheet-item" onClick={fn} disabled={disabled}>{label}</button>
-      ))}
-      <button
-        className="sheet-item danger"
-        onClick={act(async () => {
-          if (confirm(t('menu.deleteConfirm', { name: hd.habit.name }))) await deleteHabit(id);
-        })}
-      >
-        {t('menu.delete')}
-      </button>
-    </Sheet>
   );
 }

@@ -252,3 +252,10 @@ h3 { font-size: 13px; color: var(--muted); margin: 12px 0 6px; }
 .weekday-bars .weak span { color: var(--danger); font-weight: 700; }
 .card .chip { background: var(--card2); }
 .card .chip.on { background: var(--accent); }
+
+/* 길게 누르기 메뉴 격자 */
+.menu-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; margin: 8px 0; padding-bottom: 8px; border-bottom: 1px solid var(--card2); }
+.menu-grid button { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 12px 4px; border-radius: 12px; font-size: 13px; }
+.menu-grid button:active { background: var(--card2); }
+.menu-grid .menu-icon { font-size: 22px; color: var(--accent); line-height: 1; }
+.menu-grid .danger, .menu-grid .danger .menu-icon { color: var(--danger); }

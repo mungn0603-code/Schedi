@@ -103,7 +103,14 @@
     "unfail": "Clear failed mark",
     "edit": "Edit",
     "delete": "Delete",
-    "deleteConfirm": "Delete '{{name}}' and all its records?"
+    "deleteConfirm": "Delete '{{name}}' and all its records?",
+    "complete": "Complete",
+    "resetDay": "Reset",
+    "resetHistory": "Clear history",
+    "resetHistoryConfirm": "Clear all records for '{{name}}'? The habit itself is kept.",
+    "archive": "Archive",
+    "stats": "Statistics",
+    "more": "More"
   },
   "editor": {
     "new": "New habit",
@@ -224,7 +231,10 @@
     "import": "Import JSON",
     "importConfirm": "This overwrites all current data. Continue?",
     "importDone": "Import complete.",
-    "importFail": "Import failed. Your existing data is unchanged."
+    "importFail": "Import failed. Your existing data is unchanged.",
+    "archived": "Archived habits",
+    "noArchived": "No archived habits.",
+    "restore": "Restore"
   },
   "achievements": {
     "title": "Achievements",
@@ -331,5 +341,22 @@
       "shaky": "Wobbly",
       "hard": "Struggling"
     }
+  },
+  "push": {
+    "title": "Notifications",
+    "enable": "Receive notifications",
+    "hint": "Requires iOS 16.4+ and the app installed to your Home Screen. Delivery can be up to 5 minutes late.",
+    "unsupported": "This browser does not support push notifications. Open the app from your Home Screen.",
+    "denied": "Notification permission was denied. Allow it in iPhone Settings → Notifications.",
+    "groupToggle": "Toggle group notifications",
+    "reminder": "Reminder",
+    "mode": {
+      "auto": "Auto",
+      "custom": "Set times"
+    },
+    "autoHint": "Reminds you at the time you last logged it, every day until you complete it.",
+    "addTime": "Add time",
+    "offHint": "Turn on notifications in Settings → Notifications to receive it.",
+    "body": "You haven't logged this yet."
   }
 }
