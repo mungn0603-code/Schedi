@@ -6,7 +6,7 @@ import { useStore } from '../../store';
 const SORTS: SortMode[] = ['default', 'progress', 'doneLast'];
 const CHARTS: RowChart[] = ['none', 'grid', 'bar', 'line'];
 
-// 목록 메뉴 (ADR-0044): 왼쪽 위에서 뜬다. 일정 = 진행률 보기·숨기기·초기화, 루틴은 정렬·그룹 접기·순서 변경까지
+// 목록 메뉴 (ADR-0045): 왼쪽 위에서 뜬다. 일정 = 진행률 보기·숨기기·초기화, 루틴은 정렬·그룹 접기·순서 변경까지
 export function ListMenu({ view, onClose, onReorder }: { view: 'todos' | 'routines'; onClose: () => void; onReorder: () => void }) {
   const { t } = useTranslation();
   const s = useStore();

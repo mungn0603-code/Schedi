@@ -6,7 +6,7 @@ const cols = [
   { group: 'g1', ids: ['c'] },
 ];
 
-describe('순서 변경 (ADR-0044, T75)', () => {
+describe('순서 변경 (ADR-0045, T76)', () => {
   it('같은 열 안에서 / 다른 그룹으로 / 범위 밖 index는 끝으로', () => {
     expect(moveItem(cols, 'b', null, 0)[0].ids).toEqual(['b', 'a']);
     expect(moveItem(cols, 'a', 'g1', 0).map((c) => c.ids)).toEqual([['b'], ['a', 'c']]);

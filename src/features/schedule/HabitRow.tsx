@@ -13,7 +13,7 @@ import { useNav } from '../../nav';
 import { useStore } from '../../store';
 import { RowChart } from './RowChart';
 
-const CHART_DAYS = 7; // 행 안 차트 기간 (ADR-0044) [가정]
+const CHART_DAYS = 7; // 행 안 차트 기간 (ADR-0045) [가정]
 
 const isTime = (p: Period) => p.plan.goal.unit === 'minutes' || p.plan.goal.unit === 'hours';
 

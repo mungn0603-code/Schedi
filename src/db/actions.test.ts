@@ -45,7 +45,7 @@ it('AI 그룹안 전체 적용: 기존 그룹 교체, 빠진 루틴은 그룹 �
   expect([await of('p'), await of('q'), await of('r')]).toEqual(['운동', '아침', undefined]);
 });
 
-it('순서 변경 저장: 목록 순서·주 그룹, 목록 밖 항목은 뒤로 (ADR-0044, T76)', async () => {
+it('순서 변경 저장: 목록 순서·주 그룹, 목록 밖 항목은 뒤로 (ADR-0045, T77)', async () => {
   await db.habits.clear();
   await db.habits.bulkAdd([
     { id: 'x', order: 0 },

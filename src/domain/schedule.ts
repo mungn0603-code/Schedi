@@ -16,7 +16,7 @@ export type HidePrefs = Pick<Settings, 'hideCompleted' | 'hideFailed' | 'hideSki
 export const isHidden = (st: Status, p: HidePrefs) =>
   (p.hideCompleted && st === 'completed') || (p.hideFailed && (st === 'missed' || st === 'failed')) || (p.hideSkipped && st === 'skipped');
 
-// 일정 페이지 숨기기 (ADR-0044): 섹션 구성은 그대로 두고 행만 뺀다
+// 일정 페이지 숨기기 (ADR-0045): 섹션 구성은 그대로 두고 행만 뺀다
 export const hideRows = (secs: [SectionKey, Row[]][], p: HidePrefs): [SectionKey, Row[]][] =>
   secs.map(([k, xs]) => [k, xs.filter((x) => !isHidden(x.period.status, p))]);
 

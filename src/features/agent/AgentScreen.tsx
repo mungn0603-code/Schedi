@@ -6,16 +6,16 @@ import { addTodos } from '../../db/actions';
 import { parseTodos, type ParsedTodo } from '../../domain/todoParse';
 import { useNav } from '../../nav';
 import { useStore } from '../../store';
-import { Mascot } from './Mascot';
+import { Mascot } from '../../components/Mascot';
 
 // 에이전트 탭: 자유롭게 쓴 글을 할 일로 정리해 한 번에 추가 (SPEC 5.11, ADR-0014)
-export function AgentScreen() {
+export function AgentScreen({ draft = '' }: { draft?: string }) {
   const { t } = useTranslation();
   const s = useStore();
   const nav = useNav();
   const key = aiOf(s.settings);
   const today = s.ctx.today;
-  const [text, setText] = useState('');
+  const [text, setText] = useState(draft); // 튜토리얼은 예시 문장을 채워 둔다 (ADR-0044)
   const [items, setItems] = useState<ParsedTodo[] | null>(null);
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState('');
@@ -80,7 +80,7 @@ export function AgentScreen() {
         )}
         {!items && !msg && !busy && (
           <div className="agent-empty">
-            <p>{t('agent.greet')}</p>
+            <p>{t('agent.greet', { name: s.settings.nickname, context: s.settings.nickname ? 'name' : undefined })}</p>
             <p className="hint">{t('agent.example')}</p>
           </div>
         )}
@@ -116,7 +116,7 @@ export function AgentScreen() {
                   </li>
                 ))}
               </ul>
-              <button className="btn primary" onClick={add}>{t('todo.bulkAdd', { count: items.length })}</button>
+              <button className="btn primary" data-tour="agent-add" onClick={add}>{t('todo.bulkAdd', { count: items.length })}</button>
             </>
           ) : (
             <p className="empty">{t('agent.none')}</p>
@@ -140,7 +140,7 @@ export function AgentScreen() {
             setItems(null);
           }}
         />
-        <button className="send-btn" disabled={!text.trim() || busy} aria-label={t('agent.organize')}>↑</button>
+        <button className="send-btn" data-tour="agent-send" disabled={!text.trim() || busy} aria-label={t('agent.organize')}>↑</button>
       </form>
     </div>
   );

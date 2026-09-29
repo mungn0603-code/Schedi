@@ -136,7 +136,7 @@ export async function swapOrder(table: 'habits' | 'groups', a: string, b: string
   });
 }
 
-// 순서 변경 화면 저장 (ADR-0044): 목록에 있는 루틴의 순서·주 그룹을 한 번에. 목록 밖 항목은 그 뒤로
+// 순서 변경 화면 저장 (ADR-0045): 목록에 있는 루틴의 순서·주 그룹을 한 번에. 목록 밖 항목은 그 뒤로
 export async function saveOrder(items: { id: string; order: number; mainGroupId?: string }[]) {
   await db.transaction('rw', db.habits, async () => {
     const of = new Map(items.map((x) => [x.id, x]));

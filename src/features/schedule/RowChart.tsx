@@ -1,7 +1,7 @@
 import type { GridCell } from '../../domain/stats';
 import type { RowChart as Kind } from '../../domain/types';
 
-// 행 안 진행률 보기 (ADR-0044): 최근 7일을 격자·막대·선으로. 색은 행 글자색
+// 행 안 진행률 보기 (ADR-0045): 최근 7일을 격자·막대·선으로. 색은 행 글자색
 export function RowChart({ days, kind }: { days: GridCell[]; kind: Exclude<Kind, 'none'> }) {
   const n = days.length;
   const x = (i: number) => (i + 0.5) * (100 / n);

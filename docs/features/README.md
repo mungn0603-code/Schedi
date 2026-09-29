@@ -12,6 +12,7 @@
 | [stats](stats.md) | 통계 카드뉴스, 할 일 보기, 한 일 정리, SNS·수면 | 5.4 |
 | [recommend](recommend.md) | AI 루틴 추천 + 규칙 검증 | – |
 | [agent](agent.md) | 자유 문장을 일정·루틴으로 정리 (Gemini, 규칙 대체) | 5.11 |
+| [tutorial](tutorial.md) | 첫 실행 튜토리얼, 부를 이름 | 5.12 |
 | [timer](timer.md) | 시간 목표 루틴의 타이머 | 4.9, 5.5 |
 | [settings-data](settings-data.md) | 설정, 보관, 백업 | 5.7, 6 |
 | [reminders](reminders.md) | 푸시 리마인더 규칙과 서버 구조, 실기기 검증 기록 | 4.11 |

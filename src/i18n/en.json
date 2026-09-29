@@ -252,7 +252,9 @@
     "noVacations": "No vacations yet.",
     "vacationPlaceholder": "Describe your time off\ne.g. Trip next Mon–Wed",
     "vacationFilled": "Filled in. Check the dates, then save.",
-    "danger": "Danger zone"
+    "danger": "Danger zone",
+    "nickname": "Your name",
+    "tutorial": "Replay tutorial"
   },
   "tabs": {
     "agent": "Agent",
@@ -356,7 +358,8 @@
     "name": "Schedi AI",
     "new": "New",
     "greet": "What should I organize?",
-    "example": "e.g. Bank tomorrow, report due Friday, dentist next Tuesday"
+    "example": "e.g. Bank tomorrow, report due Friday, dentist next Tuesday",
+    "greet_name": "What should I organize, {{name}}?"
   },
   "launch": {
     "title": "Start",
@@ -449,5 +452,28 @@
     "hint": "Apply all replaces your current groups with the suggestion. Routine history is kept.",
     "applyAll": "Apply all",
     "cancel": "Cancel"
+  },
+  "tour": {
+    "sample": "Bank tomorrow, report due Friday, drink water every day",
+    "welcomeTitle": "Hi! I'm Schedi",
+    "welcomeBody": "Just write things down and I sort them into to-dos and routines, then turn your check-ins into stats and a weekly recap. The tour takes a minute.",
+    "nameAsk": "What should I call you?",
+    "namePlaceholder": "Name or nickname",
+    "start": "Start",
+    "skip": "Skip",
+    "finish": "Done",
+    "go": "Let's go",
+    "agentSend": "This is the agent. Write whatever comes to mind and it splits it into to-dos and routines.\nI filled in an example. Tap ↑!",
+    "agentSend_name": "{{name}}, this is the agent. Write whatever comes to mind and it splits it into to-dos and routines.\nI filled in an example. Tap ↑!",
+    "agentAdd": "Dates and repeats were picked up. Anything with 'every day' becomes a routine.\nTap Add below!",
+    "today": "Your schedule lands here.\nTap the check on the right to complete, tap a row for notes, long-press to edit or delete.\nSwipe sideways for routines.",
+    "recommend": "Discover suggests habits worth trying and adds them as routines in one tap.\nTry adding one you like.",
+    "stats": "Once records pile up, stats look like this (sample data).\nScroll up and down, then tap Done at the top right.",
+    "statsClear": "From the top: completion rate, streak, activity by hour, calendar and categories.\nChange the range or item, and tap a calendar day to see what you did.",
+    "recap": "Finally, tap Recap at the top right.",
+    "recapSheet": "The weekly recap opens the first time you use the app each week, with last week's rate per routine and the days you skipped most.\nWith an AI key you also get a summary and suggested day, time or goal changes you can apply in one tap.",
+    "doneTitle": "All set!",
+    "doneTitle_name": "All set, {{name}}!",
+    "doneBody": "Now write today's to-dos in the agent.\nLong-press the practice items to delete them.\nYou can replay this tour in Settings."
   }
 }

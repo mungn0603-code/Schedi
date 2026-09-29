@@ -93,6 +93,19 @@ export function SettingsScreen() {
       <main className="content form">
         <h2>{t('settings.general')}</h2>
         <label className="field row">
+          <span>{t('settings.nickname')}</span>
+          <input
+            key={st.nickname ?? ''}
+            defaultValue={st.nickname ?? ''}
+            maxLength={20}
+            placeholder={t('tour.namePlaceholder')}
+            onBlur={(e) => {
+              const v = e.target.value.trim() || undefined;
+              if (v !== st.nickname) set({ nickname: v });
+            }}
+          />
+        </label>
+        <label className="field row">
           <span>{t('settings.language')}</span>
           <select value={st.language} onChange={(e) => set({ language: e.target.value as Settings['language'] })}>
             <option value="ko">한국어</option>
@@ -127,6 +140,8 @@ export function SettingsScreen() {
             {[0, 1, 2, 3, 4, 5, 6].map((d) => <option key={d} value={d}>{t(`dowLong.${d}`)}</option>)}
           </select>
         </label>
+
+        <button className="btn wide" onClick={() => set({ tutorialDone: false })}>{t('settings.tutorial')}</button>
 
         {/* AI (ADR-0038). 키는 기기에만, 백업 제외 */}
         <h2>{t('ai.title')}</h2>

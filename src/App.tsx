@@ -11,6 +11,7 @@ import { SettingsScreen } from './features/settings/SettingsScreen';
 import { StatsScreen } from './features/stats/StatsScreen';
 import { TimerScreen } from './features/timer/TimerScreen';
 import { TodayScreen } from './features/schedule/TodayScreen';
+import { Tour } from './features/tutorial/Tour';
 import { NavCtx, type Nav, type Route, type Tab } from './nav';
 import { useStore } from './store';
 
@@ -50,7 +51,9 @@ export default function App() {
 
   // 주간 리캡 (ADR-0039): 이번 주에 아직 안 봤고 지난주에 예정된 루틴이 있으면 한 번 띄운다. 닫으면 이번 주는 끝
   const week = weekKey(s.ctx);
-  const recapDue = s.settings.lastRecapWeek !== week && weekRecap(s.list, s.vacations, s.ctx).habits.length > 0;
+  // 튜토리얼 (ADR-0044): 처음(기록 없음)이거나 다시 보기. 도중에는 리캡을 띄우지 않는다
+  const tour = s.settings.tutorialDone === false || (s.settings.tutorialDone === undefined && !s.habits.length);
+  const recapDue = !tour && s.settings.lastRecapWeek !== week && weekRecap(s.list, s.vacations, s.ctx).habits.length > 0;
 
   const { theme, accentColor } = s.settings;
   useEffect(() => {
@@ -75,7 +78,7 @@ export default function App() {
       </div>
       {tab !== 'today' && (
         <div className="screen" hidden={!onRoot}>
-          {tab === 'agent' ? <AgentScreen /> : tab === 'recommend' ? <RecommendScreen /> : tab === 'stats' ? <StatsScreen /> : <SettingsScreen />}
+          {tab === 'agent' ? <AgentScreen draft={tour ? t('tour.sample') : undefined} /> : tab === 'recommend' ? <RecommendScreen /> : tab === 'stats' ? <StatsScreen /> : <SettingsScreen />}
         </div>
       )}
       {stack.map((r, i) => (
@@ -94,6 +97,7 @@ export default function App() {
           ))}
         </nav>
       )}
+      {tour && <Tour stats={<StatsScreen />} />}
     </NavCtx.Provider>
   );
 }

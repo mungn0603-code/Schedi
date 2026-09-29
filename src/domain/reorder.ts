@@ -1,4 +1,4 @@
-// 순서 변경 화면 (ADR-0044): 그룹별 열에서 항목 하나를 옮긴다. 화면이 확인을 누를 때만 저장
+// 순서 변경 화면 (ADR-0045): 그룹별 열에서 항목 하나를 옮긴다. 화면이 확인을 누를 때만 저장
 export interface OrderCol {
   group: string | null; // null = 그룹 없음
   ids: string[];

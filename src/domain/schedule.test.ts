@@ -113,7 +113,7 @@ describe('루틴 그룹·정렬·숨기기 (ADR-0037)', () => {
   });
 });
 
-describe('일정 페이지 숨기기 (ADR-0044, T73)', () => {
+describe('일정 페이지 숨기기 (ADR-0045, T74)', () => {
   const flat = (secs: ReturnType<typeof scheduleSections>) => Object.fromEntries(secs.map(([k, xs]) => [k, xs.map((x) => x.hd.habit.id)]));
   it('완료 숨기기는 완료 행만 빼고, 섹션 순서는 그대로', () => {
     const list = [item('done', 'todo', '2026-06-09', '2026-06-10', '2026-06-10'), item('open', 'todo', '2026-06-10', '2026-06-10')];

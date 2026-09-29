@@ -153,3 +153,25 @@ const makeCtx = (s: Settings, now: number): Ctx => ({
   today: logicalDate(now, s.dayStartsAt),
 });
 
+
+// 튜토리얼 예시 (ADR-0044): 백업 파일 형식 데이터를 DB에 쓰지 않고 메모리로만 보여준다. 쓰기는 무시
+export function DemoStore({ backup, now = backup.exportedAt, children }: {
+  backup: { exportedAt: number; data: Record<string, unknown[]> };
+  now?: number;
+  children: ReactNode;
+}) {
+  const store = useMemo<Store>(() => {
+    const raw = backup.data as unknown as Omit<Data, 'settings' | 'timers'> & { settings: Settings[] };
+    const byOrder = <T extends { order: number }>(xs: T[]) => [...xs].sort((a, b) => a.order - b.order);
+    const d: Data = {
+      ...raw,
+      habits: byOrder(raw.habits),
+      groups: byOrder(raw.groups),
+      timers: [],
+      settings: { ...DEFAULT_SETTINGS, ...raw.settings[0], geminiApiKey: undefined },
+    };
+    const byId = index(d);
+    return { ...d, now, ctx: makeCtx(d.settings, now), list: [...byId.values()], byId, run: async () => {}, setSettings: async () => {} };
+  }, [backup, now]);
+  return <StoreCtx.Provider value={store}>{children}</StoreCtx.Provider>;
+}

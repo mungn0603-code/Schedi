@@ -76,7 +76,7 @@ describe('격자 (ADR-0037)', () => {
   });
 });
 
-describe('행 안 진행률 차트 (ADR-0044, T74)', () => {
+describe('행 안 진행률 차트 (ADR-0045, T75)', () => {
   it('선택한 날까지 최근 n일, 시작 전·미래는 null', () => {
     const days = recentDays(item('good', '2026-06-08', undefined, [at('2026-06-09')]), [], ctx, '2026-06-11', 5);
     expect(days.map((d) => [d.date.slice(8), d.status, d.frac])).toEqual([

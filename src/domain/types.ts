@@ -105,7 +105,7 @@ export interface Settings {
   hideSkipped: boolean;
   sortMode: SortMode;
   collapseDoneGroups: boolean; // 모두 끝난 그룹 자동 접기 (ADR-0037)
-  // 일정 페이지 숨기기 (ADR-0044). 루틴 페이지와 따로
+  // 일정 페이지 숨기기 (ADR-0045). 루틴 페이지와 따로
   todoHideCompleted: boolean;
   todoHideFailed: boolean;
   todoHideSkipped: boolean;
@@ -118,6 +118,8 @@ export interface Settings {
   geminiApiKey?: string; // AI 기능 공통. 기기에만 저장, 백업 제외 (ADR-0014, ADR-0038)
   aiModel?: string; // 비우면 기본 모델 (ADR-0038)
   lastRecapWeek?: string; // 주간 리캡을 본 주의 시작일 (ADR-0039)
+  nickname?: string; // 부를 이름 (ADR-0044)
+  tutorialDone?: boolean; // 없으면 기록이 없을 때만 튜토리얼, false = 진행 중·다시 보기 (ADR-0044)
 }
 
 // 단축어가 URL로 보낸 기록 (ADR-0025). sleep의 value = 수면 시간(분)

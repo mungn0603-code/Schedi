@@ -9,7 +9,7 @@ import { isRoutine } from '../../domain/schedule';
 import { planAt } from '../../domain/status';
 import { useStore } from '../../store';
 
-// 순서 변경 (ADR-0044): 그룹별로 묶어 보여 주고 ≡를 끌어 순서·그룹을 바꾼다. ✓를 눌러야 저장
+// 순서 변경 (ADR-0045): 그룹별로 묶어 보여 주고 ≡를 끌어 순서·그룹을 바꾼다. ✓를 눌러야 저장
 export function ReorderSheet({ onClose }: { onClose: () => void }) {
   const { t } = useTranslation();
   const s = useStore();

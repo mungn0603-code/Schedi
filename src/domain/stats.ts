@@ -106,7 +106,7 @@ export function todoSummary(list: HabitData[], vacations: Vacation[], ctx: Ctx, 
   return { done, missed, upcoming };
 }
 
-// 행 안 진행률 차트 (ADR-0044): date까지 최근 n일. 미래·예정 아닌 날은 status null
+// 행 안 진행률 차트 (ADR-0045): date까지 최근 n일. 미래·예정 아닌 날은 status null
 export function recentDays(hd: HabitData, vacations: Vacation[], ctx: Ctx, date: string, n: number): GridCell[] {
   return Array.from({ length: n }, (_, i) => {
     const d = addDays(date, i - n + 1);
