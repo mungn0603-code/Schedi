@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { dayPart, dayRatio, hourCounts, rangeRate } from './cards';
+import { dayPart, dayRatio, doneOnDay, hourCounts, rangeRate } from './cards';
 import type { HabitData, HabitType } from './types';
 
 const ctx = { dayStartsAt: '04:00', weekStartsOn: 1, today: '2026-06-10' };
@@ -42,6 +42,12 @@ describe('통계 카드 (ADR-0027)', () => {
     expect(h[7]).toBe(1);
     expect(h[23]).toBe(1);
     expect(h.reduce((a, x) => a + x, 0)).toBe(2);
+  });
+  it('그날 한 일: 논리 날짜 기준, 나쁜 습관 제외', () => {
+    const g = item('good', '2026-06-01', undefined, [at('2026-06-09', 2), at('2026-06-09', 9)]);
+    const b = item('bad', '2026-06-01', undefined, [at('2026-06-09', 9)]);
+    expect(doneOnDay([g, b], '04:00', '2026-06-09').map((x) => x.sum)).toEqual([1]);
+    expect(doneOnDay([g, b], '04:00', '2026-06-08').map((x) => x.sum)).toEqual([1]);
   });
   it.each([[4, 'night'], [5, 'morning'], [12, 'afternoon'], [17, 'evening'], [21, 'night']] as const)('%i시 → %s', (h, p) =>
     expect(dayPart(h)).toBe(p));

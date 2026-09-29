@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { scheduleSections } from './schedule';
+import { routineRows, scheduleSections } from './schedule';
 import type { HabitData, HabitType } from './types';
 
 // 2026-06-10 수요일, 주 시작 월요일 → 이번 주 6/8~
@@ -22,15 +22,20 @@ const ids = (list: HabitData[]) =>
   Object.fromEntries(scheduleSections(list, [], ctx, ctx.today).map(([k, xs]) => [k, xs.map((x) => x.hd.habit.id)]));
 
 describe('scheduleSections (ADR-0026)', () => {
-  it('반복 일정은 매일, 한 번짜리는 마감일별', () => {
+  it('주기 일정은 반복 일정, 루틴은 루틴 페이지, 한 번짜리는 마감일별 (ADR-0030)', () => {
+    const cls = item('class', 'good', '2026-06-01');
+    cls.habit.inSchedule = true;
+    const water = item('water', 'good', '2026-06-01', undefined, '2026-06-10');
+    const walk = item('walk', 'good', '2026-06-01');
+    expect(routineRows([water, walk, cls], [], ctx, ctx.today).map((x) => x.hd.habit.id)).toEqual(['walk', 'water']);
     const s = ids([
-      item('water', 'good', '2026-06-01'),
+      cls,
+      water,
       item('due', 'todo', '2026-06-10', '2026-06-10'),
       item('soon', 'todo', '2026-06-10', '2026-06-12'),
       item('far', 'todo', '2026-06-10', '2026-07-01'),
     ]);
-    expect(s.daily).toEqual(['water']);
-    expect(s.today).toEqual(['due']);
+    expect(s.today).toEqual(['class', 'due']);
     expect(s.week).toEqual(['soon']);
     expect(s.later).toEqual(['far']);
   });

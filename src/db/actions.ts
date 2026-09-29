@@ -1,6 +1,7 @@
 import { planAt } from '../domain/status';
 import { msToUnit, elapsedMs } from '../domain/timer';
 import type { AppEvent, DayMark, Goal, Habit, Log, RepeatRule, TimerState } from '../domain/types';
+import type { ParsedTodo } from '../domain/todoParse';
 import { db, uid } from './db';
 
 export const addLog = (habitId: string, timestamp: number, value: number, note?: string) =>
@@ -98,26 +99,30 @@ export async function stopTimer(t: TimerState, now: number, goal: Goal, value?: 
 export const markAlerted = (t: TimerState, now: number) => db.timers.put({ ...t, lastAlertAt: elapsedMs(t, now) });
 
 // 할 일 여러 개를 한 번에 추가. date = 마감일, 시작일 기본은 오늘 (마감일이 과거면 마감일) (ADR-0015)
-// daily면 오늘부터 매일 반복 일정 (ADR-0026)
-export async function addTodos(list: { name: string; date: string; start?: string; daily?: true }[], order: number, now: number, today: string) {
-  for (const [i, { name, date, start, daily }] of list.entries())
+// 반복(days)이면 루틴 또는 주기 일정, 시각이 있으면 그 시각 알림 (ADR-0033)
+export async function addTodos(list: ParsedTodo[], order: number, now: number, today: string) {
+  for (const [i, { name, date, start, days, until, time, routine }] of list.entries()) {
+    const rep = !!days?.length;
     await saveHabit(
       {
         id: uid(),
         name,
-        icon: daily ? '🔁' : '📝',
-        color: 'blue',
-        ...(daily ? { type: 'good' as const, startsOn: today } : { type: 'todo' as const, startsOn: start ?? (date < today ? date : today), endsOn: date }),
+        icon: rep ? (routine ? '🔁' : '📅') : '📝',
+        color: rep && routine ? 'green' : 'blue',
+        ...(rep
+          ? { type: 'good' as const, startsOn: start ?? today, ...(until ? { endsOn: until } : {}), ...(routine ? {} : { inSchedule: true }) }
+          : { type: 'todo' as const, startsOn: start ?? (date < today ? date : today), endsOn: date }),
         secondaryGroupIds: [],
-        streakEnabled: !!daily,
+        streakEnabled: rep && !!routine,
         excludeFromDailyProgress: false,
-        reminder: { enabled: false, mode: 'auto', times: [] },
+        reminder: time ? { enabled: true, mode: 'custom', times: [time] } : { enabled: false, mode: 'auto', times: [] },
         order: order + i,
         archived: false,
         createdAt: now,
       },
-      { kind: 'daily' },
+      rep && days!.length < 7 ? { kind: 'weekdays', days: days! } : { kind: 'daily' },
       { value: 1, unit: 'check', interval: 'day' },
       today,
     );
+  }
 }

@@ -1,12 +1,13 @@
 import { useState, type CSSProperties } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Bar, BarChart, Cell, ResponsiveContainer, XAxis } from 'recharts';
-import { Header, MonthCalendar } from '../../components/ui';
-import { dayPart, dayRatio, hourCounts, rangeRate, type DayPart } from '../../domain/cards';
+import { Header, MonthCalendar, Sheet } from '../../components/ui';
+import { dayPart, dayRatio, doneOnDay, hourCounts, rangeRate, type DayPart } from '../../domain/cards';
 import { addDays } from '../../domain/date';
 import { bestDayStreak, bestStreak, dayStreak, doneDays, periods, streak } from '../../domain/status';
 import { useStore } from '../../store';
 import { CategoryCard } from './CategoryCard';
+import { DoneList } from './DoneList';
 import { LifeCard } from './LifeCard';
 
 const RANGES = [7, 28, 90];
@@ -17,11 +18,12 @@ const MISSED = '#ff9f0a';
 
 // 통계: 카드뉴스 한 화면 (ADR-0027)
 export function StatsScreen() {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const s = useStore();
   const [days, setDays] = useState(28);
   const [sel, setSel] = useState<string | null>(null); // null = 전체
   const [month, setMonth] = useState(`${s.ctx.today.slice(0, 7)}-01`);
+  const [day, setDay] = useState<string | null>(null); // 달력에서 누른 날 (ADR-0031)
 
   const today = s.ctx.today;
   const from = addDays(today, -(days - 1));
@@ -148,9 +150,9 @@ export function StatsScreen() {
             cell={(d) => {
               const r = d <= today ? dayRatio(list, s.vacations, s.ctx, d) : null;
               return (
-                <span className="cal-day heat" style={{ '--r': r ?? 0 } as CSSProperties} title={r === null ? '' : `${Math.round(r * 100)}%`}>
+                <button className="cal-day heat" style={{ '--r': r ?? 0 } as CSSProperties} disabled={d > today} onClick={() => setDay(d)}>
                   {Number(d.slice(8))}
-                </span>
+                </button>
               );
             }}
           />
@@ -159,6 +161,13 @@ export function StatsScreen() {
         {!picked && <CategoryCard from={from} />}
         {!picked && <LifeCard />}
       </main>
+      {day && (
+        <Sheet onClose={() => setDay(null)}>
+          <div className="sheet-title">{new Date(`${day}T00:00`).toLocaleDateString(i18n.language, { month: 'long', day: 'numeric', weekday: 'short' })}</div>
+          <DoneList items={doneOnDay(list, s.ctx.dayStartsAt, day)} />
+        </Sheet>
+      )}
     </>
   );
 }
+

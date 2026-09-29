@@ -2,7 +2,10 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { classifyTodos, DEV_KEY, type AgentError } from '../../agent/gemini';
 import { setCategories } from '../../db/actions';
+import { Sheet } from '../../components/ui';
 import { byCategory, cleanCategories, doneTodos, MAX_CLASSIFY } from '../../domain/categories';
+import { lastLogDate } from '../../domain/status';
+import { DoneList } from './DoneList';
 import { useNav } from '../../nav';
 import { useStore } from '../../store';
 
@@ -44,10 +47,9 @@ export function CategoryCard({ from }: { from: string }) {
           {groups.map(([cat, xs]) => {
             const k = cat ?? '';
             return (
-              <li key={k} className="cat-item" onClick={() => setOpenCat(openCat === k ? null : k)}>
+              <li key={k} className="cat-item" onClick={() => setOpenCat(k)}>
                 <span>{cat ?? t('stats.category.none')}</span>
-                <b>{t('stats.times', { n: xs.length })}</b>
-                {openCat === k && <small className="muted">{xs.map((hd) => hd.habit.name).join(' · ')}</small>}
+                <b>{t('stats.times', { n: xs.length })} ›</b>
               </li>
             );
           })}
@@ -65,6 +67,15 @@ export function CategoryCard({ from }: { from: string }) {
           ))}
         {msg && <p className="hint">{msg}</p>}
       </section>
+      {openCat !== null && (
+        <Sheet onClose={() => setOpenCat(null)}>
+          <div className="sheet-title">{openCat || t('stats.category.none')}</div>
+          <DoneList
+            items={items.filter((hd) => (hd.habit.category ?? '') === openCat).map((hd) => ({ hd }))}
+            sub={(hd) => lastLogDate(hd, s.ctx.dayStartsAt)?.slice(5).replace('-', '/') ?? ''}
+          />
+        </Sheet>
+      )}
     </>
   );
 }

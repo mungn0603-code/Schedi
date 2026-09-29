@@ -3,18 +3,20 @@ import { isDue, lastLogDate, periodAt, type Period } from './status';
 import type { Ctx, HabitData, Vacation } from './types';
 
 export type Row = { hd: HabitData; period: Period };
-export type SectionKey = 'daily' | 'overdue' | 'today' | 'week' | 'later' | 'done';
+export type SectionKey = 'overdue' | 'today' | 'week' | 'later' | 'done';
 
 const WEEK_DAYS = 6; // 이번 주 = 오늘 뒤 6일까지 [가정]
 const MAX_DONE = 20;
 
-// 일정 탭 한 목록 (ADR-0026). 반복 일정은 date(선택한 날) 기준 '매일', 한 번짜리는 마감일별
+const isRoutine = (hd: HabitData) => hd.habit.type !== 'todo' && !hd.habit.inSchedule;
+
+// 일정 페이지 (ADR-0026, ADR-0030). 주기 일정(반복이지만 루틴 아님)은 date(선택한 날) 예정분을 '오늘'에 함께, 한 번짜리는 마감일별
 // 지난 것(기한 지남·완료)은 이번 주 것만. 주가 바뀌면 목록에서 빠지고 데이터는 남는다
 export function scheduleSections(list: HabitData[], vacations: Vacation[], ctx: Ctx, date: string): [SectionKey, Row[]][] {
   const { today } = ctx;
   const weekStart = periodOf(today, 'week', ctx.weekStartsOn).start;
-  const daily = list
-    .filter((hd) => hd.habit.type !== 'todo' && isDue(hd, date))
+  const recurring = list
+    .filter((hd) => hd.habit.type !== 'todo' && hd.habit.inSchedule && isDue(hd, date))
     .map((hd) => ({ hd, period: periodAt(hd, vacations, ctx, date)! }));
 
   const end = (x: Row) => x.hd.habit.endsOn ?? x.hd.habit.startsOn;
@@ -29,11 +31,19 @@ export function scheduleSections(list: HabitData[], vacations: Vacation[], ctx: 
   const open = items.filter((x) => !isDone(x));
   const week = addDays(today, WEEK_DAYS);
   return [
-    ['daily', daily],
     ['overdue', open.filter((x) => end(x) < today && end(x) >= weekStart)],
-    ['today', open.filter((x) => end(x) === today)],
+    ['today', [...recurring, ...open.filter((x) => end(x) === today)]],
     ['week', open.filter((x) => today < end(x) && end(x) <= week)],
     ['later', open.filter((x) => end(x) > week)],
     ['done', items.filter((x) => isDone(x) && doneOn(x) >= weekStart).sort((a, b) => doneOn(b).localeCompare(doneOn(a))).slice(0, MAX_DONE)],
   ];
+}
+
+// 루틴 페이지 (ADR-0030): 선택한 날 예정인 루틴. 남은 것 먼저, 순서는 order
+export function routineRows(list: HabitData[], vacations: Vacation[], ctx: Ctx, date: string): Row[] {
+  const done = (r: Row) => r.period.status !== 'pending';
+  return list
+    .filter((hd) => isRoutine(hd) && isDue(hd, date))
+    .map((hd) => ({ hd, period: periodAt(hd, vacations, ctx, date)! }))
+    .sort((a, b) => Number(done(a)) - Number(done(b)) || a.hd.habit.order - b.hd.habit.order);
 }

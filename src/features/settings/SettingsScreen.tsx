@@ -5,7 +5,7 @@ import { COLORS } from '../../components/palette';
 import { Header, Toggle } from '../../components/ui';
 import { deleteHabit, setArchived } from '../../db/actions';
 import { exportData, importData } from '../../db/backup';
-import type { RowChart, Settings } from '../../domain/types';
+import type { Settings } from '../../domain/types';
 import { disablePush, enablePush, pushSupported } from '../../push/push';
 import { useStore } from '../../store';
 
@@ -76,12 +76,6 @@ export function SettingsScreen() {
           <span>{t('settings.weekStartsOn')}</span>
           <select value={st.weekStartsOn} onChange={(e) => set({ weekStartsOn: Number(e.target.value) })}>
             {[0, 1, 2, 3, 4, 5, 6].map((d) => <option key={d} value={d}>{t(`dowLong.${d}`)}</option>)}
-          </select>
-        </label>
-        <label className="field row">
-          <span>{t('settings.rowChart')}</span>
-          <select value={st.rowChart} onChange={(e) => set({ rowChart: e.target.value as RowChart })}>
-            {(['none', 'bar', 'grid', 'line'] as const).map((x) => <option key={x} value={x}>{t(`settings.charts.${x}`)}</option>)}
           </select>
         </label>
 

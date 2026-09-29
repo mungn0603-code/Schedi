@@ -10,7 +10,6 @@ import { periods, progressOf, streak, type Period } from '../../domain/status';
 import type { HabitData } from '../../domain/types';
 import { useNav } from '../../nav';
 import { useStore } from '../../store';
-import { MiniChart } from './MiniChart';
 
 const isTime = (p: Period) => p.plan.goal.unit === 'minutes' || p.plan.goal.unit === 'hours';
 
@@ -77,6 +76,9 @@ export function HabitRow({ hd, period, date, onMenu }: {
   const sub = [
     habit.type === 'todo' ? todoText(t, habit.startsOn, habit.endsOn ?? habit.startsOn, s.ctx.today, st) : ruleText(t, period.plan.rule),
     habit.type !== 'todo' && goalText(t, goal, dragSum),
+    // 주기 일정은 시각·종료일 (ADR-0033)
+    habit.inSchedule && habit.reminder.mode === 'custom' && habit.reminder.times[0],
+    habit.inSchedule && habit.endsOn && `~${md(habit.endsOn)}`,
     display === 'fillPercent' && `${Math.round(Math.min(1, frac) * 100)}%`,
   ].filter(Boolean).join(', ');
 
@@ -155,7 +157,6 @@ export function HabitRow({ hd, period, date, onMenu }: {
           {running && ' ⏱'}
         </div>
       </div>
-      {s.settings.rowChart !== 'none' && <MiniChart ps={ps.length ? ps : periods(hd, s.vacations, s.ctx)} kind={s.settings.rowChart} />}
       {habit.streakEnabled && n > 0 && <span className="streak">🔥{n}</span>}
       <button
         className="row-btn"

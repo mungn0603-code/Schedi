@@ -103,7 +103,16 @@ export function AgentScreen() {
                 {items.map((x, i) => (
                   <li key={`${x.date}|${x.name}`}>
                     <span>{x.name}</span>
-                    <small>{x.daily ? t('rule.daily') : x.start ? `${md(x.start)}~${md(x.date)}` : md(x.date)}</small>
+                    <small>
+                      {x.days
+                        ? [
+                            t(x.routine ? 'agent.routine' : 'agent.recurring'),
+                            x.days.length === 7 ? t('rule.daily') : x.days.map((d) => t(`dow.${d}`)).join('·'),
+                            x.until && `~${md(x.until)}`,
+                            x.time,
+                          ].filter(Boolean).join(' ')
+                        : x.start ? `${md(x.start)}~${md(x.date)}` : md(x.date)}
+                    </small>
                     <button
                       className="icon-btn"
                       aria-label={t('menu.delete')}

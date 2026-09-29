@@ -12,7 +12,7 @@ import { useStore } from '../../store';
 const UNITS: GoalUnit[] = ['check', 'count', 'minutes', 'hours', 'custom'];
 const INTERVALS: GoalInterval[] = ['day', 'week', 'month'];
 
-export function EditorScreen({ habitId }: { habitId?: string }) {
+export function EditorScreen({ habitId, routine }: { habitId?: string; routine?: boolean }) {
   const { t } = useTranslation();
   const s = useStore();
   const nav = useNav();
@@ -26,7 +26,7 @@ export function EditorScreen({ habitId }: { habitId?: string }) {
         name: '',
         icon: ICONS[0],
         color: 'orange',
-        type: 'todo', // 새 일정은 한 번짜리가 기본 (ADR-0026)
+        type: routine ? 'good' : 'todo', // 루틴 페이지에서 열면 매일, 일정 페이지면 한 번 (ADR-0030)
         startsOn: s.ctx.today,
         secondaryGroupIds: [],
         streakEnabled: true,
@@ -186,6 +186,8 @@ export function EditorScreen({ habitId }: { habitId?: string }) {
 
         {!isTodo && (
           <>
+            <Toggle label={t('editor.inSchedule')} checked={!!h.inSchedule} onChange={(v) => set({ inSchedule: v || undefined })} />
+            <small className="hint">{t('editor.inScheduleHint')}</small>
             <Toggle label={t('editor.streak')} checked={h.streakEnabled} onChange={(v) => set({ streakEnabled: v })} />
             <Toggle
               label={t('editor.excludeProgress')}

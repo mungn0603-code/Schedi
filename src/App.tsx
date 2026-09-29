@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { colorOf } from './components/palette';
 import { AgentScreen } from './features/agent/AgentScreen';
 import { EditorScreen } from './features/habit-editor/EditorScreen';
+import { RecommendScreen } from './features/recommend/RecommendScreen';
 import { DetailScreen } from './features/habit-detail/DetailScreen';
 import { SettingsScreen } from './features/settings/SettingsScreen';
 import { StatsScreen } from './features/stats/StatsScreen';
@@ -13,7 +14,7 @@ import { useStore } from './store';
 
 function Screen({ route }: { route: Route }) {
   switch (route.name) {
-    case 'edit': return <EditorScreen habitId={route.habitId} />;
+    case 'edit': return <EditorScreen habitId={route.habitId} routine={route.routine} />;
     case 'detail': return <DetailScreen habitId={route.habitId} />;
     case 'timer': return <TimerScreen habitId={route.habitId} />;
   }
@@ -22,6 +23,7 @@ function Screen({ route }: { route: Route }) {
 const TABS: { tab: Tab; icon: string }[] = [
   { tab: 'agent', icon: '✎' },
   { tab: 'today', icon: '☰' },
+  { tab: 'recommend', icon: '✦' },
   { tab: 'stats', icon: '▥' },
   { tab: 'settings', icon: '⚙︎' },
 ];
@@ -67,7 +69,7 @@ export default function App() {
       </div>
       {tab !== 'today' && (
         <div className="screen" hidden={!onRoot}>
-          {tab === 'agent' ? <AgentScreen /> : tab === 'stats' ? <StatsScreen /> : <SettingsScreen />}
+          {tab === 'agent' ? <AgentScreen /> : tab === 'recommend' ? <RecommendScreen /> : tab === 'stats' ? <StatsScreen /> : <SettingsScreen />}
         </div>
       )}
       {stack.map((r, i) => (

@@ -1,16 +1,20 @@
 import { parseISO } from 'date-fns';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Header } from '../../components/ui';
+import { routineRows } from '../../domain/schedule';
 import type { Period } from '../../domain/status';
 import type { HabitData } from '../../domain/types';
 import { useNav } from '../../nav';
 import { useStore } from '../../store';
 import { HabitMenu } from './HabitMenu';
+import { HabitRow } from './HabitRow';
 import { TodoList } from './TodoList';
 import { WeekStrip } from './WeekStrip';
 
-// 일정 탭: 반복 일정과 한 번짜리 일정을 한 목록으로 (ADR-0026)
+type View = 'todos' | 'routines';
+
+// 일정 | 루틴 두 페이지를 가로로 붙인 scroll-snap (ADR-0030). 손가락을 따라 넘어가고 위 전환 표시도 함께 움직인다
 export function TodayScreen() {
   const { t, i18n } = useTranslation();
   const s = useStore();
@@ -20,24 +24,57 @@ export function TodayScreen() {
   const date = picked ?? s.ctx.today;
   const setDate = (d: string) => setPicked(d === s.ctx.today ? null : d);
   const [menu, setMenu] = useState<{ hd: HabitData; period: Period; date: string } | null>(null);
+  const [view, setView] = useState<View>('todos');
+  const pager = useRef<HTMLDivElement>(null);
+  const seg = useRef<HTMLDivElement>(null);
+  const goView = (v: View) => {
+    const el = pager.current!;
+    el.scrollTo({ left: v === 'routines' ? el.clientWidth : 0, behavior: 'smooth' });
+  };
+  const onPagerScroll = () => {
+    const el = pager.current!;
+    const p = el.scrollLeft / el.clientWidth;
+    seg.current?.style.setProperty('--p', String(Math.min(1, Math.max(0, p))));
+    setView(p > 0.5 ? 'routines' : 'todos');
+  };
 
-  const title =
-    date === s.ctx.today
-      ? t('today.title')
-      : parseISO(date).toLocaleDateString(i18n.language, { month: 'short', day: 'numeric', weekday: 'short' });
+  const routines = routineRows(s.list, s.vacations, s.ctx, date);
+  const left = routines.filter((r) => r.period.status === 'pending').length;
 
   return (
     <>
       <Header
-        title={title}
-        right={<button className="icon-btn" onClick={() => nav.go({ name: 'edit' })} aria-label={t('editor.new')}>＋</button>}
+        title={
+          <div className="segmented sliding" ref={seg}>
+            <span className="thumb" />
+            {(['todos', 'routines'] as const).map((v) => (
+              <button key={v} className={view === v ? 'on' : ''} onClick={() => goView(v)}>
+                {t(`today.view.${v}`)}
+                {v === 'routines' && left > 0 && <span className="badge">{left}</span>}
+              </button>
+            ))}
+          </div>
+        }
+        right={<button className="icon-btn" onClick={() => nav.go({ name: 'edit', routine: view === 'routines' })} aria-label={t('editor.new')}>＋</button>}
       />
       <main className="content">
         <WeekStrip date={date} onPick={setDate} />
         {date !== s.ctx.today && (
-          <button className="link-btn" onClick={() => setDate(s.ctx.today)}>{t('today.backToToday')}</button>
+          <button className="link-btn" onClick={() => setDate(s.ctx.today)}>
+            {parseISO(date).toLocaleDateString(i18n.language, { month: 'short', day: 'numeric', weekday: 'short' })} · {t('today.backToToday')}
+          </button>
         )}
-        <TodoList date={date} onMenu={setMenu} />
+        <div className="pager" ref={pager} onScroll={onPagerScroll}>
+          <section className={view === 'todos' ? '' : 'away'} aria-hidden={view !== 'todos'}>
+            <TodoList date={date} onMenu={setMenu} />
+          </section>
+          <section className={view === 'routines' ? '' : 'away'} aria-hidden={view !== 'routines'}>
+            {!routines.length && <p className="empty">{t('today.noRoutines')}</p>}
+            {routines.map((r) => (
+              <HabitRow key={r.hd.habit.id} hd={r.hd} period={r.period} date={date} onMenu={() => setMenu({ ...r, date })} />
+            ))}
+          </section>
+        </div>
       </main>
       {menu && <HabitMenu {...menu} onClose={() => setMenu(null)} />}
     </>

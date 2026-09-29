@@ -54,3 +54,14 @@ export function hourCounts(list: HabitData[], dayStartsAt: string, from: string,
 export type DayPart = 'morning' | 'afternoon' | 'evening' | 'night';
 // 아침 5~11시, 오후 12~16시, 저녁 17~20시, 밤 21~4시 [가정]
 export const dayPart = (h: number): DayPart => (h >= 5 && h < 12 ? 'morning' : h >= 12 && h < 17 ? 'afternoon' : h >= 17 && h < 21 ? 'evening' : 'night');
+
+// 달력에서 고른 날 한 일 (ADR-0031): 그날 기록(값 > 0)이 있는 항목과 그날 합계. 나쁜 습관 제외
+export function doneOnDay(list: HabitData[], dayStartsAt: string, d: string): { hd: HabitData; sum: number }[] {
+  const out: { hd: HabitData; sum: number }[] = [];
+  for (const hd of list) {
+    if (hd.habit.type === 'bad') continue;
+    const sum = hd.logs.filter((l) => l.value > 0 && logicalDate(l.timestamp, dayStartsAt) === d).reduce((a, l) => a + l.value, 0);
+    if (sum > 0) out.push({ hd, sum });
+  }
+  return out;
+}

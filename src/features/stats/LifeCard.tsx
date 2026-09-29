@@ -30,8 +30,11 @@ export function LifeCard() {
     ['sleep', `${base}sleep&value=`],
   ];
   // iOS는 누른 직후(사용자 동작 안)에만 복사를 허용해서 await 없이 부른다
-  const copy = (key: string, text: string) =>
+  // 복사하고 바로 단축어 앱을 연다. 자동화 자체는 iOS가 링크로 설치하는 것을 막아 직접 만들어야 한다 (ADR-0029)
+  const copy = (key: string, text: string) => {
     navigator.clipboard?.writeText(text).then(() => setCopied(key), () => setCopied(''));
+    location.href = 'shortcuts://';
+  };
 
   return (
     <>
@@ -85,6 +88,7 @@ export function LifeCard() {
                 {copied === 'sleep' ? t('launch.copied') : t('stats.life.copy.sleep')}
               </button>
             </div>
+            <p className="hint">{t('stats.life.why')}</p>
             <p className="hint">{t('stats.life.check')}</p>
           </div>
         )}

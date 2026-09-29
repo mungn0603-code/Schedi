@@ -118,17 +118,36 @@ describe('말끝 정리 (ADR-0021)', () => {
   });
 });
 
-describe('매일 반복 (ADR-0026)', () => {
-  it('"매일"이 있으면 daily, 이름에서 뺀다', () => {
+describe('반복 (ADR-0026, ADR-0033)', () => {
+  const ALL = [0, 1, 2, 3, 4, 5, 6];
+  it('"매일"은 매일 루틴, 이름에서 뺀다', () => {
     expect(parseTodos('매일 영어 단어 외우기\n내일 은행 가기', '2026-09-28', '2026-09-28')).toEqual([
-      { name: '영어 단어 외우기', date: '2026-09-28', daily: true },
+      { name: '영어 단어 외우기', date: '2026-09-28', days: ALL, routine: true },
       { name: '은행 가기', date: '2026-09-29' },
     ]);
   });
-  it('AI 응답의 daily는 true일 때만', () => {
-    expect(cleanTodos([{ name: '운동', date: '2026-09-28', daily: true }, { name: '청소', date: '2026-09-28', daily: 'yes' }], '2026-09-28')).toEqual([
-      { name: '운동', date: '2026-09-28', daily: true },
+  it('"11/26까지 매주 화, 목" → 화·목 반복 일정, 종료일 11/26', () => {
+    expect(parseTodos('11/26까지 매주 화, 목 천안 교육 참여', '2026-09-28', '2026-09-28')).toEqual([
+      { name: '천안 교육 참여', date: '2026-11-26', days: [2, 4], until: '2026-11-26' },
+    ]);
+  });
+  it('"매주 토요일마다" → 토', () => {
+    expect(parseTodos('매주 토요일마다 강의 참석', '2026-09-28', '2026-09-28')[0].days).toEqual([6]);
+  });
+  it('AI 응답 반복: 잘못된 요일·시각·종료일 버림, routine은 true일 때만', () => {
+    expect(
+      cleanTodos(
+        [
+          { name: '교육', date: '2026-09-28', days: [4, 2, 2, 9, 'x'], until: '2026-11-26', time: '19:00' },
+          { name: '운동', date: '2026-09-28', days: [1], routine: true, time: '25:00', until: '2026-02-31' },
+          { name: '청소', date: '2026-09-28', days: [], routine: 'yes' },
+        ],
+        '2026-09-28',
+      ),
+    ).toEqual([
+      { name: '운동', date: '2026-09-28', days: [1], routine: true },
       { name: '청소', date: '2026-09-28' },
+      { name: '교육', date: '2026-11-26', days: [2, 4], until: '2026-11-26', time: '19:00' },
     ]);
   });
 });

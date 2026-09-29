@@ -2,8 +2,10 @@ import { format, isValid, parseISO } from 'date-fns';
 import { addDays, dayOfWeek } from './date';
 
 // date = 마감일, start = 시작일(없으면 추가할 때 오늘) (ADR-0015)
-// daily = 매일 반복 일정 (ADR-0026). date는 무시하고 오늘부터
-export type ParsedTodo = { name: string; date: string; start?: string; daily?: true };
+// 한 번짜리: date = 마감일, start = 시작일(없으면 추가할 때 오늘) (ADR-0015)
+// 반복 (ADR-0033): days = 요일(0=일, 7개면 매일), until = 종료일, time = 시작 시각(알림).
+// routine = 스스로 하려는 습관이면 루틴, 아니면 정해진 주기 일정. 반복의 date는 정렬용(종료일 또는 fallback)
+export type ParsedTodo = { name: string; date: string; start?: string; days?: number[]; until?: string; time?: string; routine?: true };
 
 const REL: Record<string, number> = { 오늘: 0, today: 0, 내일: 1, tomorrow: 1, 모레: 2 };
 const KO_DAYS = '일월화수목금토';
@@ -22,6 +24,9 @@ const PATTERNS: [RegExp, (m: RegExpMatchArray, today: string) => string | null][
 ];
 
 const DAILY = word('(매일|날마다|every\s?day|daily)');
+// "매주 화목" "매주 토요일마다" (요일 사이 쉼표는 문장 나누기 전에 붙여 둔다)
+const WEEKLY = new RegExp(`(^|\\s)매주\\s?([${KO_DAYS}]+)(?:요일)?(?:마다)?(?=\\s|$)`);
+const ALL_DAYS = [0, 1, 2, 3, 4, 5, 6];
 
 // 오늘 포함 다가오는 요일
 const nextWeekday = (today: string, dow: number) => addDays(today, (dow - dayOfWeek(today) + 7) % 7);
@@ -70,24 +75,40 @@ export function parseTodos(text: string, today: string, fallback: string): Parse
   const seen = new Set<string>();
   const out: ParsedTodo[] = [];
   // 줄·쉼표·세미콜론, 문장 끝 마침표(번호 '1.'은 제외), '그리고'·'하고'로 나눈다 (ADR-0020)
-  for (const raw of text.split(/[\n,;]+|(?<!\d)\.(?=\s|$)|\s(?:그리고|하고)\s/)) {
+  const joined = text.replace(/매주\s?[일월화수목금토](?:\s?[,·/]?\s?[일월화수목금토])+/g, (m) => m.replace(/[\s,·/]/g, '').replace('매주', '매주 '));
+  for (const raw of joined.split(/[\n,;]+|(?<!\d)\.(?=\s|$)|\s(?:그리고|하고)\s/)) {
     let name = raw.replace(/^\s*(?:[-*•·□☐▪◦]|\d+[.)]|\[[ xX]?\])\s*/, '').trim();
     let date = fallback;
-    const daily = DAILY.test(name);
-    if (daily) name = name.replace(DAILY, '$1');
+    let found = false;
+    // 매일 = 루틴, 매주 요일 = 주기 일정 [가정: 규칙 정리의 구분]
+    let days: number[] | undefined;
+    let routine = false;
+    if (DAILY.test(name)) {
+      days = ALL_DAYS;
+      routine = true;
+      name = name.replace(DAILY, '$1');
+    } else {
+      const w = name.match(WEEKLY);
+      if (w) {
+        days = [...new Set([...w[2]].map((c) => KO_DAYS.indexOf(c)))].sort();
+        name = name.replace(WEEKLY, '$1');
+      }
+    }
     for (const [re, fn] of PATTERNS) {
       const m = name.match(re);
       const d = m && fn(m, today);
       if (!d) continue;
       date = d;
+      found = true;
       name = name.replace(re, '$1');
       break;
     }
     name = tidyName(name.replace(/\s+/g, ' ').trim());
-    const key = `${daily ? 'daily' : date}|${name.toLowerCase()}`;
+    const key = `${days ? days.join('') : date}|${name.toLowerCase()}`;
     if (!name || seen.has(key)) continue;
     seen.add(key);
-    out.push(daily ? { name, date, daily } : { name, date });
+    // 반복에 붙은 날짜는 종료일 ("11/26까지 매주 화")
+    out.push(days ? { name, date, days, ...(found ? { until: date } : {}), ...(routine ? { routine: true as const } : {}) } : { name, date });
   }
   // 날짜순, 같은 날짜는 입력 순서 (sort는 안정 정렬)
   return out.sort((a, b) => a.date.localeCompare(b.date));
@@ -98,6 +119,7 @@ export const MAX_TODOS = 50;
 // 2026-02-31 같은 넘치는 날짜 거부
 const realDate = (d: string) => isValid(parseISO(d)) && format(parseISO(d), 'yyyy-MM-dd') === d;
 const MAX_NAME = 80;
+const TIME = /^([01]\d|2[0-3]):[0-5]\d$/;
 
 // 신뢰 경계: AI 응답을 검사해 형식이 맞는 항목만 남긴다. 날짜가 없거나 잘못되면 fallback (ADR-0014)
 export function cleanTodos(raw: unknown, fallback: string): ParsedTodo[] {
@@ -108,11 +130,28 @@ export function cleanTodos(raw: unknown, fallback: string): ParsedTodo[] {
     const name = typeof x?.name === 'string' ? x.name.replace(/\s+/g, ' ').trim().slice(0, MAX_NAME) : '';
     const ok = (v: unknown): v is string => typeof v === 'string' && ISO.test(v) && realDate(v);
     const d = ok(x?.date) ? x.date : fallback;
-    const daily = x?.daily === true;
-    const key = `${daily ? 'daily' : d}|${name.toLowerCase()}`;
+    const days = Array.isArray(x?.days)
+      ? [...new Set((x.days as unknown[]).filter((n): n is number => Number.isInteger(n) && (n as number) >= 0 && (n as number) <= 6))].sort()
+      : [];
+    const key = `${days.length ? days.join('') : d}|${name.toLowerCase()}`;
     if (!name || seen.has(key)) continue;
     seen.add(key);
-    out.push(daily ? { name, date: d, daily } : ok(x?.start) && x.start < d ? { name, date: d, start: x.start } : { name, date: d });
+    if (!days.length) {
+      out.push(ok(x?.start) && x.start < d ? { name, date: d, start: x.start } : { name, date: d });
+      continue;
+    }
+    const start = ok(x?.start) ? x.start : undefined;
+    const until = ok(x?.until) && (!start || x.until >= start) ? x.until : undefined;
+    const time = typeof x?.time === 'string' && TIME.test(x.time) ? x.time : undefined;
+    out.push({
+      name,
+      date: until ?? fallback,
+      days,
+      ...(start ? { start } : {}),
+      ...(until ? { until } : {}),
+      ...(time ? { time } : {}),
+      ...(x?.routine === true ? { routine: true as const } : {}),
+    });
   }
   return out.sort((a, b) => a.date.localeCompare(b.date));
 }

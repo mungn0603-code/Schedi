@@ -73,22 +73,11 @@
     "backToToday": "Back to today",
     "empty": "No habits yet. Tap ＋ at the top right to add one.",
     "record": "Log {{name}}",
-    "filter": {
-      "all": "All",
-      "pending": "To do",
-      "done": "Done"
-    },
-    "summary": {
-      "completed": "Done",
-      "pending": "Left",
-      "failed": "Failed",
-      "skipped": "Skipped",
-      "todo": "To-dos"
-    },
     "view": {
-      "habits": "Habits",
-      "todos": "To-dos"
-    }
+      "todos": "Schedule",
+      "routines": "Routines"
+    },
+    "noRoutines": "No routines this day. Add one with ＋."
   },
   "menu": {
     "note": "Add note",
@@ -137,7 +126,9 @@
     "errName": "Enter a name.",
     "errGoal": "Goal must be greater than 0.",
     "errDays": "Pick at least one day.",
-    "errDates": "End date is before start date."
+    "errDates": "End date is before start date.",
+    "inSchedule": "Show as schedule",
+    "inScheduleHint": "Turn on for fixed recurring events like classes. Off means a routine (a habit you keep)."
   },
   "detail": {
     "streak": "Current streak",
@@ -193,17 +184,18 @@
       "appName": "App name (English)",
       "appInvalid": "Use lowercase letters, digits, . _ - only.",
       "step1": "iPhone Shortcuts → Automation → + → App → pick the app → check only \"Is Opened\" → \"Run Immediately\"",
-      "step2": "\"New Blank Automation\" → action \"Open URLs\" → paste the open URL below",
+      "step2": "In Shortcuts: \"New Blank Automation\" → action \"Open URLs\" → paste",
       "step3": "Make one more automation for \"Is Closed\" and paste the close URL",
       "copy": {
-        "open": "Copy open URL",
-        "close": "Copy close URL",
-        "sleep": "Copy sleep URL"
+        "open": "Copy open URL → Shortcuts",
+        "close": "Copy close URL → Shortcuts",
+        "sleep": "Copy sleep URL → Shortcuts"
       },
       "sleepTitle": "Sleep",
       "sleep1": "Automation → + → Time of Day (e.g. 9 AM daily) → action \"Ask for Input\" (Number, minutes slept)",
       "sleep2": "Action \"Open URLs\" → append the Ask for Input variable to the URL below",
-      "check": "Each run increases the record count on this card. If it does not, the URL may be opening in Safari instead of the home-screen app."
+      "check": "Each run increases the record count on this card. If it does not, the URL may be opening in Safari instead of the home-screen app.",
+      "why": "iOS does not allow installing automations from a link, so you create the automation yourself. Copying and opening Shortcuts is one tap."
     },
     "lastDays": "Last {{n}} days",
     "card": {
@@ -232,6 +224,9 @@
       "run": "Organize with AI ({{n}})",
       "needKey": "AI organizing needs a Gemini key.",
       "goAgent": "Add key in Agent tab"
+    },
+    "day": {
+      "none": "Nothing done this day."
     }
   },
   "timer": {
@@ -322,11 +317,10 @@
     "empty": "No to-dos.",
     "section": {
       "overdue": "Overdue",
-      "today": "Due today",
+      "today": "Today",
       "week": "This week",
       "later": "Later",
-      "done": "Done",
-      "daily": "Daily"
+      "done": "Done"
     },
     "dday": "D-{{n}}",
     "dueToday": "Due today",
@@ -336,19 +330,12 @@
   },
   "recommend": {
     "title": "Discover",
-    "prefs": "Personalize",
-    "categories": "Interests",
-    "times": "Usual time",
-    "difficulty": "Difficulty",
     "add": "Add",
-    "allAdded": "You've added every suggestion.",
-    "reason": {
-      "category": "Your interest",
-      "time": "Your time",
-      "difficulty": "Your difficulty",
-      "easyStart": "Easy to start",
-      "nextStep": "Next step in an area you keep up"
-    }
+    "allAdded": "No routines to suggest.",
+    "aiHint": "AI suggests up to {{n}} routines from your routines and recent tasks. Only names are sent.",
+    "ask": "Get AI suggestions",
+    "again": "Suggest again",
+    "noKey": "Add a Gemini key in the Agent tab for AI suggestions. Showing the built-in list."
   },
   "category": {
     "health": "Health",
@@ -456,7 +443,9 @@
       "quota": "Free quota exceeded. Try again later. Organized with rules instead.",
       "busy": "The AI server is busy. Try again shortly. Organized with rules instead.",
       "failed": "AI organizing failed. Organized with rules instead."
-    }
+    },
+    "routine": "Routine",
+    "recurring": "Recurring"
   },
   "routine": {
     "pending": "Daily from tomorrow",

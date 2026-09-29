@@ -1,6 +1,6 @@
 import { format, parseISO } from 'date-fns';
 import { addDays, eachDay, periodOf } from '../domain/date';
-import { cleanTodos, MAX_TODOS, type ParsedTodo } from '../domain/todoParse';
+import { cleanTodos, type ParsedTodo } from '../domain/todoParse';
 
 // 에이전트 탭: 자유 문장을 할 일 목록으로 정리 (ADR-0014). 키는 사용자가 기기에 넣은 본인 키
 // 과부하(503)·사용량 초과·시간 초과면 다음 모델로, 다 실패하면 잠시 뒤 한 바퀴 더 (ADR-0020). 모두 무료 등급 Stable 모델
@@ -18,15 +18,17 @@ const SCHEMA = {
   type: 'object',
   properties: {
     todos: {
-      type: 'array',
-      maxItems: MAX_TODOS,
+      type: 'array', // maxItems는 넣지 않는다: 필드가 늘자 400 INVALID_ARGUMENT. 개수는 cleanTodos가 자른다
       items: {
         type: 'object',
         properties: {
           name: { type: 'string', description: '짧은 할 일 이름. 날짜 표현과 "~해야 해" 같은 말끝은 뺀다' },
           date: { type: 'string', description: '마감일 YYYY-MM-DD' },
           start: { type: 'string', description: '시작일 YYYY-MM-DD. 글에 시작 시점이 있을 때만' },
-          daily: { type: 'boolean', description: '매일 반복하는 일이면 true' },
+          days: { type: 'array', items: { type: 'integer' }, description: '반복 요일 (0=일, 1=월 … 6=토). 매일이면 0~6 전부. 반복이 아니면 넣지 않는다' },
+          until: { type: 'string', description: '반복 종료일 YYYY-MM-DD. "~까지"가 있을 때만' },
+          time: { type: 'string', description: '반복 일정의 시작 시각 HH:MM (24시간). 시각이 있을 때만' },
+          routine: { type: 'boolean', description: '반복일 때: 스스로 하려는 습관·다짐이면 true, 수업·교육·출근처럼 정해진 주기 일정이면 false' },
         },
         required: ['name', 'date'],
       },
@@ -62,7 +64,9 @@ export async function organizeTodos(
     `- date는 마감일(그날까지 할 일, 또는 그날 하는 일). 날짜 표현(내일, 금요일까지, 다음 주 화요일, 3일 뒤, 10/3 등)은 오늘 기준 실제 날짜로 바꾼다. 요일만 있으면 오늘 포함 가장 가까운 그 요일.`,
     `- "~부터 ~까지"처럼 시작 시점이 있으면 start에 시작일. 없으면 start를 넣지 않는다.`,
     `- 날짜가 없으면 ${fallback}.`,
-    `- "매일", "날마다"처럼 매일 반복하는 일이면 daily를 true로 하고 이름에서 "매일"은 뺀다.`,
+    `- "매일", "매주 화, 목", "토요일마다"처럼 반복하는 일이면 days에 요일 번호를 넣고 이름에서 반복 표현은 뺀다. "~까지"는 until, 시작 시점은 start, 시각은 time(시작 시각). date에는 until(없으면 오늘)을 넣는다.`,
+    `- 반복이면 routine을 판단한다. 운동·물 마시기·일찍 자기처럼 스스로 하려는 습관이나 다짐이면 true, 수업·교육·강의·출근처럼 밖에서 정해진 주기 일정이면 false.`,
+    `- "7~10시"처럼 오전·오후가 없는 시각은 일의 성격으로 판단한다 (예: 퇴근 후 교육은 19:00).`,
     `- 할 일이 아닌 말(감정, 인사)은 빼고, 같은 일은 한 번만.`,
     '',
     text.slice(0, MAX_INPUT),
@@ -97,6 +101,41 @@ export async function classifyTodos(apiKey: string, names: string[], known: stri
     ...names.map((n, i) => `${i}: ${n}`),
   ].join('\n');
   return ((await generate(apiKey, prompt, CATEGORY_SCHEMA)) as { items?: unknown })?.items;
+}
+
+// 루틴 추천 (ADR-0032). 지금 루틴 이름과 최근 한 일 이름만 보낸다. 응답은 cleanSuggestions로 거른다
+const SUGGEST_SCHEMA = {
+  type: 'object',
+  properties: {
+    items: {
+      type: 'array',
+      items: {
+        type: 'object',
+        properties: {
+          name: { type: 'string', description: '짧은 루틴 이름 (명사형)' },
+          icon: { type: 'string', description: '이모지 1개' },
+          days: { type: 'array', items: { type: 'integer' }, description: '요일 (0=일 … 6=토). 매일이면 0~6' },
+          unit: { type: 'string', enum: ['check', 'count', 'minutes'] },
+          value: { type: 'integer', description: 'count·minutes일 때 하루 목표' },
+          reason: { type: 'string', description: '추천 이유 한 문장' },
+        },
+        required: ['name', 'icon', 'days', 'unit'],
+      },
+    },
+  },
+  required: ['items'],
+};
+
+export async function suggestRoutines(apiKey: string, routines: string[], recent: string[]): Promise<unknown> {
+  const prompt = [
+    '사용자에게 새로 시작하면 좋을 루틴(스스로 꾸준히 하는 습관)을 5~8개 추천하라.',
+    `지금 하는 루틴: ${routines.join(', ') || '없음'}`,
+    `최근 한 일: ${recent.join(', ') || '없음'}`,
+    '- 지금 루틴과 겹치지 않게, 최근 한 일(공부·과제·수업 등)을 보고 생활에 맞게 고른다.',
+    '- 처음부터 무리하지 않는 작은 목표로. 이름은 한국어 명사형 (예: "스트레칭", "영어 단어 20개").',
+    '- 이유는 사용자의 루틴·한 일과 연결해 한 문장으로.',
+  ].join('\n');
+  return ((await generate(apiKey, prompt, SUGGEST_SCHEMA)) as { items?: unknown })?.items;
 }
 
 // 과부하·사용량 초과·시간 초과면 다음 모델로, 다 실패하면 잠시 뒤 한 바퀴 더 (ADR-0020). 응답 JSON을 돌려준다

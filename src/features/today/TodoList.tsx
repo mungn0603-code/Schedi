@@ -7,7 +7,7 @@ import type { HabitData } from '../../domain/types';
 import { useStore } from '../../store';
 import { HabitRow } from './HabitRow';
 
-// 일정 한 목록 (ADR-0026). 추가는 상단 ＋와 에이전트 탭
+// 일정 페이지 (ADR-0026, ADR-0030). 추가는 상단 ＋와 에이전트 탭
 export function TodoList({ date, onMenu }: {
   date: string;
   onMenu: (m: { hd: HabitData; period: Period; date: string }) => void;
@@ -41,8 +41,8 @@ export function TodoList({ date, onMenu }: {
           <section key={key} className="group">
             <h2>{t(`todo.section.${key}`)} <span className="muted">{xs.length}</span></h2>
             {xs.map((x) => {
-              // 반복 일정은 선택한 날, 한 번짜리는 오늘 기준으로 기록
-              const d = key === 'daily' ? date : today;
+              // 주기 일정은 선택한 날, 한 번짜리는 오늘 기준으로 기록
+              const d = x.hd.habit.type === 'todo' ? today : date;
               return <HabitRow key={x.hd.habit.id} hd={x.hd} period={x.period} date={d} onMenu={() => onMenu({ ...x, date: d })} />;
             })}
           </section>
