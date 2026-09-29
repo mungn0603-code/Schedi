@@ -4,13 +4,14 @@
 
 | 구역 | 항목 |
 |---|---|
-| 일반 | 언어(ko/en), 테마(다크/라이트/시스템), 강조색, 하루 시작 시각, 주 시작 요일 |
+| 일반 | 언어(ko/en), 테마(다크/라이트/시스템), 강조색(지금 색을 누르면 팔레트가 뜸), 하루 시작 시각, 주 시작 요일 |
 | AI | Gemini API 키 입력·삭제(기기에만, 백업 제외), 모델명(비우면 `gemini-3.5-flash-lite`) (ADR-0038) |
 | 알림 | 알림 받기 켜기/끄기 (권한 요청·구독). [reminders](reminders.md) |
 | 그룹 | 추가, 이름 변경(이름 누르기), 삭제(소속 루틴은 그룹 없음), 순서 ↑↓ (ADR-0037). AI로 그룹 정리: 지금 | 제안 나란히, [전체 적용/취소] (ADR-0039) |
-| 휴가 | 시작일~종료일 추가·삭제. 모든 습관에 적용 (ADR-0036) |
+| 휴가 | 목록·삭제, **휴가 추가** 시트: 문장(예: "다음 주 월~수 여행") → AI로 채우기 → 날짜 확인 → 저장. 키가 없으면 날짜만 고른다. 모든 습관에 적용 (ADR-0036, ADR-0042) |
 | 보관된 항목 | 복원, 삭제 |
-| 데이터 | JSON 내보내기, 가져오기(덮어쓰기 전 확인), 마지막 백업 일시. 7일 지나면 백업 안내. 전체 초기화(확인 2번, API 키만 남김, 알림 구독 해제) |
+| 데이터 | JSON 내보내기, 가져오기(덮어쓰기 전 확인), 마지막 백업 일시. 7일 지나면 백업 안내 |
+| 위험 구역 | 맨 아래. 전체 초기화(확인 2번, API 키만 남김, 알림 구독 해제) (ADR-0042) |
 
 ## 백업 파일
 
@@ -28,6 +29,9 @@
 |---|---|
 | `src/features/settings/SettingsScreen.tsx` | 설정 화면 |
 | `src/features/settings/GroupSuggest.tsx` | AI 그룹안 비교 시트 |
+| `src/features/settings/VacationSheet.tsx` | 휴가 추가 시트 (문장 → AI 기간 채우기 → 저장) |
+| `src/domain/vacationDraft.ts` | AI 휴가 기간 검사 `cleanVacation` |
+| `src/services/gemini.ts` | `suggestGroups`, `draftVacation` |
 | `src/domain/groupPlan.ts` | AI 그룹안 검사 `cleanGroupPlan` |
 | `src/db/db.ts` | Dexie 스키마, 기본 설정값 |
 | `src/db/backup.ts` | `exportData`, `importData`, `SCHEMA_VERSION` |
@@ -42,7 +46,8 @@
 - [ADR-0036](../adr/0036-기록-규칙-정비와-전체-초기화.md) 휴가 설정 복원, 전체 초기화
 - [ADR-0038](../adr/0038-ai-설정과-문장으로-루틴-채우기.md) AI 키·모델 설정
 - [ADR-0039](../adr/0039-주간-리캡과-ai-그룹-정리.md) AI 그룹 정리
+- [ADR-0042](../adr/0042-설정-정리와-문장으로-휴가-채우기.md) 설정 정리, 문장으로 휴가 채우기
 
 ## 테스트
 
-`src/db/backup.test.ts`: T11(내보내기 → 삭제 → 가져오기), T57(형식 오류), T58(전체 초기화) / `src/domain/groupPlan.test.ts`: T70, `src/db/actions.test.ts`: T71(그룹안 전체 적용) / `src/domain/status.test.ts`: T14(휴가와 스트릭)
+`src/db/backup.test.ts`: T11(내보내기 → 삭제 → 가져오기), T57(형식 오류), T58(전체 초기화) / `src/domain/groupPlan.test.ts`: T70, `src/db/actions.test.ts`: T71(그룹안 전체 적용) / `src/domain/status.test.ts`: T14(휴가와 스트릭) / `src/domain/vacationDraft.test.ts`: T72

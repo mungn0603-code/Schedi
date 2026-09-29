@@ -238,7 +238,6 @@
     "vacationHint": "During a vacation no habit is judged failed and streaks do not break.",
     "vacationStart": "Vacation start",
     "vacationEnd": "Vacation end",
-    "vacationAdd": "Add",
     "reset": "Reset everything",
     "resetConfirm1": "This deletes all schedules, habits, logs and settings. Export a JSON backup first. Continue?",
     "resetConfirm2": "Really delete everything? This cannot be undone.",
@@ -248,7 +247,12 @@
     "groupAdd": "Add group",
     "groupName": "Group name",
     "groupDeleteConfirm": "Delete the group '{{name}}'? Its routines stay, without a group.",
-    "groupsHint": "Tap a group name to rename it. The routine page shows routines by group."
+    "groupsHint": "Tap a group name to rename it. The routine page shows routines by group.",
+    "vacationNew": "Add vacation",
+    "noVacations": "No vacations yet.",
+    "vacationPlaceholder": "Describe your time off\ne.g. Trip next Mon–Wed",
+    "vacationFilled": "Filled in. Check the dates, then save.",
+    "danger": "Danger zone"
   },
   "tabs": {
     "agent": "Agent",
@@ -277,7 +281,7 @@
     "title": "Discover",
     "add": "Add",
     "allAdded": "No routines to suggest.",
-    "aiHint": "AI suggests up to {{n}} routines from your routines and recent tasks. Only names are sent.",
+    "aiHint": "Up to {{n}} picks from your routines and recent to-dos. Only names are sent.",
     "ask": "Get AI suggestions",
     "again": "Suggest again",
     "noKey": "Add a Gemini key in Settings to get AI suggestions. Showing the default list for now."
@@ -335,7 +339,7 @@
   "agent": {
     "title": "Agent",
     "noKey": "Without a key, text is organized by on-device rules (lines/commas, today·tomorrow·weekdays·10/3).",
-    "placeholder": "Write your to-dos any way you like.\ne.g. need to go to the bank tomorrow and send the report by Friday. dentist next Tuesday",
+    "placeholder": "Write your to-dos freely",
     "organize": "Organize",
     "working": "Organizing…",
     "none": "No to-dos found.",
@@ -348,7 +352,11 @@
       "failed": "AI organizing failed. Organized with rules instead."
     },
     "routine": "Routine",
-    "recurring": "Recurring"
+    "recurring": "Recurring",
+    "name": "Schedi AI",
+    "new": "New",
+    "greet": "What should I organize?",
+    "example": "e.g. Bank tomorrow, report due Friday, dentist next Tuesday"
   },
   "launch": {
     "title": "Start",

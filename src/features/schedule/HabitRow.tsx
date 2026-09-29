@@ -163,7 +163,7 @@ export function HabitRow({ hd, period, date, onMenu, onOpen }: {
         onClick={primary}
         aria-label={t('today.record', { name: habit.name })}
       >
-        <Ring value={frac} size={40} stroke={3} color="#fff">
+        <Ring value={frac} size={40} stroke={3}>
           {st === 'completed' ? '✓' : st === 'missed' || st === 'failed' ? '✕' : st === 'skipped' ? '–' : isTime(period) && period.sum === 0 ? '▶' : '+'}
         </Ring>
       </button>

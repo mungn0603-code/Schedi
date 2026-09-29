@@ -1,9 +1,9 @@
 import { format } from 'date-fns';
 import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { COLORS } from '../../components/palette';
+import { COLORS, colorOf } from '../../components/palette';
 import { Header, Toggle } from '../../components/ui';
-import { addGroup, addVacation, deleteGroup, deleteHabit, deleteVacation, resetAll, saveGroup, setArchived, swapOrder } from '../../db/actions';
+import { addGroup, deleteGroup, deleteHabit, deleteVacation, resetAll, saveGroup, setArchived, swapOrder } from '../../db/actions';
 import { exportData, importData } from '../../db/backup';
 import type { Settings } from '../../domain/types';
 import type { GroupDraft } from '../../domain/groupPlan';
@@ -13,6 +13,7 @@ import { aiOf, DEFAULT_MODEL, suggestGroups, type AgentError } from '../../servi
 import { disablePush, enablePush, pushSupported } from '../../services/push';
 import { useStore } from '../../store';
 import { GroupSuggest } from './GroupSuggest';
+import { VacationSheet } from './VacationSheet';
 
 const BACKUP_WARN_MS = 7 * 24 * 3600_000; // SPEC 6 [가정]
 
@@ -21,7 +22,8 @@ export function SettingsScreen() {
   const s = useStore();
   const file = useRef<HTMLInputElement>(null);
   const [msg, setMsg] = useState('');
-  const [vac, setVac] = useState({ start: '', end: '' });
+  const [vacSheet, setVacSheet] = useState(false);
+  const [colorOpen, setColorOpen] = useState(false);
   const [keyInput, setKeyInput] = useState('');
   const [groupPlan, setGroupPlan] = useState<GroupDraft[] | null>(null);
   const [groupBusy, setGroupBusy] = useState(false);
@@ -103,14 +105,18 @@ export function SettingsScreen() {
             {(['dark', 'light', 'system'] as const).map((x) => <option key={x} value={x}>{t(`settings.themes.${x}`)}</option>)}
           </select>
         </label>
-        <div className="field">
+        {/* 지금 색 하나만, 누르면 팔레트가 뜬다 */}
+        <div className="field row">
           <span>{t('settings.accent')}</span>
-          <div className="swatches">
+          <button className="swatch-now" style={{ background: colorOf(st.accentColor) }} onClick={() => setColorOpen(!colorOpen)} aria-expanded={colorOpen} aria-label={t('settings.accent')} />
+        </div>
+        {colorOpen && (
+          <div className="swatches pop">
             {Object.entries(COLORS).map(([k, c]) => (
-              <button key={k} className={st.accentColor === k ? 'on' : ''} style={{ background: c }} onClick={() => set({ accentColor: k })} aria-label={k} />
+              <button key={k} className={st.accentColor === k ? 'on' : ''} style={{ background: c }} onClick={() => { set({ accentColor: k }); setColorOpen(false); }} aria-label={k} />
             ))}
           </div>
-        </div>
+        )}
         <label className="field row">
           <span>{t('settings.dayStartsAt')}</span>
           <input type="time" value={st.dayStartsAt} onChange={(e) => e.target.value && set({ dayStartsAt: e.target.value })} />
@@ -210,13 +216,15 @@ export function SettingsScreen() {
             </li>
           ))}
         </ul>
-        <button className="btn" onClick={() => {
-          const name = prompt(t('settings.groupName'))?.trim();
-          if (name) s.run(() => addGroup(name, s.groups.length ? Math.max(...s.groups.map((g) => g.order)) + 1 : 0));
-        }}>{t('settings.groupAdd')}</button>
-        <button className="btn" disabled={!ai || routines.length < 2 || groupBusy} onClick={askGroups}>
-          {groupBusy ? t('agent.working') : t('groupAi.button')}
-        </button>
+        <div className="btn-row">
+          <button className="btn primary" onClick={() => {
+            const name = prompt(t('settings.groupName'))?.trim();
+            if (name) s.run(() => addGroup(name, s.groups.length ? Math.max(...s.groups.map((g) => g.order)) + 1 : 0));
+          }}>{t('settings.groupAdd')}</button>
+          <button className="btn" disabled={!ai || routines.length < 2 || groupBusy} onClick={askGroups}>
+            {groupBusy ? t('agent.working') : t('groupAi.button')}
+          </button>
+        </div>
         {!ai && <p className="hint">{t('ai.needKey')}</p>}
         <p className="hint">{t('settings.groupsHint')}</p>
 
@@ -230,20 +238,8 @@ export function SettingsScreen() {
             </li>
           ))}
         </ul>
-        <div className="inline">
-          <input type="date" aria-label={t('settings.vacationStart')} value={vac.start} onChange={(e) => setVac({ ...vac, start: e.target.value })} />
-          <input type="date" aria-label={t('settings.vacationEnd')} value={vac.end} min={vac.start} onChange={(e) => setVac({ ...vac, end: e.target.value })} />
-          <button
-            className="btn"
-            disabled={!vac.start || !vac.end || vac.end < vac.start}
-            onClick={async () => {
-              await s.run(() => addVacation(vac.start, vac.end));
-              setVac({ start: '', end: '' });
-            }}
-          >
-            {t('settings.vacationAdd')}
-          </button>
-        </div>
+        {!s.vacations.length && <p className="muted">{t('settings.noVacations')}</p>}
+        <button className="btn primary wide" onClick={() => setVacSheet(true)}>{t('settings.vacationNew')}</button>
 
         <h2>{t('settings.archived')}</h2>
         {!s.habits.some((h) => h.archived) && <p className="muted">{t('settings.noArchived')}</p>}
@@ -266,7 +262,7 @@ export function SettingsScreen() {
         <p className="muted">
           {t('settings.lastBackup')}: {st.lastBackupAt ? format(st.lastBackupAt, 'yyyy-MM-dd HH:mm') : t('settings.never')}
         </p>
-        <div className="inline">
+        <div className="btn-row">
           <button className="btn" onClick={doExport}>{t('settings.export')}</button>
           <button className="btn" onClick={() => file.current?.click()}>{t('settings.import')}</button>
         </div>
@@ -276,9 +272,13 @@ export function SettingsScreen() {
           if (f) doImport(f);
         }} />
         {msg && <p className="muted">{msg}</p>}
-        <button className="btn danger" onClick={doReset}>{t('settings.reset')}</button>
+
+        {/* 되돌릴 수 없는 동작은 맨 아래 따로 (ADR-0042) */}
+        <h2 className="danger-title">{t('settings.danger')}</h2>
+        <button className="btn danger wide" onClick={doReset}>{t('settings.reset')}</button>
 
       </main>
+      {vacSheet && <VacationSheet onClose={() => setVacSheet(false)} />}
       {groupPlan && <GroupSuggest plan={groupPlan} routines={routines} onClose={() => setGroupPlan(null)} />}
     </>
   );

@@ -5,8 +5,8 @@
 ## 사용법
 
 1. 처음 한 번: 설정 → AI에서 Gemini API 키 입력 (ADR-0038). 키가 없으면 에이전트 화면에 설정으로 가는 링크가 보인다
-2. 글 입력 (예: "내일 은행 가야 하고 금요일까지 보고서 내야 해. 다음 주 화요일엔 치과") → **정리하기**
-3. 미리보기에서 필요 없는 항목은 ✕ → **N개 추가**
+2. 아래 입력창에 글 입력 (예: "내일 은행 가야 하고 금요일까지 보고서 내야 해. 다음 주 화요일엔 치과") → 오른쪽 **↑**(정리하기)
+3. 미리보기에서 필요 없는 항목은 ✕ → **N개 추가**. 오른쪽 위 **새로 쓰기**로 입력과 결과를 비운다
 4. 키 삭제·모델 변경도 설정 → AI
 
 ### 로컬 개발에서 키 쓰기
@@ -26,7 +26,8 @@
 
 | 파일 | 내용 |
 |---|---|
-| `src/features/agent/AgentScreen.tsx` | 에이전트 화면 |
+| `src/features/agent/AgentScreen.tsx` | 에이전트 화면 (위 마스코트·이름표, 아래 고정 입력창) |
+| `src/features/agent/Mascot.tsx` | 마스코트 SVG |
 | `src/services/gemini.ts` | Gemini 호출(`organizeTodos`·`classifyTodos`·`suggestRoutines`·`draftHabit`·`recapWeek`·`suggestGroups`), `aiOf`(키·모델), 모델 대체 재시도 |
 | `src/domain/todoParse.ts` | 규칙 파서 `parseTodos`, AI 응답 검사 `cleanTodos` |
 | `src/db/actions.ts` | `addTodos` |
@@ -39,6 +40,7 @@
 - [ADR-0033](../adr/0033-에이전트-반복-일정-형식.md) 반복 요일·종료일·시각
 - [ADR-0034](../adr/0034-일정-메모와-체크로만-완료.md) 메모 요약
 - [ADR-0038](../adr/0038-ai-설정과-문장으로-루틴-채우기.md) 키·모델은 설정 화면으로
+- [ADR-0040](../adr/0040-에이전트-화면-마스코트와-하단-입력창.md) 마스코트와 하단 입력창
 
 ## 테스트
 

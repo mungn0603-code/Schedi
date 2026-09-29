@@ -87,17 +87,16 @@ export function RecommendScreen() {
     <>
       <Header title={t('recommend.title')} />
       <main className="content">
-        <section className="card big-card">
-          <p className="muted">{t('recommend.aiHint', { n: MAX_SUGGESTIONS })}</p>
-          {key ? (
+        {/* 한 줄 막대: 안내는 작게, 버튼은 오른쪽 */}
+        <section className="ai-bar">
+          <p>{key ? t('recommend.aiHint', { n: MAX_SUGGESTIONS }) : t('recommend.noKey')}</p>
+          {key && (
             <button className="btn primary" disabled={busy} onClick={ask}>
               {busy ? t('agent.working') : items ? t('recommend.again') : t('recommend.ask')}
             </button>
-          ) : (
-            <p className="hint">{t('recommend.noKey')}</p>
           )}
-          {msg && <p className="hint">{msg}</p>}
         </section>
+        {msg && <p className="hint">{msg}</p>}
         {!shown.length && <p className="empty">{t('recommend.allAdded')}</p>}
         <ul className="suggest-list">
           {shown.map((x) => (

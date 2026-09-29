@@ -2,11 +2,11 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { aiOf, MAX_INPUT, organizeTodos, type AgentError } from '../../services/gemini';
 import { md } from '../../components/format';
-import { Header } from '../../components/ui';
 import { addTodos } from '../../db/actions';
 import { parseTodos, type ParsedTodo } from '../../domain/todoParse';
 import { useNav } from '../../nav';
 import { useStore } from '../../store';
+import { Mascot } from './Mascot';
 
 // 에이전트 탭: 자유롭게 쓴 글을 할 일로 정리해 한 번에 추가 (SPEC 5.11, ADR-0014)
 export function AgentScreen() {
@@ -47,9 +47,25 @@ export function AgentScreen() {
     setText('');
   };
 
+  const reset = () => {
+    setText('');
+    setItems(null);
+    setMsg('');
+  };
+
+  // 노션 AI처럼: 위 가운데 마스코트, 가운데 결과, 입력창은 탭 바 위에 고정 (ADR-0040)
   return (
     <>
-      <Header title={t('agent.title')} />
+      <header className="agent-top">
+        <span />
+        <div className="agent-id">
+          <Mascot />
+          <span className="agent-name">{t('agent.name')}</span>
+        </div>
+        <div className="topbar-side right">
+          {(text || items) && <button className="text-btn" onClick={reset}>{t('agent.new')}</button>}
+        </div>
+      </header>
       <main className="content agent">
         {!key && (
           <section className="card">
@@ -60,19 +76,13 @@ export function AgentScreen() {
             <p className="hint">{t('agent.noKey')}</p>
           </section>
         )}
-        <textarea
-          rows={6}
-          maxLength={MAX_INPUT}
-          placeholder={t('agent.placeholder')}
-          value={text}
-          onChange={(e) => {
-            setText(e.target.value);
-            setItems(null);
-          }}
-        />
-        <button className="btn primary" disabled={!text.trim() || busy} onClick={organize}>
-          {busy ? t('agent.working') : t('agent.organize')}
-        </button>
+        {!items && !msg && !busy && (
+          <div className="agent-empty">
+            <p>{t('agent.greet')}</p>
+            <p className="hint">{t('agent.example')}</p>
+          </div>
+        )}
+        {busy && <p className="hint agent-empty">{t('agent.working')}</p>}
         {msg && <p className="hint">{msg}</p>}
         {items && (
           items.length ? (
@@ -111,6 +121,25 @@ export function AgentScreen() {
           )
         )}
       </main>
+      <form
+        className="composer"
+        onSubmit={(e) => {
+          e.preventDefault();
+          if (text.trim() && !busy) organize();
+        }}
+      >
+        <textarea
+          rows={2}
+          maxLength={MAX_INPUT}
+          placeholder={t('agent.placeholder')}
+          value={text}
+          onChange={(e) => {
+            setText(e.target.value);
+            setItems(null);
+          }}
+        />
+        <button className="send-btn" disabled={!text.trim() || busy} aria-label={t('agent.organize')}>↑</button>
+      </form>
     </>
   );
 }

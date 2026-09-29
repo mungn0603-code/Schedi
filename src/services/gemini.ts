@@ -4,6 +4,7 @@ import { cleanGroupPlan, type GroupDraft } from '../domain/groupPlan';
 import { cleanHabitDraft, type HabitDraft } from '../domain/habitDraft';
 import { cleanRecap, type RecapAi, type WeekRecap } from '../domain/recap';
 import { cleanTodos, type ParsedTodo } from '../domain/todoParse';
+import { cleanVacation, type VacationDraft } from '../domain/vacationDraft';
 import type { Settings } from '../domain/types';
 
 // 에이전트 탭: 자유 문장을 할 일 목록으로 정리 (ADR-0014). 키는 사용자가 기기에 넣은 본인 키
@@ -180,6 +181,30 @@ export async function draftHabit(ai: Ai, text: string): Promise<HabitDraft> {
   const d = cleanHabitDraft(await generate(ai, prompt, DRAFT_SCHEMA));
   if (!d) throw 'failed' satisfies AgentError;
   return d;
+}
+
+// 문장으로 휴가 기간 채우기 (ADR-0042). 보내는 것은 그 문장과 오늘 날짜·달력뿐
+const VACATION_SCHEMA = {
+  type: 'object',
+  properties: {
+    start: { type: 'string', description: '시작일 YYYY-MM-DD' },
+    end: { type: 'string', description: '마지막 날 YYYY-MM-DD (그날 포함)' },
+  },
+  required: ['start', 'end'],
+};
+
+export async function draftVacation(ai: Ai, text: string, today: string, weekStartsOn: number): Promise<VacationDraft> {
+  const prompt = [
+    `오늘은 ${today} (${format(parseISO(today), 'EEEE')})이다. 아래 문장에서 쉬는 기간(휴가·여행·방학 등)의 시작일과 마지막 날을 뽑아라.`,
+    calendar(today, weekStartsOn),
+    '- "다음 주 X요일"은 반드시 다음 주 범위 안의 X요일. 날짜는 위 달력에서 고른다.',
+    '- 하루만 있으면 start와 end가 같다. "3일간"처럼 기간만 있으면 시작일부터 센다.',
+    '',
+    text.slice(0, MAX_INPUT),
+  ].join('\n');
+  const v = cleanVacation(await generate(ai, prompt, VACATION_SCHEMA));
+  if (!v) throw 'failed' satisfies AgentError;
+  return v;
 }
 
 // AI C: 주간 리캡 (ADR-0039). 숫자는 코드가 계산한 값만 주고 AI는 요약·제안만 한다
