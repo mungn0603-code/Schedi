@@ -463,5 +463,11 @@
     "openChatGpt": "Open in ChatGPT",
     "openClaude": "Copy and open Claude",
     "hint": "The open buttons also copy the prompt. Paste it if the input is empty."
+  },
+  "memo": {
+    "placeholder": "Notes (what you decided, what to bring, where…)",
+    "notes": "Log notes",
+    "done": "Done",
+    "open": "In progress"
   }
 }

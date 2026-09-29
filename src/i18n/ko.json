@@ -463,5 +463,11 @@
     "openChatGpt": "ChatGPT에서 열기",
     "openClaude": "복사하고 Claude 열기",
     "hint": "여는 버튼도 프롬프트를 복사합니다. 입력칸이 비어 있으면 붙여넣으세요."
+  },
+  "memo": {
+    "placeholder": "메모·요약 (무엇을 하기로 했는지, 준비물, 장소 등)",
+    "notes": "기록 메모",
+    "done": "완료",
+    "open": "진행 중"
   }
 }

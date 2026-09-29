@@ -69,6 +69,9 @@ export const addEvent = (e: Omit<AppEvent, 'id'>) => db.events.add({ id: uid(), 
 export const setCategories = (xs: { id: string; category: string }[]) =>
   db.transaction('rw', db.habits, () => Promise.all(xs.map(({ id, category }) => db.habits.update(id, { category }))));
 
+// 일정 메모 (ADR-0034). 빈 문자열이면 지운다
+export const setMemo = (id: string, memo: string) => db.habits.update(id, { memo: memo.trim() || undefined });
+
 export const setArchived = (id: string, archived: boolean) => db.habits.update(id, { archived });
 
 async function renumber() {
@@ -101,12 +104,13 @@ export const markAlerted = (t: TimerState, now: number) => db.timers.put({ ...t,
 // 할 일 여러 개를 한 번에 추가. date = 마감일, 시작일 기본은 오늘 (마감일이 과거면 마감일) (ADR-0015)
 // 반복(days)이면 루틴 또는 주기 일정, 시각이 있으면 그 시각 알림 (ADR-0033)
 export async function addTodos(list: ParsedTodo[], order: number, now: number, today: string) {
-  for (const [i, { name, date, start, days, until, time, routine }] of list.entries()) {
+  for (const [i, { name, date, start, days, until, time, routine, memo }] of list.entries()) {
     const rep = !!days?.length;
     await saveHabit(
       {
         id: uid(),
         name,
+        ...(memo ? { memo } : {}),
         icon: rep ? (routine ? '🔁' : '📅') : '📝',
         color: rep && routine ? 'green' : 'blue',
         ...(rep

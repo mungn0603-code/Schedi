@@ -96,7 +96,7 @@ export function HabitMenu({ hd, period, date, onClose }: { hd: HabitData; period
   if (launch) {
     const notes = hd.logs.map((l) => l.note).filter(Boolean).join(' / ');
     const prompt = startPrompt(
-      [[t('launch.task'), habit.name], [t('launch.due'), habit.endsOn], [t('launch.memo'), notes]],
+      [[t('launch.task'), habit.name], [t('launch.due'), habit.endsOn], [t('launch.memo'), [habit.memo, notes].filter(Boolean).join(' / ')]],
       t('launch.request'),
     );
     // iOS는 누른 직후(사용자 동작 안)에만 복사·새 창을 허용해서 await 없이 부른다

@@ -48,11 +48,12 @@ function todoText(t: TFunction, start: string, end: string, today: string, st: s
 
 const LONG_MS = 500; // 길게 누르기 판정 시간 [가정]
 
-export function HabitRow({ hd, period, date, onMenu }: {
+export function HabitRow({ hd, period, date, onMenu, onOpen }: {
   hd: HabitData;
   period: Period;
   date: string;
   onMenu: () => void;
+  onOpen?: () => void; // 있으면 몸통 탭은 상세(메모) 열기, 완료는 오른쪽 버튼만 (ADR-0034)
 }) {
   const { t } = useTranslation();
   const s = useStore();
@@ -143,7 +144,7 @@ export function HabitRow({ hd, period, date, onMenu }: {
         const f = dragFrac;
         reset();
         if (c?.mode === 'drag' && f !== null) commitDrag(f);
-        else if (c?.mode === 'idle') primary();
+        else if (c?.mode === 'idle') (onOpen ?? primary)();
       }}
       onPointerCancel={reset}
       onContextMenu={(e) => e.preventDefault()}

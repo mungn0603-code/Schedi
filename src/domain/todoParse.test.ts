@@ -151,3 +151,18 @@ describe('반복 (ADR-0026, ADR-0033)', () => {
     ]);
   });
 });
+
+describe('메모 (ADR-0034)', () => {
+  it('AI 메모는 문자열만, 앞뒤 공백 제거, 300자까지', () => {
+    const out = cleanTodos(
+      [
+        { name: '교육', date: '2026-09-30', memo: '  천안 ax, 19~22시 ' },
+        { name: '운동', date: '2026-09-30', days: [1], routine: true, memo: 'x'.repeat(400) },
+        { name: '청소', date: '2026-09-30', memo: 3 },
+      ],
+      '2026-09-30',
+    );
+    expect(out.map((x) => x.memo?.length ?? 0)).toEqual([13, 300, 0]);
+    expect(out[0].memo).toBe('천안 ax, 19~22시');
+  });
+});

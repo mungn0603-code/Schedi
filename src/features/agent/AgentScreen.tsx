@@ -102,7 +102,10 @@ export function AgentScreen() {
               <ul className="agent-list">
                 {items.map((x, i) => (
                   <li key={`${x.date}|${x.name}`}>
-                    <span>{x.name}</span>
+                    <span>
+                      {x.name}
+                      {x.memo && <small className="agent-memo">{x.memo}</small>}
+                    </span>
                     <small>
                       {x.days
                         ? [

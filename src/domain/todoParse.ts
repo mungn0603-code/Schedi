@@ -5,7 +5,8 @@ import { addDays, dayOfWeek } from './date';
 // 한 번짜리: date = 마감일, start = 시작일(없으면 추가할 때 오늘) (ADR-0015)
 // 반복 (ADR-0033): days = 요일(0=일, 7개면 매일), until = 종료일, time = 시작 시각(알림).
 // routine = 스스로 하려는 습관이면 루틴, 아니면 정해진 주기 일정. 반복의 date는 정렬용(종료일 또는 fallback)
-export type ParsedTodo = { name: string; date: string; start?: string; days?: number[]; until?: string; time?: string; routine?: true };
+// memo = 이름에 못 담은 세부 내용 요약 (ADR-0034, AI만)
+export type ParsedTodo = { name: string; date: string; start?: string; days?: number[]; until?: string; time?: string; routine?: true; memo?: string };
 
 const REL: Record<string, number> = { 오늘: 0, today: 0, 내일: 1, tomorrow: 1, 모레: 2 };
 const KO_DAYS = '일월화수목금토';
@@ -119,6 +120,7 @@ export const MAX_TODOS = 50;
 // 2026-02-31 같은 넘치는 날짜 거부
 const realDate = (d: string) => isValid(parseISO(d)) && format(parseISO(d), 'yyyy-MM-dd') === d;
 const MAX_NAME = 80;
+const MAX_MEMO = 300;
 const TIME = /^([01]\d|2[0-3]):[0-5]\d$/;
 
 // 신뢰 경계: AI 응답을 검사해 형식이 맞는 항목만 남긴다. 날짜가 없거나 잘못되면 fallback (ADR-0014)
@@ -136,8 +138,9 @@ export function cleanTodos(raw: unknown, fallback: string): ParsedTodo[] {
     const key = `${days.length ? days.join('') : d}|${name.toLowerCase()}`;
     if (!name || seen.has(key)) continue;
     seen.add(key);
+    const memo = typeof x?.memo === 'string' && x.memo.trim() ? { memo: x.memo.trim().slice(0, MAX_MEMO) } : {};
     if (!days.length) {
-      out.push(ok(x?.start) && x.start < d ? { name, date: d, start: x.start } : { name, date: d });
+      out.push({ name, date: d, ...(ok(x?.start) && x.start < d ? { start: x.start } : {}), ...memo });
       continue;
     }
     const start = ok(x?.start) ? x.start : undefined;
@@ -151,6 +154,7 @@ export function cleanTodos(raw: unknown, fallback: string): ParsedTodo[] {
       ...(until ? { until } : {}),
       ...(time ? { time } : {}),
       ...(x?.routine === true ? { routine: true as const } : {}),
+      ...memo,
     });
   }
   return out.sort((a, b) => a.date.localeCompare(b.date));

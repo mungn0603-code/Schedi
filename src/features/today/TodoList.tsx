@@ -1,11 +1,13 @@
 import { parseISO } from 'date-fns';
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { addDays } from '../../domain/date';
-import { scheduleSections } from '../../domain/schedule';
+import { scheduleSections, type Row } from '../../domain/schedule';
 import { dayStreak, doneDays, type Period } from '../../domain/status';
 import type { HabitData } from '../../domain/types';
 import { useStore } from '../../store';
 import { HabitRow } from './HabitRow';
+import { MemoSheet } from './MemoSheet';
 
 // 일정 페이지 (ADR-0026, ADR-0030). 추가는 상단 ＋와 에이전트 탭
 export function TodoList({ date, onMenu }: {
@@ -15,6 +17,7 @@ export function TodoList({ date, onMenu }: {
   const { t, i18n } = useTranslation();
   const s = useStore();
   const today = s.ctx.today;
+  const [open, setOpen] = useState<Row | null>(null);
   const secs = scheduleSections(s.list, s.vacations, s.ctx, date);
   const days = doneDays(s.list, s.ctx.dayStartsAt);
   const streak = dayStreak(days, today);
@@ -43,11 +46,12 @@ export function TodoList({ date, onMenu }: {
             {xs.map((x) => {
               // 주기 일정은 선택한 날, 한 번짜리는 오늘 기준으로 기록
               const d = x.hd.habit.type === 'todo' ? today : date;
-              return <HabitRow key={x.hd.habit.id} hd={x.hd} period={x.period} date={d} onMenu={() => onMenu({ ...x, date: d })} />;
+              return <HabitRow key={x.hd.habit.id} hd={x.hd} period={x.period} date={d} onMenu={() => onMenu({ ...x, date: d })} onOpen={() => setOpen(x)} />;
             })}
           </section>
         ) : null,
       )}
+      {open && <MemoSheet hd={s.byId.get(open.hd.habit.id) ?? open.hd} period={open.period} onClose={() => setOpen(null)} />}
     </>
   );
 }
