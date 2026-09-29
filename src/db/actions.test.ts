@@ -1,19 +1,15 @@
 import 'fake-indexeddb/auto';
 import { expect, it } from 'vitest';
 import type { Habit, RepeatPlan } from '../domain/types';
-import { addGroup, applyChange, applyGroupPlan, deleteGroup, saveOrder, swapOrder } from './actions';
+import { addGroup, applyChange, applyGroupPlan, deleteGroup, saveGroupOrder, saveOrder } from './actions';
 import { db } from './db';
 
-it('그룹 삭제 → 소속 습관은 그룹 없음, ↑↓ 순서 바꾸기는 겹친 order도 처리 (ADR-0037)', async () => {
+it('그룹 삭제 → 소속 습관은 그룹 없음, 끌어 옮긴 그룹 순서는 겹친 order도 0부터 (ADR-0037, ADR-0050)', async () => {
   const id = await addGroup('아침', 0);
-  await addGroup('저녁', 0);
-  await db.habits.bulkAdd([
-    { id: 'a', order: 5, mainGroupId: id },
-    { id: 'b', order: 5 },
-    { id: 'c', order: 7 },
-  ] as never);
-  await swapOrder('habits', 'b', 'c');
-  expect((await db.habits.orderBy('order').toArray()).map((h) => [h.id, h.order])).toEqual([['a', 0], ['c', 1], ['b', 2]]);
+  const pm = await addGroup('저녁', 0);
+  await db.habits.bulkAdd([{ id: 'a', order: 5, mainGroupId: id }] as never);
+  await saveGroupOrder([pm, id]);
+  expect((await db.groups.orderBy('order').toArray()).map((g) => [g.name, g.order])).toEqual([['저녁', 0], ['아침', 1]]);
   await deleteGroup(id);
   expect(await db.groups.count()).toBe(1);
   expect((await db.habits.get('a'))?.mainGroupId).toBeUndefined();

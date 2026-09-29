@@ -124,17 +124,9 @@ export async function applyGroupPlan(plan: GroupDraft[]) {
   });
 }
 
-// ↑↓ 순서 바꾸기: 두 항목을 맞바꾸고 전체를 0부터 다시 매긴다 (order가 겹쳐 있어도 동작)
-export async function swapOrder(table: 'habits' | 'groups', a: string, b: string) {
-  await db.transaction('rw', db.table(table), async () => {
-    const all: { id: string; order: number }[] = await db.table(table).orderBy('order').toArray();
-    const i = all.findIndex((x) => x.id === a);
-    const j = all.findIndex((x) => x.id === b);
-    if (i < 0 || j < 0) return;
-    [all[i], all[j]] = [all[j], all[i]];
-    await db.table(table).bulkPut(all.map((x, k) => ({ ...x, order: k })));
-  });
-}
+// 설정의 그룹 끌어 옮기기 (ADR-0050): 받은 순서대로 0부터 다시 매긴다
+export const saveGroupOrder = (ids: string[]) =>
+  db.transaction('rw', db.groups, () => Promise.all(ids.map((id, order) => db.groups.update(id, { order }))));
 
 // 순서 변경 화면 저장 (ADR-0045): 목록에 있는 루틴의 순서·주 그룹을 한 번에. 목록 밖 항목은 그 뒤로
 export async function saveOrder(items: { id: string; order: number; mainGroupId?: string }[]) {

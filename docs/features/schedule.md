@@ -42,7 +42,7 @@
 | `src/features/schedule/WeekStrip.tsx` | 주간 스트립 |
 | `src/components/MemoSheet.tsx` | 메모 시트 (통계에서도 씀) |
 | `src/domain/schedule.ts` | `scheduleSections`, `routineSections` |
-| `src/db/actions.ts` | 기록·표시·메모·복제·보관, `saveGroup`, `swapOrder` |
+| `src/db/actions.ts` | 기록·표시·메모·복제·보관, `saveGroup`, `saveGroupOrder` |
 
 ## 관련 ADR
 

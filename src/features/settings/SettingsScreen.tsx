@@ -3,7 +3,7 @@ import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { COLORS, colorOf } from '../../components/palette';
 import { Header, Toggle } from '../../components/ui';
-import { addGroup, deleteGroup, deleteHabit, deleteVacation, resetAll, saveGroup, setArchived, swapOrder } from '../../db/actions';
+import { addGroup, deleteGroup, deleteHabit, deleteVacation, resetAll, saveGroup, saveGroupOrder, setArchived } from '../../db/actions';
 import { exportData, importData } from '../../db/backup';
 import type { Settings } from '../../domain/types';
 import type { GroupDraft } from '../../domain/groupPlan';
@@ -27,6 +27,9 @@ export function SettingsScreen() {
   const [keyInput, setKeyInput] = useState('');
   const [groupPlan, setGroupPlan] = useState<GroupDraft[] | null>(null);
   const [groupBusy, setGroupBusy] = useState(false);
+  const [dragIds, setDragIds] = useState<string[] | null>(null); // 끄는 동안의 그룹 순서 (ADR-0050)
+  const [drag, setDrag] = useState<string | null>(null);
+  const shownGroups = dragIds ? dragIds.map((id) => s.groups.find((g) => g.id === id)!) : s.groups;
   const ai = aiOf(s.settings);
   const routines = s.list.filter((hd) => isRoutine(hd) && !hd.habit.archived).map((hd) => hd.habit);
 
@@ -175,7 +178,10 @@ export function SettingsScreen() {
           <span>{t('ai.model')}</span>
           <div className="segmented">
             {MODEL_CHOICES.map((m) => (
-              <button key={m.id} className={(st.aiModel || DEFAULT_MODEL) === m.id ? 'on' : ''} onClick={() => set({ aiModel: m.id === DEFAULT_MODEL ? undefined : m.id })}>
+              <button key={m.id} className={(st.aiModel || DEFAULT_MODEL) === m.id ? 'on' : ''} onClick={() => {
+                if (m.id === 'gemini-3.1-pro-preview' && st.aiModel !== m.id) alert(t('ai.proWarning'));
+                set({ aiModel: m.id === DEFAULT_MODEL ? undefined : m.id });
+              }}>
                 {t(m.label)}
               </button>
             ))}
@@ -211,15 +217,37 @@ export function SettingsScreen() {
         <h2>{t('settings.groups')}</h2>
         {!s.groups.length && <p className="muted">{t('settings.noGroups')}</p>}
         <ul className="stat-list">
-          {s.groups.map((g, i) => (
-            <li key={g.id}>
+          {shownGroups.map((g) => (
+            <li key={g.id} data-gid={g.id} className={drag === g.id ? 'dragging' : undefined}>
+              <span
+                className="drag-handle"
+                aria-label={t('list.dragHandle', { name: g.name })}
+                onPointerDown={(e) => {
+                  e.currentTarget.setPointerCapture(e.pointerId);
+                  setDrag(g.id);
+                  setDragIds(s.groups.map((x) => x.id));
+                }}
+                onPointerMove={(e) => {
+                  const over = document.elementFromPoint(e.clientX, e.clientY)?.closest<HTMLElement>('[data-gid]')?.dataset.gid;
+                  if (!dragIds || !over || over === g.id) return;
+                  const next = dragIds.filter((x) => x !== g.id);
+                  next.splice(dragIds.indexOf(over), 0, g.id);
+                  setDragIds(next);
+                }}
+                onPointerUp={async () => {
+                  if (dragIds) await s.run(() => saveGroupOrder(dragIds));
+                  setDrag(null);
+                  setDragIds(null);
+                }}
+                onPointerCancel={() => { setDrag(null); setDragIds(null); }}
+              >
+                ≡
+              </span>
               <button className="group-name" onClick={() => {
                 const name = prompt(t('settings.groupName'), g.name)?.trim();
                 if (name) s.run(() => saveGroup({ ...g, name }));
               }}>{g.name}</button>
               <span className="inline">
-                <button className="text-btn" disabled={i === 0} onClick={() => s.run(() => swapOrder('groups', g.id, s.groups[i - 1].id))} aria-label={t('list.up')}>↑</button>
-                <button className="text-btn" disabled={i === s.groups.length - 1} onClick={() => s.run(() => swapOrder('groups', g.id, s.groups[i + 1].id))} aria-label={t('list.down')}>↓</button>
                 <button className="text-btn danger" onClick={() => {
                   if (confirm(t('settings.groupDeleteConfirm', { name: g.name }))) s.run(() => deleteGroup(g.id));
                 }}>{t('menu.delete')}</button>
