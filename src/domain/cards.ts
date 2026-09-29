@@ -1,5 +1,5 @@
-import { logicalDate } from './date';
-import { dailyProgress, lastLogDate, periodAt, periods } from './status';
+import { addDays, logicalDate } from './date';
+import { dailyProgress, isDue, lastLogDate, periodAt, periods, type Period } from './status';
 import type { Ctx, HabitData, Vacation } from './types';
 
 // 통계 카드 (ADR-0027)
@@ -64,4 +64,44 @@ export function doneOnDay(list: HabitData[], dayStartsAt: string, d: string): { 
     if (sum > 0) out.push({ hd, sum });
   }
   return out;
+}
+
+// 할 일 통계 (ADR-0035): 한 번짜리 + 주기 일정 회차. 기간 [from, 오늘]
+export type TodoItem = { hd: HabitData; period: Period; end: string; doneOn?: string };
+const UPCOMING_DAYS = 14; // 주기 일정은 앞으로 2주 안의 다음 회차 하나만 [가정]
+
+export function todoSummary(list: HabitData[], vacations: Vacation[], ctx: Ctx, from: string) {
+  const { today } = ctx;
+  const done: TodoItem[] = [];
+  const missed: TodoItem[] = [];
+  const upcoming: TodoItem[] = [];
+  const sort = (st: Period['status'], x: TodoItem) =>
+    st === 'completed' ? done.push(x) : st === 'missed' || st === 'failed' ? missed.push(x) : undefined;
+  for (const hd of list) {
+    const h = hd.habit;
+    if (h.archived) continue;
+    if (h.type === 'todo') {
+      const p = periodAt(hd, vacations, ctx, h.startsOn);
+      if (!p || p.status === 'skipped') continue;
+      const end = h.endsOn ?? h.startsOn;
+      if (p.status === 'pending') upcoming.push({ hd, period: p, end });
+      else if (p.status === 'completed') {
+        const d = lastLogDate(hd, ctx.dayStartsAt) ?? end;
+        if (d >= from && d <= today) done.push({ hd, period: p, end, doneOn: d });
+      } else if (end >= from) missed.push({ hd, period: p, end });
+    } else if (h.inSchedule) {
+      for (const p of periods(hd, vacations, ctx)) if (p.end >= from && p.end <= today) sort(p.status, { hd, period: p, end: p.end, doneOn: p.end });
+      for (let i = 0, d = today; i < UPCOMING_DAYS; i++, d = addDays(d, 1)) {
+        const p = isDue(hd, d) ? periodAt(hd, vacations, ctx, d) : null;
+        if (p?.status === 'pending') {
+          upcoming.push({ hd, period: p, end: d });
+          break;
+        }
+      }
+    }
+  }
+  done.sort((a, b) => b.doneOn!.localeCompare(a.doneOn!));
+  missed.sort((a, b) => b.end.localeCompare(a.end));
+  upcoming.sort((a, b) => a.end.localeCompare(b.end));
+  return { done, missed, upcoming };
 }

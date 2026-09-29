@@ -227,6 +227,16 @@
     },
     "day": {
       "none": "Nothing done this day."
+    },
+    "todos": {
+      "title": "Tasks",
+      "upcoming": "Due ahead",
+      "missed": "Missed",
+      "done": "Completed",
+      "none": "None.",
+      "missedN": "Missed {{n}}",
+      "upcomingN": "Ahead {{n}}",
+      "doneOn": "Done {{d}}"
     }
   },
   "timer": {

@@ -227,6 +227,16 @@
     },
     "day": {
       "none": "이날 마친 일이 없습니다."
+    },
+    "todos": {
+      "title": "할 일",
+      "upcoming": "마감 남은 할 일",
+      "missed": "놓친 할 일",
+      "done": "완료한 할 일",
+      "none": "없습니다.",
+      "missedN": "놓침 {{n}}개",
+      "upcomingN": "남음 {{n}}개",
+      "doneOn": "{{d}} 완료"
     }
   },
   "timer": {

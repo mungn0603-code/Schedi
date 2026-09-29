@@ -9,6 +9,7 @@ import { useStore } from '../../store';
 import { CategoryCard } from './CategoryCard';
 import { DoneList } from './DoneList';
 import { LifeCard } from './LifeCard';
+import { TodoStats } from './TodoStats';
 
 const RANGES = [7, 28, 90];
 const PARTS: DayPart[] = ['morning', 'afternoon', 'evening', 'night'];
@@ -21,7 +22,7 @@ export function StatsScreen() {
   const { t, i18n } = useTranslation();
   const s = useStore();
   const [days, setDays] = useState(28);
-  const [sel, setSel] = useState<string | null>(null); // null = 전체
+  const [sel, setSel] = useState<string | null>(null); // null = 전체, 'todos' = 할 일 (ADR-0035), 그 밖 = 반복 항목 id
   const [month, setMonth] = useState(`${s.ctx.today.slice(0, 7)}-01`);
   const [day, setDay] = useState<string | null>(null); // 달력에서 누른 날 (ADR-0031)
 
@@ -29,7 +30,8 @@ export function StatsScreen() {
   const from = addDays(today, -(days - 1));
   const all = s.list.filter((hd) => !hd.habit.archived);
   const repeating = all.filter((hd) => hd.habit.type !== 'todo');
-  const picked = sel ? s.byId.get(sel) : undefined;
+  const todos = sel === 'todos';
+  const picked = sel && !todos ? s.byId.get(sel) : undefined;
   const list = picked ? [picked] : all;
 
   const rate = rangeRate(list, s.vacations, s.ctx, from);
@@ -62,11 +64,14 @@ export function StatsScreen() {
           ))}
         </div>
 
-        {repeating.length > 0 && (
-          <div className="pick-row">
+        <div className="pick-row">
             <button className={sel === null ? 'pick on' : 'pick'} onClick={() => setSel(null)}>
               <span className="pick-icon">📋</span>
               <span>{t('stats.all')}</span>
+            </button>
+            <button className={todos ? 'pick on' : 'pick'} onClick={() => setSel('todos')}>
+              <span className="pick-icon">📝</span>
+              <span>{t('stats.todos.title')}</span>
             </button>
             {repeating.map(({ habit: h }) => (
               <button key={h.id} className={sel === h.id ? 'pick on' : 'pick'} onClick={() => setSel(h.id)}>
@@ -74,9 +79,9 @@ export function StatsScreen() {
                 <span>{h.name}</span>
               </button>
             ))}
-          </div>
-        )}
+        </div>
 
+        {todos ? <TodoStats from={from} /> : (<>
         <h2 className="card-label">{t('stats.card.rate')}</h2>
         <section className="card big-card">
           <div className="big-head">
@@ -160,6 +165,7 @@ export function StatsScreen() {
 
         {!picked && <CategoryCard from={from} />}
         {!picked && <LifeCard />}
+        </>)}
       </main>
       {day && (
         <Sheet onClose={() => setDay(null)}>

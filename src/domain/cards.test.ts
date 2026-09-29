@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { dayPart, dayRatio, doneOnDay, hourCounts, rangeRate } from './cards';
+import { dayPart, dayRatio, doneOnDay, hourCounts, rangeRate, todoSummary } from './cards';
 import type { HabitData, HabitType } from './types';
 
 const ctx = { dayStartsAt: '04:00', weekStartsOn: 1, today: '2026-06-10' };
@@ -48,6 +48,18 @@ describe('통계 카드 (ADR-0027)', () => {
     const b = item('bad', '2026-06-01', undefined, [at('2026-06-09', 9)]);
     expect(doneOnDay([g, b], '04:00', '2026-06-09').map((x) => x.sum)).toEqual([1]);
     expect(doneOnDay([g, b], '04:00', '2026-06-08').map((x) => x.sum)).toEqual([1]);
+  });
+  it('할 일 통계: 완료·놓침·남음, 주기 일정 회차 포함 (ADR-0035)', () => {
+    const doneT = item('todo', '2026-06-01', '2026-06-30', [at('2026-06-09')]);
+    const missT = item('todo', '2026-06-01', '2026-06-08', []);
+    const openT = item('todo', '2026-06-01', '2026-06-12', []);
+    const oldMiss = item('todo', '2026-05-01', '2026-05-02', []);
+    const cls = item('good', '2026-06-08', undefined, [at('2026-06-08')]); // 6/8 완료, 6/9 놓침, 오늘 6/10 남음
+    cls.habit.inSchedule = true;
+    const r = todoSummary([doneT, missT, openT, oldMiss, cls], [], ctx, '2026-06-08');
+    expect(r.done.map((x) => [x.hd === cls ? 'cls' : 'todo', x.doneOn])).toEqual([['todo', '2026-06-09'], ['cls', '2026-06-08']]);
+    expect(r.missed.map((x) => x.end)).toEqual(['2026-06-09', '2026-06-08']);
+    expect(r.upcoming.map((x) => x.end)).toEqual(['2026-06-10', '2026-06-12']);
   });
   it.each([[4, 'night'], [5, 'morning'], [12, 'afternoon'], [17, 'evening'], [21, 'night']] as const)('%i시 → %s', (h, p) =>
     expect(dayPart(h)).toBe(p));
