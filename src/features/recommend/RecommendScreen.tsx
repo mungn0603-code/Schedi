@@ -98,7 +98,7 @@ export function RecommendScreen() {
         </section>
         {msg && <p className="hint">{msg}</p>}
         {!shown.length && <p className="empty">{t('recommend.allAdded')}</p>}
-        <ul className="suggest-list">
+        <ul className="suggest-list" data-tour="suggest-list">
           {shown.map((x) => (
             <li key={x.name}>
               <span className="suggest-icon">{x.icon}</span>

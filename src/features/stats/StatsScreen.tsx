@@ -58,7 +58,7 @@ export function StatsScreen() {
 
   return (
     <>
-      <Header title={t('stats.title')} right={<button className="text-btn" onClick={() => setRecap(true)}>{t('recap.open')}</button>} />
+      <Header title={t('stats.title')} right={<button className="text-btn" data-tour="recap-open" onClick={() => setRecap(true)}>{t('recap.open')}</button>} />
       <main className="content">
         <div className="segmented">
           {RANGES.map((n) => (

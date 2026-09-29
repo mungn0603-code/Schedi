@@ -68,7 +68,7 @@ export function TodayScreen() {
           </button>
         )}
         <div className="pager" ref={pager} onScroll={onPagerScroll}>
-          <section className={`todo-page${view === 'todos' ? '' : ' away'}`} aria-hidden={view !== 'todos'}>
+          <section data-tour="today-list" className={`todo-page${view === 'todos' ? '' : ' away'}`} aria-hidden={view !== 'todos'}>
             <TodoList date={date} onMenu={setMenu} />
           </section>
           <section className={view === 'routines' ? '' : 'away'} aria-hidden={view !== 'routines'}>

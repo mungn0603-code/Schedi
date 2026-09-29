@@ -337,3 +337,34 @@ body.kb-open .composer { padding-bottom: 8px; }
 .memo-input { width: 100%; box-sizing: border-box; resize: vertical; margin-bottom: 10px; }
 .agent-list li span small.agent-memo, .stat-list li span small.agent-memo { display: block; margin-top: 2px; font-size: 12px; color: var(--muted); }
 .memo-save { width: 100%; }
+
+/* 튜토리얼 (ADR-0044): 어두운 막 네 조각 + 밝힌 곳 테두리, 말풍선, 예시 통계 */
+.tour-dim { position: fixed; z-index: 60; background: rgba(0, 0, 0, 0.62); }
+.tour-hole { position: fixed; z-index: 60; border-radius: 14px; pointer-events: none; box-shadow: 0 0 0 3px var(--accent); animation: tour-pulse 1.4s ease-in-out infinite; }
+@keyframes tour-pulse { 50% { box-shadow: 0 0 0 6px color-mix(in srgb, var(--accent) 45%, transparent); } }
+.tour-bubble {
+  position: fixed; z-index: 61; left: 12px; right: 12px; bottom: calc(env(safe-area-inset-bottom) + 16px); max-width: 520px; margin: 0 auto;
+  display: flex; gap: 10px; align-items: flex-start; padding: 12px 14px; border-radius: 16px; background: var(--card); box-shadow: 0 8px 30px rgba(0, 0, 0, 0.35);
+  animation: pop-in 0.2s ease-out;
+}
+.tour-bubble.top { bottom: auto; top: calc(env(safe-area-inset-top) + 64px); }
+.tour-bubble p { margin: 0 0 6px; line-height: 1.45; white-space: pre-line; }
+.tour-bubble > div { flex: 1; min-width: 0; }
+.tour-bubble .mascot { flex: none; }
+:root[data-theme='light'] .tour-bubble .mascot, :root[data-theme='light'] .tour-card .mascot { filter: drop-shadow(0 0 1.5px rgba(0, 0, 0, 0.55)); }
+.tour-actions { display: flex; align-items: center; gap: 8px; }
+.tour-actions .muted { font-size: 12px; margin-right: auto; }
+.tour-actions .btn { padding: 8px 16px; }
+.tour-card {
+  position: fixed; z-index: 61; left: 16px; right: 16px; top: 50%; transform: translateY(-50%); max-width: 420px; margin: 0 auto; max-height: 90dvh; overflow-y: auto;
+  display: flex; flex-direction: column; align-items: center; gap: 12px; padding: 20px 18px; border-radius: 20px; background: var(--card); text-align: center;
+}
+.tour-card h2 { color: var(--text); font-size: 20px; margin: 0; }
+.tour-card p { margin: 0; line-height: 1.5; color: var(--muted); white-space: pre-line; }
+.tour-card .segmented, .tour-card .tour-field { align-self: stretch; }
+.tour-card .swatches { justify-content: center; }
+.tour-field { display: flex; flex-direction: column; gap: 6px; text-align: left; font-size: 13px; color: var(--muted); }
+.tour-demo { position: fixed; inset: 0; z-index: 30; overflow-y: auto; background: var(--bg); }
+.tour-demo .content { transition: filter 0.8s ease; }
+.tour-demo.blur .content { filter: blur(7px); }
+.tour-finish { position: fixed; z-index: 62; top: calc(env(safe-area-inset-top) + 6px); right: 10px; padding: 8px 16px; }

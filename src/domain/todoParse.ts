@@ -24,7 +24,7 @@ const PATTERNS: [RegExp, (m: RegExpMatchArray, today: string) => string | null][
   [word('(\\d{1,2})/(\\d{1,2})'), (m, t) => monthDay(t, m[2], m[3])],
 ];
 
-const DAILY = word('(매일|날마다|every\s?day|daily)');
+const DAILY = word('(매일|날마다|every\\s?day|daily)');
 // "매주 화목" "매주 토요일마다" (요일 사이 쉼표는 문장 나누기 전에 붙여 둔다)
 const WEEKLY = new RegExp(`(^|\\s)매주\\s?([${KO_DAYS}]+)(?:요일)?(?:마다)?(?=\\s|$)`);
 const ALL_DAYS = [0, 1, 2, 3, 4, 5, 6];
