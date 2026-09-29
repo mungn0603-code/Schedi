@@ -28,6 +28,17 @@ const DAILY = word('(매일|날마다|every\\s?day|daily)');
 // "매주 화목" "매주 토요일마다" (요일 사이 쉼표는 문장 나누기 전에 붙여 둔다)
 const WEEKLY = new RegExp(`(^|\\s)매주\\s?([${KO_DAYS}]+)(?:요일)?(?:마다)?(?=\\s|$)`);
 const ALL_DAYS = [0, 1, 2, 3, 4, 5, 6];
+// 시각 (ADR-0048): "저녁 6시", "오전 9시 30분", "밤 11시 반". 오후·저녁·밤은 12를 더하고 밤 12시는 00:00
+// ponytail: 앞말 없는 "6시"는 그대로 06:00. 오후로 짐작하지 않는다
+const CLOCK = word('(?:(오전|오후|새벽|저녁|밤)\\s?)?(\\d{1,2})시(?:\\s?(반|\\d{1,2}분))?');
+function clock(m: RegExpMatchArray) {
+  let h = Number(m[3]);
+  const min = m[4] === '반' ? 30 : m[4] ? parseInt(m[4]) : 0;
+  if (h > 24 || min > 59) return null;
+  if (/오후|저녁|밤/.test(m[2] ?? '') && h < 12) h += 12;
+  else if (m[2] === '밤' && h === 12) h = 0;
+  return `${String(h % 24).padStart(2, '0')}:${String(min).padStart(2, '0')}`;
+}
 
 // 오늘 포함 다가오는 요일
 const nextWeekday = (today: string, dow: number) => addDays(today, (dow - dayOfWeek(today) + 7) % 7);
@@ -104,12 +115,16 @@ export function parseTodos(text: string, today: string, fallback: string): Parse
       name = name.replace(re, '$1');
       break;
     }
+    const c = name.match(CLOCK);
+    const time = c && clock(c);
+    if (time) name = name.replace(CLOCK, '$1');
     name = tidyName(name.replace(/\s+/g, ' ').trim());
     const key = `${days ? days.join('') : date}|${name.toLowerCase()}`;
     if (!name || seen.has(key)) continue;
     seen.add(key);
     // 반복에 붙은 날짜는 종료일 ("11/26까지 매주 화")
-    out.push(days ? { name, date, days, ...(found ? { until: date } : {}), ...(routine ? { routine: true as const } : {}) } : { name, date });
+    const at = time ? { time } : {};
+    out.push(days ? { name, date, days, ...(found ? { until: date } : {}), ...at, ...(routine ? { routine: true as const } : {}) } : { name, date, ...at });
   }
   // 날짜순, 같은 날짜는 입력 순서 (sort는 안정 정렬)
   return out.sort((a, b) => a.date.localeCompare(b.date));

@@ -14,7 +14,9 @@ type Step = { id: string; tab?: Tab; target?: string; click?: true; next?: true;
 
 const STEPS: Step[] = [
   { id: 'welcome' },
+  { id: 'agentPrompt', tab: 'agent', target: '.composer textarea', next: true },
   { id: 'agentSend', tab: 'agent', target: '[data-tour="agent-send"]', click: true },
+  { id: 'agentResult', tab: 'agent', target: '.agent-list', next: true },
   { id: 'agentAdd', tab: 'agent', target: '[data-tour="agent-add"]', click: true },
   { id: 'todayList', tab: 'today', target: '[data-tour="today-list"]', next: true },
   { id: 'todayCheck', tab: 'today', target: '[data-tour="today-list"] .row-btn', click: true },
@@ -102,7 +104,7 @@ export function Tour({ stats }: { stats: ReactNode }) {
         <Mascot size={36} />
         <div>
           <b className="tour-title">{t(`${k}.title`)}</b>
-          <p>{t(`${k}.body`)}</p>
+          <p>{t(`${k}.body`, { sample: t('tour.sample') })}</p>
           {action && <p className="tour-do">{action}</p>}
           <div className="tour-actions">
             <button className="text-btn muted" onClick={finish}>{t('tour.skip')}</button>

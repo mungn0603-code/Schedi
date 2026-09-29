@@ -453,7 +453,7 @@
     "cancel": "Cancel"
   },
   "tour": {
-    "sample": "Bank tomorrow, report due Friday, drink water every day",
+    "sample": "Submit homework tomorrow, dentist by Friday, drink water every day",
     "welcomeTitle": "Hi, I'm Schedi",
     "welcomeLines": [
       "Write your to-dos and I'll sort them into a schedule and routines.",
@@ -472,15 +472,23 @@
       "You can replay this tour in Settings."
     ],
     "steps": {
+      "agentPrompt": {
+        "title": "Here is what I wrote",
+        "body": "“{{sample}}”"
+      },
       "agentSend": {
-        "title": "Agent",
-        "body": "Write freely and it turns into to-dos.",
-        "action": "Tap ↑ to organize the example."
+        "title": "Organize",
+        "body": "It splits your text into to-dos.",
+        "action": "Tap ↑."
+      },
+      "agentResult": {
+        "title": "Result",
+        "body": "Dates, days and times were picked up one by one."
       },
       "agentAdd": {
-        "title": "Organized",
-        "body": "Dates and repeats were picked up.",
-        "action": "Tap Add to save."
+        "title": "Add",
+        "body": "Looks right? Save it.",
+        "action": "Tap Add."
       },
       "todayList": {
         "title": "Schedule",

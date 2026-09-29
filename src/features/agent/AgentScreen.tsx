@@ -104,7 +104,7 @@ export function AgentScreen({ draft = '' }: { draft?: string }) {
                             x.until && `~${md(x.until)}`,
                             x.time,
                           ].filter(Boolean).join(' ')
-                        : x.start ? `${md(x.start)}~${md(x.date)}` : md(x.date)}
+                        : [x.start ? `${md(x.start)}~${md(x.date)}` : md(x.date), x.time].filter(Boolean).join(' ')}
                     </small>
                     <button
                       className="icon-btn"
