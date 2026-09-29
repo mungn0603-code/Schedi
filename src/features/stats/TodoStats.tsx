@@ -1,14 +1,13 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { todoSummary, type TodoItem } from '../../domain/cards';
-import { daysUntil } from '../../domain/date';
+import { todoSummary, type TodoItem } from '../../domain/stats';
+import { ddayText, md } from '../../components/format';
 import { useStore } from '../../store';
-import { MemoSheet } from '../today/MemoSheet';
+import { MemoSheet } from '../../components/MemoSheet';
 import { CategoryCard } from './CategoryCard';
 
 const DONE = '#30c85a';
 const MISSED = '#ff453a';
-const md = (d: string) => d.slice(5).replace('-', '/');
 
 // 통계 '할 일' 보기 (ADR-0035): 완료율, 완료·놓친·마감 남은 할 일. 누르면 메모 시트
 export function TodoStats({ from }: { from: string }) {
@@ -19,10 +18,7 @@ export function TodoStats({ from }: { from: string }) {
   const total = done.length + missed.length;
   const pct = total ? Math.round((done.length / total) * 100) : null;
 
-  const dday = (end: string) => {
-    const n = daysUntil(s.ctx.today, end);
-    return n > 0 ? t('todo.dday', { n }) : n === 0 ? t('todo.dueToday') : t('todo.overdueDays', { n: -n });
-  };
+  const dday = (end: string) => ddayText(t, s.ctx.today, end);
   const list = (key: string, xs: TodoItem[], sub: (x: TodoItem) => string) => (
     <>
       <h2 className="card-label">{t(`stats.todos.${key}`)} <span className="muted">{xs.length}</span></h2>

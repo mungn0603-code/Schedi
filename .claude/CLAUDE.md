@@ -52,23 +52,21 @@
 - 서버, 계정, 분석 도구, 외부 API 호출 추가 (예외: ADR-0012 푸시 알림 서버, ADR-0014 에이전트 탭 Gemini API, ADR-0028 한 일 AI 분류, ADR-0032 루틴 AI 추천. 범위를 넓히려면 새 ADR과 승인)
 - 명세에 없는 기능 선제 구현
 
-## 7. 폴더 구조 (제안)
+## 7. 폴더 구조
 
 ```
 src/
-  domain/        # 순수 로직 + 테스트
-  db/            # Dexie 스키마, 저장소 함수
-  features/
-    today/
-    habit-editor/
-    habit-detail/
-    stats/
-    timer/
-    settings/
-  components/    # 공용 UI
+  domain/        # 순수 로직 + 테스트 (UI·DB·네트워크 없음)
+  db/            # Dexie 스키마, 저장 함수, 백업
+  services/      # 외부 연동 (gemini.ts, push.ts)
+  features/      # 탭·화면별: schedule, agent, editor, detail, recommend, stats, timer, settings
+  components/    # 두 화면 이상이 쓰는 UI와 표시 형식
   i18n/          # ko.json, en.json
-docs/adr/
+docs/adr/        # 결정 기록
+docs/features/   # 기능별 문서 (코드 위치가 바뀌면 함께 고친다)
 ```
+
+- 한 화면에서만 쓰는 컴포넌트는 그 `features/` 폴더에, 두 곳 이상이면 `components/`로 옮긴다. 기능 폴더끼리 서로 가져다 쓰지 않는다
 
 ## 8. 확인 방법
 

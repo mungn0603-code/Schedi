@@ -1,37 +1,41 @@
 # 통계
 
-전체 습관을 모아 보는 화면. 할 일은 1회성이라 제외한다.
+카드뉴스처럼 한 화면에 모아 보는 탭.
 
 ## 사용법
 
-섹션(드래그로 순서 변경, 순서는 저장됨):
+- 기간: 최근 7·28·90일
+- 선택 카드: **전체** → **할 일** → 반복 항목별
 
-| 섹션 | 내용 |
+| 보기 | 카드 |
 |---|---|
-| 할 수 있는 것·못한 것 | 최근 28일 성공률로 잘 지킴(≥80%) · 흔들림(50~80%) · 어려움(<50%), 놓친 횟수, 요일별 완료율과 가장 약한 요일 |
-| 주간 요약 | 지난주 완료율, 습관별 달성 수, 최장 스트릭 |
-| 전체 달력 | 날짜별 완료 현황 |
-| 스트릭 기록 · 성공률 | 습관별 비교 |
-| 습관별 그래프 · 주간·연간 개요 | 기간별 추이 |
-
-습관 선택 필터로 대상을 좁힐 수 있다.
+| 전체 / 반복 항목 | 완료율(총 N회 중 M회), 연속 기록, 완료 시간대(아침·오후·저녁·밤), 날짜별 완료도 달력(날짜 누르면 그날 한 일) |
+| 전체만 | 한 일 정리(AI 카테고리, 누르면 항목), SNS·수면(단축어 기록, 설정 안내) |
+| 할 일 | 완료율, 마감 남은 할 일(D-day), 놓친 할 일, 완료한 할 일(주기 일정 회차 포함, 누르면 메모 시트), 한 일 정리 |
 
 ## 핵심 규칙 원본
 
-[SPEC.md](../../SPEC.md) 5.4절
+[SPEC.md](../../SPEC.md) 5.4절과 ADR-0027·0028·0031·0035
 
 ## 코드 위치
 
 | 파일 | 내용 |
 |---|---|
-| `src/features/stats/StatsScreen.tsx` | 통계 화면 |
-| `src/domain/insights.ts` | `habitInsights`, `tierOf`, `weekdayRates`, `weakestDay` (기준값 `STRONG`, `SHAKY`, `WINDOW_DAYS`) |
+| `src/features/stats/StatsScreen.tsx` | 화면, 전체·반복 항목 카드, 날짜 시트 |
+| `src/features/stats/TodoStats.tsx` | 할 일 보기 |
+| `src/features/stats/CategoryCard.tsx` | 한 일 정리 (Gemini 분류) |
+| `src/features/stats/LifeCard.tsx` | SNS·수면, 단축어 설정 안내 |
+| `src/features/stats/DoneList.tsx` | 한 일 목록 시트 내용 |
+| `src/domain/stats.ts` | `rangeRate`, `dayRatio`, `hourCounts`, `dayPart`, `doneOnDay`, `todoSummary` |
+| `src/domain/categories.ts` | `doneTodos`, `cleanCategories`, `byCategory` |
+| `src/domain/events.ts` | 단축어 기록 파싱, `appMinutes`, `sleepAverage` |
 
 ## 관련 ADR
 
-- [ADR-0007](../adr/0007-성공률에서-진행-중-기간만-제외.md) 성공률에서 진행 중 기간만 제외
-- [ADR-0011](../adr/0011-강점-약점-분류-기준.md) 강점·약점 분류 기준
+- [ADR-0018](../adr/0018-일정-연속-달성.md) 연속 달성
+- [ADR-0025](../adr/0025-단축어-기록-수신과-sns-수면-통계.md) 단축어 기록, [ADR-0029](../adr/0029-sns-수면-설정-안내.md) 설정 안내
+- [ADR-0027](../adr/0027-통계-카드뉴스.md) 카드뉴스, [ADR-0028](../adr/0028-한-일-ai-분류.md) AI 분류, [ADR-0031](../adr/0031-행-ui-정리와-통계-한-일-보기.md) 한 일 보기, [ADR-0035](../adr/0035-통계-할-일-보기.md) 할 일 보기
 
 ## 테스트
 
-`src/domain/recommend.test.ts`: T23(분류), T24(가장 약한 요일)
+`src/domain/stats.test.ts` (T41~T43, T48, T51), `src/domain/categories.test.ts` (T44), `src/domain/events.test.ts`

@@ -6,7 +6,7 @@ import { Header, Toggle } from '../../components/ui';
 import { deleteHabit, setArchived } from '../../db/actions';
 import { exportData, importData } from '../../db/backup';
 import type { Settings } from '../../domain/types';
-import { disablePush, enablePush, pushSupported } from '../../push/push';
+import { disablePush, enablePush, pushSupported } from '../../services/push';
 import { useStore } from '../../store';
 
 const BACKUP_WARN_MS = 7 * 24 * 3600_000; // SPEC 6 [가정]

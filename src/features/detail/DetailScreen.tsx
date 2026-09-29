@@ -1,7 +1,7 @@
 import { format } from 'date-fns';
 import { useState, type CSSProperties } from 'react';
 import { useTranslation } from 'react-i18next';
-import { fmtNum, unitLabel } from '../../components/format';
+import { fmtNum, md, unitLabel } from '../../components/format';
 import { colorOf } from '../../components/palette';
 import { PeriodChart } from '../../components/PeriodChart';
 import { Header, MonthCalendar, Sheet } from '../../components/ui';
@@ -27,7 +27,7 @@ export function DetailScreen({ habitId }: { habitId: string }) {
   const cur = ps.at(-1)?.plan.goal ?? hd.plans[0].goal;
   const u = unitLabel(t, cur);
   const total = hd.logs.reduce((a, l) => a + l.value, 0);
-  const chart = ps.slice(-12).map((p) => ({ label: p.start.slice(5).replace('-', '/'), value: Math.round(p.sum * 10) / 10 }));
+  const chart = ps.slice(-12).map((p) => ({ label: md(p.start), value: Math.round(p.sum * 10) / 10 }));
 
   return (
     <>

@@ -2,7 +2,7 @@ import { useState, type CSSProperties } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Bar, BarChart, Cell, ResponsiveContainer, XAxis } from 'recharts';
 import { Header, MonthCalendar, Sheet } from '../../components/ui';
-import { dayPart, dayRatio, doneOnDay, hourCounts, rangeRate, type DayPart } from '../../domain/cards';
+import { dayPart, dayRatio, doneOnDay, hourCounts, rangeRate, type DayPart } from '../../domain/stats';
 import { addDays } from '../../domain/date';
 import { bestDayStreak, bestStreak, dayStreak, doneDays, periods, streak } from '../../domain/status';
 import { useStore } from '../../store';

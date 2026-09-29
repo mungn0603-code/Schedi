@@ -1,6 +1,6 @@
-# 습관 상세
+# 상세 화면
 
-습관 하나의 기록과 지표를 보는 화면. 습관 행 길게 누르기 → 통계로 연다.
+일정·루틴 하나의 기록과 지표를 보는 화면. 행 길게 누르기 → 통계로 연다.
 
 ## 사용법
 
@@ -18,7 +18,7 @@
 
 | 파일 | 내용 |
 |---|---|
-| `src/features/habit-detail/DetailScreen.tsx` | 상세 화면 |
+| `src/features/detail/DetailScreen.tsx` | 상세 화면 |
 | `src/components/PeriodChart.tsx` | 기간별 그래프 |
 | `src/domain/status.ts` | `streak`, `bestStreak`, `successRate` |
 

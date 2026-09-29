@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { DEV_KEY, suggestRoutines, type AgentError } from '../../agent/gemini';
+import { DEV_KEY, suggestRoutines, type AgentError } from '../../services/gemini';
 import { Header } from '../../components/ui';
 import { saveHabit } from '../../db/actions';
 import { uid } from '../../db/db';

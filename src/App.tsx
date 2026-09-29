@@ -2,13 +2,13 @@ import { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { colorOf } from './components/palette';
 import { AgentScreen } from './features/agent/AgentScreen';
-import { EditorScreen } from './features/habit-editor/EditorScreen';
+import { EditorScreen } from './features/editor/EditorScreen';
 import { RecommendScreen } from './features/recommend/RecommendScreen';
-import { DetailScreen } from './features/habit-detail/DetailScreen';
+import { DetailScreen } from './features/detail/DetailScreen';
 import { SettingsScreen } from './features/settings/SettingsScreen';
 import { StatsScreen } from './features/stats/StatsScreen';
 import { TimerScreen } from './features/timer/TimerScreen';
-import { TodayScreen } from './features/today/TodayScreen';
+import { TodayScreen } from './features/schedule/TodayScreen';
 import { NavCtx, type Nav, type Route, type Tab } from './nav';
 import { useStore } from './store';
 

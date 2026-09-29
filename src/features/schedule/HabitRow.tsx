@@ -1,11 +1,11 @@
 import { useRef, useState, type CSSProperties } from 'react';
 import type { TFunction } from 'i18next';
 import { useTranslation } from 'react-i18next';
-import { goalText, ruleText } from '../../components/format';
+import { ddayText, goalText, md, ruleText } from '../../components/format';
 import { colorOf } from '../../components/palette';
 import { Ring } from '../../components/ui';
 import { addLog, deleteLogs } from '../../db/actions';
-import { daysUntil, logicalDate, timestampFor } from '../../domain/date';
+import { logicalDate, timestampFor } from '../../domain/date';
 import { periods, progressOf, streak, type Period } from '../../domain/status';
 import type { HabitData } from '../../domain/types';
 import { useNav } from '../../nav';
@@ -37,13 +37,11 @@ function usePrimaryAction(hd: HabitData, period: Period, date: string) {
   };
 }
 
-const md = (d: string) => d.slice(5).replace('-', '/');
 // 할 일: 기간과 마감까지 남은 날 (ADR-0015)
 function todoText(t: TFunction, start: string, end: string, today: string, st: string) {
   const range = start === end ? md(end) : `${md(start)}~${md(end)}`;
   if (st === 'completed' || st === 'skipped') return range;
-  const n = daysUntil(today, end);
-  return `${range} · ${n > 0 ? t('todo.dday', { n }) : n === 0 ? t('todo.dueToday') : t('todo.overdueDays', { n: -n })}`;
+  return `${range} · ${ddayText(t, today, end)}`;
 }
 
 const LONG_MS = 500; // 길게 누르기 판정 시간 [가정]

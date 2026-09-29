@@ -1,10 +1,6 @@
 {
-  "app": {
-    "name": "Schedi"
-  },
   "common": {
     "back": "뒤로",
-    "done": "완료",
     "more": "더보기",
     "next": "다음",
     "prev": "이전",
@@ -28,16 +24,6 @@
     "4": "목요일",
     "5": "금요일",
     "6": "토요일"
-  },
-  "type": {
-    "good": "좋은 습관",
-    "bad": "나쁜 습관",
-    "todo": "할 일"
-  },
-  "typeHint": {
-    "good": "목표에 도달하면 완료됩니다.",
-    "bad": "한도에 도달하면 즉시 실패, 기간이 끝날 때까지 한도 아래면 자동 완료됩니다.",
-    "todo": "지정한 날짜에 한 번 완료하면 끝나는 할 일입니다."
   },
   "unit": {
     "check": "체크",
@@ -71,7 +57,6 @@
   "today": {
     "title": "오늘",
     "backToToday": "오늘로 돌아가기",
-    "empty": "아직 습관이 없습니다. 오른쪽 위 ＋로 추가하세요.",
     "record": "{{name}} 기록",
     "view": {
       "todos": "일정",
@@ -82,7 +67,6 @@
   "menu": {
     "note": "메모 추가",
     "enterValue": "값 입력",
-    "history": "기록 보기",
     "duplicate": "복제",
     "copySuffix": "(복사본)",
     "skip": "건너뛰기",
@@ -99,14 +83,12 @@
     "resetHistoryConfirm": "'{{name}}'의 모든 기록을 지울까요? 습관 설정은 남습니다.",
     "archive": "보관",
     "stats": "통계",
-    "more": "더 보기",
-    "repeatDaily": "매일 반복"
+    "more": "더 보기"
   },
   "editor": {
     "new": "새 습관",
     "edit": "습관 편집",
     "name": "이름",
-    "type": "유형",
     "icon": "아이콘",
     "color": "색상",
     "goal": "목표",
@@ -117,9 +99,6 @@
     "startsOn": "시작일",
     "endsOn": "종료일",
     "deadline": "마감일",
-    "mainGroup": "주 그룹",
-    "noGroup": "없음",
-    "secondaryGroups": "보조 그룹",
     "streak": "스트릭 사용",
     "excludeProgress": "일일 진행률에서 제외",
     "archived": "보관",
@@ -144,35 +123,8 @@
   },
   "stats": {
     "title": "통계",
-    "reorder": "순서",
     "all": "전체",
     "times": "{{n}}회",
-    "recapRate": "지난주 완료율",
-    "recapLongest": "최장 스트릭",
-    "weekly": "주간 완료율",
-    "yearly": "연간",
-    "section": {
-      "recap": "주간 요약",
-      "calendar": "달력",
-      "streaks": "스트릭",
-      "success": "성공률",
-      "habitChart": "습관별 그래프",
-      "overview": "주간·연간 개요",
-      "insights": "할 수 있는 것 · 못한 것"
-    },
-    "view": {
-      "schedule": "일정",
-      "habits": "습관"
-    },
-    "schedule": {
-      "rate": "이번 주 실행률",
-      "rateDetail": "마감 {{total}}개 중 {{done}}개 완료",
-      "vsLast": "지난주 대비",
-      "noPlan": "이번 주 마감인 일정이 없어요",
-      "streak": "연속 달성",
-      "current": "현재",
-      "calendar": "일정을 끝낸 날"
-    },
     "life": {
       "title": "SNS · 수면 (이번 주)",
       "sns": "SNS 사용 시간",
@@ -251,19 +203,6 @@
     "keepScreenOn": "화면 켜짐 유지",
     "foregroundOnly": "알림 소리와 자동 정지는 앱이 화면에 떠 있을 때만 동작합니다. 경과 시간은 앱을 닫아도 유지됩니다."
   },
-  "sort": {
-    "title": "정렬·숨김",
-    "habits": "습관",
-    "hideCompleted": "완료 숨기기",
-    "hideFailed": "실패 숨기기",
-    "hideSkipped": "건너뜀 숨기기",
-    "progressDisplay": "진행률 보기",
-    "progress": {
-      "fill": "채움 막대",
-      "fillPercent": "막대 + %",
-      "off": "끔"
-    }
-  },
   "settings": {
     "title": "설정",
     "general": "일반",
@@ -277,22 +216,6 @@
     "accent": "강조색",
     "dayStartsAt": "하루 시작 시각",
     "weekStartsOn": "주 시작 요일",
-    "rowChart": "행 미니 차트",
-    "charts": {
-      "none": "없음",
-      "bar": "막대",
-      "grid": "격자",
-      "line": "선"
-    },
-    "groups": "그룹",
-    "groupName": "그룹 이름",
-    "addGroup": "그룹 추가",
-    "rename": "이름 변경",
-    "groupDeleteConfirm": "'{{name}}' 그룹을 삭제할까요? 습관은 남습니다.",
-    "vacations": "휴가",
-    "vacation": "휴가",
-    "vacationName": "이름 (선택)",
-    "addVacation": "휴가 추가",
     "data": "데이터",
     "backupWarn": "마지막 백업 후 7일이 지났습니다. 내보내기로 백업하세요.",
     "backupNever": "아직 백업하지 않았습니다. 내보내기로 백업하세요.",
@@ -307,12 +230,6 @@
     "noArchived": "보관된 습관이 없습니다.",
     "restore": "복원"
   },
-  "achievements": {
-    "title": "성취",
-    "none": "아직 성취가 없습니다.",
-    "days": "{{n}}일",
-    "reached": "{{name}} {{n}}일 연속 달성!"
-  },
   "tabs": {
     "agent": "에이전트",
     "today": "일정",
@@ -321,8 +238,6 @@
     "settings": "설정"
   },
   "todo": {
-    "placeholder": "할 일 추가",
-    "add": "추가",
     "bulkAdd": "{{count}}개 추가",
     "empty": "할 일이 없습니다.",
     "section": {
@@ -346,27 +261,6 @@
     "ask": "AI 추천 받기",
     "again": "다시 추천",
     "noKey": "에이전트 탭에서 Gemini 키를 넣으면 AI 추천을 받을 수 있습니다. 지금은 기본 목록입니다."
-  },
-  "category": {
-    "health": "건강",
-    "exercise": "운동",
-    "study": "공부·성장",
-    "mind": "마음",
-    "sleep": "수면",
-    "tidy": "정리·생활",
-    "restraint": "줄이기"
-  },
-  "timeOfDay": {
-    "morning": "아침",
-    "day": "낮",
-    "evening": "저녁",
-    "any": "언제든"
-  },
-  "difficulty": {
-    "any": "상관없음",
-    "easy": "쉬움",
-    "medium": "보통",
-    "hard": "어려움"
   },
   "templates": {
     "water": "물 마시기",
@@ -402,25 +296,12 @@
     "alcohol": "음주",
     "smoking": "흡연"
   },
-  "insights": {
-    "window": "최근 {{n}}일 기준",
-    "noData": "아직 판정할 기록이 없습니다.",
-    "missed": "놓침 {{n}}회",
-    "weekday": "요일별 완료율",
-    "weakest": "{{day}}에 가장 자주 놓칩니다 ({{rate}}).",
-    "tier": {
-      "strong": "잘 지키는 습관",
-      "shaky": "흔들리는 습관",
-      "hard": "어려운 습관"
-    }
-  },
   "push": {
     "title": "알림",
     "enable": "알림 받기",
     "hint": "iOS 16.4 이상, 홈 화면에 설치한 앱에서만 받을 수 있습니다. 알림 시각은 최대 5분 늦을 수 있습니다.",
     "unsupported": "이 브라우저는 푸시 알림을 지원하지 않습니다. 홈 화면에 설치한 앱에서 열어 주세요.",
     "denied": "알림 권한이 거부되었습니다. iPhone 설정 → 알림에서 허용해 주세요.",
-    "groupToggle": "그룹 알림 켜기/끄기",
     "reminder": "리마인더",
     "mode": {
       "auto": "자동",
@@ -456,11 +337,6 @@
     },
     "routine": "루틴",
     "recurring": "반복 일정"
-  },
-  "routine": {
-    "pending": "내일부터 매일 반복",
-    "undo": "취소",
-    "duplicate": "'{{name}}' 습관이 이미 있어서 새로 만들지 않았어요."
   },
   "launch": {
     "title": "착수",

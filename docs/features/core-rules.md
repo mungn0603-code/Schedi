@@ -28,7 +28,6 @@
 | `src/domain/types.ts` | Habit, RepeatPlan, Log, DayMark, Group, Vacation, Settings 타입 |
 | `src/domain/date.ts` | `logicalDate`, `timestampFor`, `periodOf` |
 | `src/domain/status.ts` | `isDue`, `periods`, `streak`, `bestStreak`, `successRate`, `dailyProgress` |
-| `src/domain/groups.ts` | 주·보조 그룹 섹션 구성 |
 
 ## 관련 ADR
 
@@ -39,4 +38,4 @@
 
 ## 테스트
 
-`src/domain/status.test.ts`: T01~T10, T12~T17 / `src/domain/groups.test.ts`: T18
+`src/domain/status.test.ts`: T01~T10, T12~T17 (T18 그룹 섹션은 ADR-0026으로 화면에서 제외)

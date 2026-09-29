@@ -1,14 +1,12 @@
 import { format } from 'date-fns';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ruleText } from '../../components/format';
-import { Sheet } from '../../components/ui';
-import { setMemo } from '../../db/actions';
-import type { Period } from '../../domain/status';
-import type { HabitData } from '../../domain/types';
-import { useStore } from '../../store';
-
-const md = (d: string) => d.slice(5).replace('-', '/');
+import { md, ruleText } from './format';
+import { Sheet } from './ui';
+import { setMemo } from '../db/actions';
+import type { Period } from '../domain/status';
+import type { HabitData } from '../domain/types';
+import { useStore } from '../store';
 
 // 일정 상세: 행 몸통을 누르면 메모·요약을 보고 고친다. 완료는 행 오른쪽 버튼으로만 (ADR-0034)
 export function MemoSheet({ hd, period, onClose }: { hd: HabitData; period: Period; onClose: () => void }) {

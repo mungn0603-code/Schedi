@@ -5,10 +5,10 @@
 ## 사용법
 
 1. 홈 화면에 설치한 앱에서 설정 → **알림 받기** 켜기 (권한 허용, iOS 16.4 이상)
-2. 습관 편집 → 리마인더 켜기
+2. 편집 화면 → 리마인더 켜기 (에이전트가 시각을 읽으면 자동으로 켜짐, ADR-0033)
    - **자동**: 가장 최근 기록 시각에 알림. 완료 전까지 매일 반복
    - **직접 지정**: 시각 최대 5개 (좋은 습관·할 일만. 나쁜 습관은 알림 없음)
-3. 그룹 단위로 끄려면 설정 → 그룹 → 그룹 알림 끄기
+3. 그룹별 끄기는 그룹 화면을 없애 적용하지 않는다 (ADR-0026)
 
 ## 핵심 규칙
 
@@ -51,7 +51,7 @@
 | 파일 | 내용 |
 |---|---|
 | `src/domain/reminders.ts` | `computeReminders`, `autoTime`, `fireTime`, `HORIZON_DAYS` |
-| `src/push/push.ts` | 구독(`enablePush`), 해지(`disablePush`), 동기화(`syncPush`) |
+| `src/services/push.ts` | 구독(`enablePush`), 해지(`disablePush`), 동기화(`syncPush`) |
 | `src/store.tsx` | 데이터 변경 시 알림 목록 계산·동기화 호출 |
 | `public/push-sw.js` | 푸시 수신·알림 표시·알림 탭 처리 |
 | `supabase/functions/push-sync/index.ts` | 목록 교체(POST), 알림 끄기(DELETE), 상태 확인(GET) |

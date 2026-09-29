@@ -3,7 +3,7 @@ import i18n from './i18n';
 import { db, DEFAULT_SETTINGS } from './db/db';
 import { logicalDate } from './domain/date';
 import { computeReminders } from './domain/reminders';
-import { syncPush } from './push/push';
+import { syncPush } from './services/push';
 import type {
   Achievement,
   AppEvent,

@@ -7,7 +7,7 @@ import { dayStreak, doneDays, type Period } from '../../domain/status';
 import type { HabitData } from '../../domain/types';
 import { useStore } from '../../store';
 import { HabitRow } from './HabitRow';
-import { MemoSheet } from './MemoSheet';
+import { MemoSheet } from '../../components/MemoSheet';
 
 // 일정 페이지 (ADR-0026, ADR-0030). 추가는 상단 ＋와 에이전트 탭
 export function TodoList({ date, onMenu }: {

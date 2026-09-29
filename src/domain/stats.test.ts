@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { dayPart, dayRatio, doneOnDay, hourCounts, rangeRate, todoSummary } from './cards';
+import { dayPart, dayRatio, doneOnDay, hourCounts, rangeRate, todoSummary } from './stats';
 import type { HabitData, HabitType } from './types';
 
 const ctx = { dayStartsAt: '04:00', weekStartsOn: 1, today: '2026-06-10' };

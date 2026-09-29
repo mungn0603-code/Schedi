@@ -1,12 +1,11 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { DEV_KEY, MAX_INPUT, organizeTodos, type AgentError } from '../../agent/gemini';
+import { DEV_KEY, MAX_INPUT, organizeTodos, type AgentError } from '../../services/gemini';
+import { md } from '../../components/format';
 import { Header } from '../../components/ui';
 import { addTodos } from '../../db/actions';
 import { parseTodos, type ParsedTodo } from '../../domain/todoParse';
 import { useStore } from '../../store';
-
-const md = (d: string) => d.slice(5).replace('-', '/');
 
 // 에이전트 탭: 자유롭게 쓴 글을 할 일로 정리해 한 번에 추가 (SPEC 5.11, ADR-0014)
 export function AgentScreen() {

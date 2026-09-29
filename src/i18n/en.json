@@ -1,10 +1,6 @@
 {
-  "app": {
-    "name": "Schedi"
-  },
   "common": {
     "back": "Back",
-    "done": "Done",
     "more": "More",
     "next": "Next",
     "prev": "Previous",
@@ -28,16 +24,6 @@
     "4": "Thursday",
     "5": "Friday",
     "6": "Saturday"
-  },
-  "type": {
-    "good": "Good habit",
-    "bad": "Bad habit",
-    "todo": "To-do"
-  },
-  "typeHint": {
-    "good": "Completed when you reach the goal.",
-    "bad": "Fails as soon as you hit the limit; completes automatically if you stay under it until the period ends.",
-    "todo": "A one-off task, done once on the chosen date."
   },
   "unit": {
     "check": "Check",
@@ -71,7 +57,6 @@
   "today": {
     "title": "Today",
     "backToToday": "Back to today",
-    "empty": "No habits yet. Tap ＋ at the top right to add one.",
     "record": "Log {{name}}",
     "view": {
       "todos": "Schedule",
@@ -82,7 +67,6 @@
   "menu": {
     "note": "Add note",
     "enterValue": "Enter value",
-    "history": "View history",
     "duplicate": "Duplicate",
     "copySuffix": "(copy)",
     "skip": "Skip",
@@ -99,14 +83,12 @@
     "resetHistoryConfirm": "Clear all records for '{{name}}'? The habit itself is kept.",
     "archive": "Archive",
     "stats": "Statistics",
-    "more": "More",
-    "repeatDaily": "Repeat daily"
+    "more": "More"
   },
   "editor": {
     "new": "New habit",
     "edit": "Edit habit",
     "name": "Name",
-    "type": "Type",
     "icon": "Icon",
     "color": "Color",
     "goal": "Goal",
@@ -117,9 +99,6 @@
     "startsOn": "Start date",
     "endsOn": "End date",
     "deadline": "Due date",
-    "mainGroup": "Main group",
-    "noGroup": "None",
-    "secondaryGroups": "Secondary groups",
     "streak": "Track streak",
     "excludeProgress": "Exclude from daily progress",
     "archived": "Archived",
@@ -144,35 +123,8 @@
   },
   "stats": {
     "title": "Statistics",
-    "reorder": "Reorder",
     "all": "All",
     "times": "{{n}}×",
-    "recapRate": "Last week",
-    "recapLongest": "Longest streak",
-    "weekly": "Weekly completion",
-    "yearly": "Year",
-    "section": {
-      "recap": "Weekly recap",
-      "calendar": "Calendar",
-      "streaks": "Streaks",
-      "success": "Success rate",
-      "habitChart": "Habit chart",
-      "overview": "Week & year overview",
-      "insights": "What works · what doesn't"
-    },
-    "view": {
-      "schedule": "Schedule",
-      "habits": "Habits"
-    },
-    "schedule": {
-      "rate": "This week's completion",
-      "rateDetail": "{{done}} of {{total}} due done",
-      "vsLast": "vs last week",
-      "noPlan": "Nothing due this week",
-      "streak": "Streak",
-      "current": "Current",
-      "calendar": "Days you finished something"
-    },
     "life": {
       "title": "Social media · Sleep (this week)",
       "sns": "Social media time",
@@ -251,19 +203,6 @@
     "keepScreenOn": "Keep screen on",
     "foregroundOnly": "Alerts and auto-stop only work while the app is on screen. Elapsed time is kept even if you close the app."
   },
-  "sort": {
-    "title": "Sort & hide",
-    "habits": "Habits",
-    "hideCompleted": "Hide completed",
-    "hideFailed": "Hide failed",
-    "hideSkipped": "Hide skipped",
-    "progressDisplay": "Progress display",
-    "progress": {
-      "fill": "Fill bar",
-      "fillPercent": "Bar + %",
-      "off": "Off"
-    }
-  },
   "settings": {
     "title": "Settings",
     "general": "General",
@@ -277,22 +216,6 @@
     "accent": "Accent color",
     "dayStartsAt": "Day starts at",
     "weekStartsOn": "Week starts on",
-    "rowChart": "Row mini chart",
-    "charts": {
-      "none": "None",
-      "bar": "Bars",
-      "grid": "Grid",
-      "line": "Line"
-    },
-    "groups": "Groups",
-    "groupName": "Group name",
-    "addGroup": "Add group",
-    "rename": "Rename",
-    "groupDeleteConfirm": "Delete group '{{name}}'? Habits are kept.",
-    "vacations": "Vacations",
-    "vacation": "Vacation",
-    "vacationName": "Name (optional)",
-    "addVacation": "Add vacation",
     "data": "Data",
     "backupWarn": "It's been over 7 days since your last backup. Export a backup.",
     "backupNever": "You haven't backed up yet. Export a backup.",
@@ -307,12 +230,6 @@
     "noArchived": "No archived habits.",
     "restore": "Restore"
   },
-  "achievements": {
-    "title": "Achievements",
-    "none": "No achievements yet.",
-    "days": "{{n}} days",
-    "reached": "{{name}}: {{n}}-day streak!"
-  },
   "tabs": {
     "agent": "Agent",
     "today": "Schedule",
@@ -321,8 +238,6 @@
     "settings": "Settings"
   },
   "todo": {
-    "placeholder": "Add a to-do",
-    "add": "Add",
     "bulkAdd": "Add {{count}}",
     "empty": "No to-dos.",
     "section": {
@@ -346,27 +261,6 @@
     "ask": "Get AI suggestions",
     "again": "Suggest again",
     "noKey": "Add a Gemini key in the Agent tab for AI suggestions. Showing the built-in list."
-  },
-  "category": {
-    "health": "Health",
-    "exercise": "Exercise",
-    "study": "Learning",
-    "mind": "Mind",
-    "sleep": "Sleep",
-    "tidy": "Home & life",
-    "restraint": "Cut back"
-  },
-  "timeOfDay": {
-    "morning": "Morning",
-    "day": "Daytime",
-    "evening": "Evening",
-    "any": "Anytime"
-  },
-  "difficulty": {
-    "any": "Any",
-    "easy": "Easy",
-    "medium": "Medium",
-    "hard": "Hard"
   },
   "templates": {
     "water": "Drink water",
@@ -402,25 +296,12 @@
     "alcohol": "Alcohol",
     "smoking": "Smoking"
   },
-  "insights": {
-    "window": "Last {{n}} days",
-    "noData": "Not enough records yet.",
-    "missed": "missed {{n}}",
-    "weekday": "Completion by weekday",
-    "weakest": "You miss most on {{day}} ({{rate}}).",
-    "tier": {
-      "strong": "Going well",
-      "shaky": "Wobbly",
-      "hard": "Struggling"
-    }
-  },
   "push": {
     "title": "Notifications",
     "enable": "Receive notifications",
     "hint": "Requires iOS 16.4+ and the app installed to your Home Screen. Delivery can be up to 5 minutes late.",
     "unsupported": "This browser does not support push notifications. Open the app from your Home Screen.",
     "denied": "Notification permission was denied. Allow it in iPhone Settings → Notifications.",
-    "groupToggle": "Toggle group notifications",
     "reminder": "Reminder",
     "mode": {
       "auto": "Auto",
@@ -456,11 +337,6 @@
     },
     "routine": "Routine",
     "recurring": "Recurring"
-  },
-  "routine": {
-    "pending": "Daily from tomorrow",
-    "undo": "Undo",
-    "duplicate": "A habit named '{{name}}' already exists, so none was created."
   },
   "launch": {
     "title": "Start",

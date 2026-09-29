@@ -1,7 +1,8 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { classifyTodos, DEV_KEY, type AgentError } from '../../agent/gemini';
+import { classifyTodos, DEV_KEY, type AgentError } from '../../services/gemini';
 import { setCategories } from '../../db/actions';
+import { md } from '../../components/format';
 import { Sheet } from '../../components/ui';
 import { byCategory, cleanCategories, doneTodos, MAX_CLASSIFY } from '../../domain/categories';
 import { lastLogDate } from '../../domain/status';
@@ -72,7 +73,7 @@ export function CategoryCard({ from }: { from: string }) {
           <div className="sheet-title">{openCat || t('stats.category.none')}</div>
           <DoneList
             items={items.filter((hd) => (hd.habit.category ?? '') === openCat).map((hd) => ({ hd }))}
-            sub={(hd) => lastLogDate(hd, s.ctx.dayStartsAt)?.slice(5).replace('-', '/') ?? ''}
+            sub={(hd) => { const d = lastLogDate(hd, s.ctx.dayStartsAt); return d ? md(d) : ''; }}
           />
         </Sheet>
       )}

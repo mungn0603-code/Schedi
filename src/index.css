@@ -80,7 +80,7 @@ h3 { font-size: 13px; color: var(--muted); margin: 12px 0 6px; }
 .day-chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0; }
 .day-chips.month .chip { width: 40px; padding: 6px 0; text-align: center; }
 
-/* groups */
+/* 일정 섹션 */
 .group { margin-bottom: 12px; }
 
 /* habit row */
@@ -103,12 +103,6 @@ h3 { font-size: 13px; color: var(--muted); margin: 12px 0 6px; }
 .habit-row.status-skipped .habit-name { text-decoration: line-through; }
 .habit-row.status-skipped, .habit-row.future { opacity: 0.55; }
 .habit-row.status-missed .fill, .habit-row.status-failed .fill { background: color-mix(in srgb, var(--c) 40%, #000); }
-.mini-chart rect { fill: rgba(255, 255, 255, 0.85); }
-.mini-chart polyline { stroke: rgba(255, 255, 255, 0.9); }
-.mini-grid { display: grid; grid-template-columns: repeat(7, 6px); gap: 2px; }
-.mini-grid i { width: 6px; height: 6px; border-radius: 1px; background: rgba(255, 255, 255, 0.2); }
-.mini-grid i.s-completed { background: #fff; }
-.mini-grid i.s-missed, .mini-grid i.s-failed { background: rgba(0, 0, 0, 0.45); }
 
 /* sheet */
 .sheet-backdrop { position: fixed; inset: 0; z-index: 20; background: rgba(0, 0, 0, 0.5); display: flex; align-items: flex-end; justify-content: center; }
@@ -204,7 +198,7 @@ button.cal-day:disabled { opacity: 1; }
 @keyframes sheet-up { from { transform: translateY(100%); } }
 @media (prefers-reduced-motion: reduce) { .habit-row, .sheet, .sheet-backdrop { animation: none; transition: none; } }
 
-/* 오늘 현황 */
+/* 통계 기간 전환, 에이전트 키 입력칸 */
 .content > .segmented { margin-bottom: 12px; }
 .quick-add { display: flex; gap: 6px; margin-bottom: 12px; }
 .quick-add input:first-child { flex: 1; }
