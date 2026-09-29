@@ -1,6 +1,6 @@
-import { addDays, logicalDate } from './date';
-import { dailyProgress, isDue, lastLogDate, periodAt, periods, type Period } from './status';
-import type { Ctx, HabitData, Vacation } from './types';
+import { addDays, logicalDate, periodOf } from './date';
+import { dailyProgress, isDue, lastLogDate, periodAt, periods, progressOf, type Period } from './status';
+import type { Ctx, HabitData, Status, Vacation } from './types';
 
 // 통계 카드 (ADR-0027)
 
@@ -104,4 +104,21 @@ export function todoSummary(list: HabitData[], vacations: Vacation[], ctx: Ctx, 
   missed.sort((a, b) => b.end.localeCompare(a.end));
   upcoming.sort((a, b) => a.end.localeCompare(b.end));
   return { done, missed, upcoming };
+}
+
+// 격자 (ADR-0037): 열 = 주(weekStartsOn부터), 행 = 요일. 마지막 열이 이번 주. 미래·예정 아닌 날은 status null
+export interface GridCell {
+  date: string;
+  status: Status | null;
+  frac: number;
+}
+export function gridCells(hd: HabitData, vacations: Vacation[], ctx: Ctx, weeks: number): GridCell[][] {
+  const start = addDays(periodOf(ctx.today, 'week', ctx.weekStartsOn).start, -7 * (weeks - 1));
+  return Array.from({ length: weeks }, (_, w) =>
+    Array.from({ length: 7 }, (_, i) => {
+      const date = addDays(start, w * 7 + i);
+      const p = date <= ctx.today ? periodAt(hd, vacations, ctx, date) : null;
+      return { date, status: p?.status ?? null, frac: p ? progressOf(p) : 0 };
+    }),
+  );
 }

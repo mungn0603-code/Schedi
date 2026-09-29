@@ -1,6 +1,7 @@
 import { useState, type CSSProperties } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Bar, BarChart, Cell, ResponsiveContainer, XAxis } from 'recharts';
+import { RecapSheet } from '../../components/RecapSheet';
 import { Header, MonthCalendar, Sheet } from '../../components/ui';
 import { dayPart, dayRatio, doneOnDay, hourCounts, rangeRate, type DayPart } from '../../domain/stats';
 import { addDays } from '../../domain/date';
@@ -25,6 +26,7 @@ export function StatsScreen() {
   const [sel, setSel] = useState<string | null>(null); // null = 전체, 'todos' = 할 일 (ADR-0035), 그 밖 = 반복 항목 id
   const [month, setMonth] = useState(`${s.ctx.today.slice(0, 7)}-01`);
   const [day, setDay] = useState<string | null>(null); // 달력에서 누른 날 (ADR-0031)
+  const [recap, setRecap] = useState(false);
 
   const today = s.ctx.today;
   const from = addDays(today, -(days - 1));
@@ -56,7 +58,7 @@ export function StatsScreen() {
 
   return (
     <>
-      <Header title={t('stats.title')} />
+      <Header title={t('stats.title')} right={<button className="text-btn" onClick={() => setRecap(true)}>{t('recap.open')}</button>} />
       <main className="content">
         <div className="segmented">
           {RANGES.map((n) => (
@@ -173,6 +175,7 @@ export function StatsScreen() {
           <DoneList items={doneOnDay(list, s.ctx.dayStartsAt, day)} />
         </Sheet>
       )}
+      {recap && <RecapSheet onClose={() => setRecap(false)} />}
     </>
   );
 }

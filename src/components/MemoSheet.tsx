@@ -15,7 +15,11 @@ export function MemoSheet({ hd, period, onClose }: { hd: HabitData; period: Peri
   const { habit } = hd;
   const [memo, setText] = useState(habit.memo ?? '');
   const dirty = memo.trim() !== (habit.memo ?? '');
-  const notes = hd.logs.filter((l) => l.note);
+  // 기록 메모 + 건너뛰기 사유 (ADR-0036)
+  const notes = [
+    ...hd.logs.filter((l) => l.note).map((l) => ({ key: l.id, text: l.note!, when: format(l.timestamp, 'MM/dd') })),
+    ...hd.marks.filter((m) => m.note).map((m) => ({ key: m.date, text: `${t('menu.skip')}: ${m.note}`, when: m.date.slice(5).replace('-', '/') })),
+  ];
   const when =
     habit.type === 'todo'
       ? habit.startsOn === (habit.endsOn ?? habit.startsOn) ? md(habit.startsOn) : `${md(habit.startsOn)}~${md(habit.endsOn!)}`
@@ -46,10 +50,10 @@ export function MemoSheet({ hd, period, onClose }: { hd: HabitData; period: Peri
         <>
           <h3>{t('memo.notes')}</h3>
           <ul className="stat-list">
-            {notes.map((l) => (
-              <li key={l.id}>
-                <span>{l.note}</span>
-                <small className="muted">{format(l.timestamp, 'MM/dd')}</small>
+            {notes.map((n) => (
+              <li key={n.key}>
+                <span>{n.text}</span>
+                <small className="muted">{n.when}</small>
               </li>
             ))}
           </ul>

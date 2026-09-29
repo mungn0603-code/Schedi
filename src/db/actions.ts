@@ -1,8 +1,10 @@
 import { planAt } from '../domain/status';
 import { msToUnit, elapsedMs } from '../domain/timer';
-import type { AppEvent, DayMark, Goal, Habit, Log, RepeatRule, TimerState } from '../domain/types';
+import type { GroupDraft } from '../domain/groupPlan';
+import type { Change } from '../domain/recap';
+import type { AppEvent, DayMark, Goal, Group, Habit, HabitData, Log, RepeatRule, TimerState } from '../domain/types';
 import type { ParsedTodo } from '../domain/todoParse';
-import { db, uid } from './db';
+import { db, TABLES, uid } from './db';
 
 export const addLog = (habitId: string, timestamp: number, value: number, note?: string) =>
   db.logs.add({ id: uid(), habitId, timestamp, value, ...(note ? { note } : {}) });
@@ -11,8 +13,8 @@ export const updateLog = (log: Log) => db.logs.put(log);
 export const deleteLog = (id: string) => db.logs.delete(id);
 export const deleteLogs = (ids: string[]) => db.logs.bulkDelete(ids);
 
-export async function setMark(habitId: string, date: string, mark: DayMark['mark'] | null) {
-  if (mark) await db.dayMarks.put({ habitId, date, mark });
+export async function setMark(habitId: string, date: string, mark: DayMark['mark'] | null, note?: string) {
+  if (mark) await db.dayMarks.put({ habitId, date, mark, ...(note ? { note } : {}) });
   else await db.dayMarks.delete([habitId, date]);
 }
 
@@ -65,6 +67,15 @@ export async function resetHabitHistory(id: string) {
 
 export const addEvent = (e: Omit<AppEvent, 'id'>) => db.events.add({ id: uid(), ...e });
 
+// 리캡 제안 적용 (ADR-0039): 요일·목표는 오늘부터 새 계획(과거 판정 불변), 시각은 알림 시각
+export async function applyChange(hd: HabitData, change: Change, today: string) {
+  const plan = planAt(hd.plans, today);
+  const rule: RepeatRule = change.days ? (change.days.length === 7 ? { kind: 'daily' } : { kind: 'weekdays', days: change.days }) : plan.rule;
+  const goal = change.goal ? { ...plan.goal, value: change.goal } : plan.goal;
+  const habit = change.time ? { ...hd.habit, reminder: { enabled: true, mode: 'custom' as const, times: [change.time] } } : hd.habit;
+  await saveHabit(habit, rule, goal, today);
+}
+
 // 한 일 분류 결과 저장 (ADR-0028)
 export const setCategories = (xs: { id: string; category: string }[]) =>
   db.transaction('rw', db.habits, () => Promise.all(xs.map(({ id, category }) => db.habits.update(id, { category }))));
@@ -72,7 +83,58 @@ export const setCategories = (xs: { id: string; category: string }[]) =>
 // 일정 메모 (ADR-0034). 빈 문자열이면 지운다
 export const setMemo = (id: string, memo: string) => db.habits.update(id, { memo: memo.trim() || undefined });
 
+export const addVacation = (start: string, end: string) => db.vacations.add({ id: uid(), start, end, habitIds: 'all' });
+export const deleteVacation = (id: string) => db.vacations.delete(id);
+
+// 전체 초기화 (ADR-0036): 모든 데이터를 지우고 기기에만 있는 API 키만 남긴다
+export async function resetAll() {
+  await db.transaction('rw', [...TABLES, 'timers'], async () => {
+    const key = (await db.settings.get('app'))?.geminiApiKey;
+    for (const t of [...TABLES, 'timers']) await db.table(t).clear();
+    if (key) await db.settings.put({ id: 'app', geminiApiKey: key } as never);
+  });
+}
+
 export const setArchived = (id: string, archived: boolean) => db.habits.update(id, { archived });
+
+// 그룹 (ADR-0037). 삭제하면 소속 습관은 그룹 없음으로
+export const addGroup = (name: string, order: number) =>
+  db.groups.add({ id: uid(), name, order, collapsed: false, notificationsEnabled: true });
+export const saveGroup = (g: Group) => db.groups.put(g);
+export async function deleteGroup(id: string) {
+  await db.transaction('rw', db.groups, db.habits, async () => {
+    await db.groups.delete(id);
+    await db.habits.filter((h) => h.mainGroupId === id).modify({ mainGroupId: undefined });
+  });
+}
+
+// AI 그룹안 전체 적용 (ADR-0039): 기존 그룹을 지우고 제안 그룹을 만든 뒤 모든 항목의 주 그룹을 다시 매긴다
+export async function applyGroupPlan(plan: GroupDraft[]) {
+  await db.transaction('rw', db.groups, db.habits, async () => {
+    await db.groups.clear();
+    const of = new Map<string, string>();
+    for (const [order, g] of plan.entries()) {
+      const id = uid();
+      await db.groups.add({ id, name: g.name, order, collapsed: false, notificationsEnabled: true });
+      for (const h of g.habitIds) of.set(h, id);
+    }
+    await db.habits.toCollection().modify((h) => {
+      h.mainGroupId = of.get(h.id);
+    });
+  });
+}
+
+// ↑↓ 순서 바꾸기: 두 항목을 맞바꾸고 전체를 0부터 다시 매긴다 (order가 겹쳐 있어도 동작)
+export async function swapOrder(table: 'habits' | 'groups', a: string, b: string) {
+  await db.transaction('rw', db.table(table), async () => {
+    const all: { id: string; order: number }[] = await db.table(table).orderBy('order').toArray();
+    const i = all.findIndex((x) => x.id === a);
+    const j = all.findIndex((x) => x.id === b);
+    if (i < 0 || j < 0) return;
+    [all[i], all[j]] = [all[j], all[i]];
+    await db.table(table).bulkPut(all.map((x, k) => ({ ...x, order: k })));
+  });
+}
 
 async function renumber() {
   const hs = await db.habits.orderBy('order').toArray();

@@ -40,9 +40,18 @@ export function HabitMenu({ hd, period, date, onClose }: { hd: HabitData; period
   const grid: Item[] = [];
   if (!future) {
     grid.push(
-      { icon: '⏭', label: mark === 'skipped' ? t('menu.unskip') : t('menu.skip'), run: act(() => setMark(id, date, mark === 'skipped' ? null : 'skipped')) },
-      { icon: '✕', label: mark === 'failed' ? t('menu.unfail') : t('menu.fail'), run: act(() => setMark(id, date, mark === 'failed' ? null : 'failed')) },
+      {
+        icon: '⏭',
+        label: mark === 'skipped' ? t('menu.unskip') : t('menu.skip'),
+        run: async () => {
+          if (mark === 'skipped') return act(() => setMark(id, date, null))();
+          // 사유는 선택. 취소하면 건너뛰지 않는다 (ADR-0036)
+          const note = prompt(t('menu.skipNote'));
+          if (note !== null) await act(() => setMark(id, date, 'skipped', note.trim()))();
+        },
+      },
     );
+    // 실패는 계산으로만 정한다. 수동 실패 표시 메뉴는 없앴다 (ADR-0036)
     // 완료: 목표까지 남은 양을 한 번에 기록. 나쁜 습관은 기간이 끝나야 완료라 제외
     if (habit.type !== 'bad' && period.status !== 'completed')
       grid.push({ icon: '✓', label: t('menu.complete'), run: act(() => addLog(id, ts, goal.value - period.sum)) });

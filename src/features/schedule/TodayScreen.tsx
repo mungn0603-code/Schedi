@@ -2,13 +2,14 @@ import { parseISO } from 'date-fns';
 import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Header } from '../../components/ui';
-import { routineRows } from '../../domain/schedule';
+import { routineSections } from '../../domain/schedule';
 import type { Period } from '../../domain/status';
 import type { HabitData } from '../../domain/types';
 import { useNav } from '../../nav';
 import { useStore } from '../../store';
 import { HabitMenu } from './HabitMenu';
-import { HabitRow } from './HabitRow';
+import { ListSheet } from './ListSheet';
+import { RoutineList } from './RoutineList';
 import { TodoList } from './TodoList';
 import { WeekStrip } from './WeekStrip';
 
@@ -25,6 +26,7 @@ export function TodayScreen() {
   const setDate = (d: string) => setPicked(d === s.ctx.today ? null : d);
   const [menu, setMenu] = useState<{ hd: HabitData; period: Period; date: string } | null>(null);
   const [view, setView] = useState<View>('todos');
+  const [listSheet, setListSheet] = useState(false);
   const pager = useRef<HTMLDivElement>(null);
   const seg = useRef<HTMLDivElement>(null);
   const goView = (v: View) => {
@@ -38,8 +40,8 @@ export function TodayScreen() {
     setView(p > 0.5 ? 'routines' : 'todos');
   };
 
-  const routines = routineRows(s.list, s.vacations, s.ctx, date);
-  const left = routines.filter((r) => r.period.status === 'pending').length;
+  const secs = routineSections(s.list, s.groups, s.vacations, s.ctx, date, s.settings);
+  const left = secs.reduce((n, x) => n + x.left, 0);
 
   return (
     <>
@@ -55,6 +57,7 @@ export function TodayScreen() {
             ))}
           </div>
         }
+        left={view === 'routines' && <button className="icon-btn" onClick={() => setListSheet(true)} aria-label={t('list.title')}>⇅</button>}
         right={<button className="icon-btn" onClick={() => nav.go({ name: 'edit', routine: view === 'routines' })} aria-label={t('editor.new')}>＋</button>}
       />
       <main className="content">
@@ -69,14 +72,12 @@ export function TodayScreen() {
             <TodoList date={date} onMenu={setMenu} />
           </section>
           <section className={view === 'routines' ? '' : 'away'} aria-hidden={view !== 'routines'}>
-            {!routines.length && <p className="empty">{t('today.noRoutines')}</p>}
-            {routines.map((r) => (
-              <HabitRow key={r.hd.habit.id} hd={r.hd} period={r.period} date={date} onMenu={() => setMenu({ ...r, date })} />
-            ))}
+            <RoutineList secs={secs} date={date} onMenu={(r) => setMenu({ ...r, date })} />
           </section>
         </div>
       </main>
       {menu && <HabitMenu {...menu} onClose={() => setMenu(null)} />}
+      {listSheet && <ListSheet onClose={() => setListSheet(false)} />}
     </>
   );
 }

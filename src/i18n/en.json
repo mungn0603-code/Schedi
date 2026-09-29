@@ -62,7 +62,8 @@
       "todos": "Schedule",
       "routines": "Routines"
     },
-    "noRoutines": "No routines this day. Add one with ＋."
+    "noRoutines": "No routines this day. Add one with ＋.",
+    "left": "{{count}} left"
   },
   "menu": {
     "note": "Add note",
@@ -71,9 +72,7 @@
     "copySuffix": "(copy)",
     "skip": "Skip",
     "unskip": "Unskip",
-    "skipHint": "Skip only for unavoidable reasons like illness. If you just didn't do it, leave it as missed.",
-    "fail": "Mark as failed",
-    "unfail": "Clear failed mark",
+    "skipHint": "Skip only for unavoidable reasons like illness. If you leave it, the day counts as failed once it ends.",
     "edit": "Edit",
     "delete": "Delete",
     "deleteConfirm": "Delete '{{name}}' and all its records?",
@@ -83,7 +82,8 @@
     "resetHistoryConfirm": "Clear all records for '{{name}}'? The habit itself is kept.",
     "archive": "Archive",
     "stats": "Statistics",
-    "more": "More"
+    "more": "More",
+    "skipNote": "Reason for skipping (optional)"
   },
   "editor": {
     "new": "New habit",
@@ -107,19 +107,25 @@
     "errDays": "Pick at least one day.",
     "errDates": "End date is before start date.",
     "inSchedule": "Show as schedule",
-    "inScheduleHint": "Turn on for fixed recurring events like classes. Off means a routine (a habit you keep)."
+    "inScheduleHint": "Turn on for fixed recurring events like classes. Off means a routine (a habit you keep).",
+    "group": "Group",
+    "noGroup": "None"
   },
   "detail": {
     "streak": "Current streak",
     "best": "Best",
     "success": "Success rate",
     "total": "Total",
-    "chart": "By period",
     "logs": "Records",
     "noLogs": "No records.",
     "time": "Time",
     "value": "Value",
-    "deleteLog": "Delete this record?"
+    "deleteLog": "Delete this record?",
+    "skipNotes": "Skip reasons",
+    "grid": "Last 20 weeks",
+    "gridDone": "Done (darker = more)",
+    "gridSkipped": "Skipped / vacation",
+    "gridMissed": "Failed"
   },
   "stats": {
     "title": "Statistics",
@@ -174,8 +180,7 @@
       "empty": "Nothing finished in this period.",
       "none": "Uncategorized",
       "run": "Organize with AI ({{n}})",
-      "needKey": "AI organizing needs a Gemini key.",
-      "goAgent": "Add key in Agent tab"
+      "needKey": "AI organizing needs a Gemini key."
     },
     "day": {
       "none": "Nothing done this day."
@@ -228,7 +233,22 @@
     "importFail": "Import failed. Your existing data is unchanged.",
     "archived": "Archived habits",
     "noArchived": "No archived habits.",
-    "restore": "Restore"
+    "restore": "Restore",
+    "vacation": "Vacation",
+    "vacationHint": "During a vacation no habit is judged failed and streaks do not break.",
+    "vacationStart": "Vacation start",
+    "vacationEnd": "Vacation end",
+    "vacationAdd": "Add",
+    "reset": "Reset everything",
+    "resetConfirm1": "This deletes all schedules, habits, logs and settings. Export a JSON backup first. Continue?",
+    "resetConfirm2": "Really delete everything? This cannot be undone.",
+    "resetDone": "All data deleted.",
+    "groups": "Groups",
+    "noGroups": "No groups.",
+    "groupAdd": "Add group",
+    "groupName": "Group name",
+    "groupDeleteConfirm": "Delete the group '{{name}}'? Its routines stay, without a group.",
+    "groupsHint": "Tap a group name to rename it. The routine page shows routines by group."
   },
   "tabs": {
     "agent": "Agent",
@@ -260,7 +280,7 @@
     "aiHint": "AI suggests up to {{n}} routines from your routines and recent tasks. Only names are sent.",
     "ask": "Get AI suggestions",
     "again": "Suggest again",
-    "noKey": "Add a Gemini key in the Agent tab for AI suggestions. Showing the built-in list."
+    "noKey": "Add a Gemini key in Settings to get AI suggestions. Showing the default list for now."
   },
   "templates": {
     "water": "Drink water",
@@ -314,20 +334,12 @@
   },
   "agent": {
     "title": "Agent",
-    "setup": "Add a Gemini API key",
-    "step1": " — create a key and copy it.",
-    "step2": "Paste it below and save.",
-    "keyPlaceholder": "Paste API key",
-    "save": "Save",
-    "privacy": "The key stays on this device and is not included in backups. On the free tier, what you send may be used to improve Google products.",
     "noKey": "Without a key, text is organized by on-device rules (lines/commas, today·tomorrow·weekdays·10/3).",
     "placeholder": "Write your to-dos any way you like.\ne.g. need to go to the bank tomorrow and send the report by Friday. dentist next Tuesday",
     "organize": "Organize",
     "working": "Organizing…",
     "none": "No to-dos found.",
     "added": "Added {{count}} to-dos.",
-    "removeKey": "Remove API key",
-    "removeKeyConfirm": "Remove the API key from this device?",
     "error": {
       "key": "Invalid API key. Organized with rules instead.",
       "network": "No internet connection. Organized with rules instead.",
@@ -355,5 +367,69 @@
     "notes": "Log notes",
     "done": "Done",
     "open": "In progress"
+  },
+  "list": {
+    "title": "List options",
+    "sort": "Sort",
+    "sorts": {
+      "default": "Default (your order)",
+      "progress": "By progress (least first)",
+      "doneLast": "Completed to bottom"
+    },
+    "hideCompleted": "Hide completed",
+    "hideFailed": "Hide failed",
+    "hideSkipped": "Hide skipped",
+    "collapseDoneGroups": "Collapse completed groups",
+    "groupsHint": "Create groups in Settings and assign them to routines in the editor.",
+    "order": "Default order",
+    "up": "Move up",
+    "down": "Move down"
+  },
+  "ai": {
+    "title": "AI",
+    "keySaved": "Gemini API key saved",
+    "step1": ": create a Gemini API key there and paste it below.",
+    "keyPlaceholder": "Paste API key",
+    "removeKey": "Remove key",
+    "removeKeyConfirm": "Remove the API key from this device?",
+    "model": "Model",
+    "privacy": "The key stays on this device and is never included in backups. On the free tier, text you send may be used to improve Google products. Leave the model empty to use the default; when it is busy, other free models are tried.",
+    "needKey": "AI features need a Gemini API key.",
+    "goSettings": "Add a key in Settings",
+    "fill": "Fill with AI",
+    "fillPlaceholder": "Describe a routine in one sentence\ne.g. Run 30 min at 7:30 am on weekdays",
+    "filled": "Filled in. Check, edit, then save.",
+    "error": {
+      "key": "The API key is invalid. Check it in Settings.",
+      "network": "No internet connection.",
+      "quota": "Free usage limit reached. Try again later.",
+      "busy": "The AI server is busy. Try again later.",
+      "failed": "Could not read the AI response. The form is unchanged. Try rephrasing."
+    }
+  },
+  "recap": {
+    "title": "Last week recap",
+    "open": "Recap",
+    "empty": "No routines were scheduled last week.",
+    "skips": "Skipped {{list}}",
+    "ask": "Get AI summary & suggestions",
+    "again": "Ask again",
+    "noSuggestions": "No changes suggested.",
+    "days": "Days → {{days}}",
+    "time": "Reminder → {{time}}",
+    "goal": "Goal {{from}} → {{to}}{{unit}}",
+    "apply": "Apply",
+    "ignore": "Ignore",
+    "applied": "Applied (from today)",
+    "ignored": "Ignored"
+  },
+  "groupAi": {
+    "button": "Organize groups with AI",
+    "title": "Suggested groups",
+    "current": "Now",
+    "proposal": "Suggested",
+    "hint": "Apply all replaces your current groups with the suggestion. Routine history is kept.",
+    "applyAll": "Apply all",
+    "cancel": "Cancel"
   }
 }

@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { DEV_KEY, suggestRoutines, type AgentError } from '../../services/gemini';
+import { aiOf, suggestRoutines, type AgentError } from '../../services/gemini';
 import { Header } from '../../components/ui';
 import { saveHabit } from '../../db/actions';
 import { uid } from '../../db/db';
@@ -16,7 +16,7 @@ const MAX_RECENT = 40;
 export function RecommendScreen() {
   const { t } = useTranslation();
   const s = useStore();
-  const key = s.settings.geminiApiKey || DEV_KEY;
+  const key = aiOf(s.settings);
   const [items, setItems] = useState<Suggestion[] | null>(null);
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState('');

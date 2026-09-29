@@ -1,0 +1,46 @@
+import 'fake-indexeddb/auto';
+import { expect, it } from 'vitest';
+import type { Habit, RepeatPlan } from '../domain/types';
+import { addGroup, applyChange, applyGroupPlan, deleteGroup, swapOrder } from './actions';
+import { db } from './db';
+
+it('그룹 삭제 → 소속 습관은 그룹 없음, ↑↓ 순서 바꾸기는 겹친 order도 처리 (ADR-0037)', async () => {
+  const id = await addGroup('아침', 0);
+  await addGroup('저녁', 0);
+  await db.habits.bulkAdd([
+    { id: 'a', order: 5, mainGroupId: id },
+    { id: 'b', order: 5 },
+    { id: 'c', order: 7 },
+  ] as never);
+  await swapOrder('habits', 'b', 'c');
+  expect((await db.habits.orderBy('order').toArray()).map((h) => [h.id, h.order])).toEqual([['a', 0], ['c', 1], ['b', 2]]);
+  await deleteGroup(id);
+  expect(await db.groups.count()).toBe(1);
+  expect((await db.habits.get('a'))?.mainGroupId).toBeUndefined();
+});
+
+it('리캡 제안 적용: 오늘부터 새 계획, 알림 시각 변경, 과거 계획 유지 (ADR-0039)', async () => {
+  const habit: Habit = {
+    id: 'x', name: 'x', icon: '', color: '', type: 'good', startsOn: '2026-06-01', secondaryGroupIds: [], streakEnabled: true,
+    excludeFromDailyProgress: false, reminder: { enabled: false, mode: 'auto', times: [] }, order: 0, archived: false, createdAt: 0,
+  };
+  const plan: RepeatPlan = { id: 'px', habitId: 'x', effectiveFrom: '2026-06-01', rule: { kind: 'daily' }, goal: { value: 10, unit: 'count', interval: 'day' } };
+  await db.habits.put(habit);
+  await db.plans.put(plan);
+  await applyChange({ habit, plans: [plan], logs: [], marks: [] }, { days: [1, 3, 5], goal: 5, time: '07:00' }, '2026-06-10');
+  const plans = (await db.plans.where('habitId').equals('x').sortBy('effectiveFrom')).map((p) => [p.effectiveFrom, p.rule, p.goal.value]);
+  expect(plans).toEqual([['2026-06-01', { kind: 'daily' }, 10], ['2026-06-10', { kind: 'weekdays', days: [1, 3, 5] }, 5]]);
+  expect((await db.habits.get('x'))?.reminder).toEqual({ enabled: true, mode: 'custom', times: ['07:00'] });
+});
+
+it('AI 그룹안 전체 적용: 기존 그룹 교체, 빠진 루틴은 그룹 없음 (ADR-0039)', async () => {
+  await db.groups.clear();
+  await db.groups.add({ id: 'old', name: '옛', order: 0, collapsed: true, notificationsEnabled: true });
+  await db.habits.bulkPut([{ id: 'p', order: 0, mainGroupId: 'old' }, { id: 'q', order: 1 }, { id: 'r', order: 2, mainGroupId: 'old' }] as never);
+  await applyGroupPlan([{ name: '아침', habitIds: ['q'] }, { name: '운동', habitIds: ['p'] }]);
+  const groups = await db.groups.orderBy('order').toArray();
+  expect(groups.map((g) => g.name)).toEqual(['아침', '운동']);
+  const name = Object.fromEntries(groups.map((x) => [x.id, x.name]));
+  const of = async (id: string) => name[(await db.habits.get(id))?.mainGroupId ?? ''];
+  expect([await of('p'), await of('q'), await of('r')]).toEqual(['운동', '아침', undefined]);
+});

@@ -1,10 +1,16 @@
 import { format, parseISO } from 'date-fns';
 import { addDays, eachDay, periodOf } from '../domain/date';
+import { cleanGroupPlan, type GroupDraft } from '../domain/groupPlan';
+import { cleanHabitDraft, type HabitDraft } from '../domain/habitDraft';
+import { cleanRecap, type RecapAi, type WeekRecap } from '../domain/recap';
 import { cleanTodos, type ParsedTodo } from '../domain/todoParse';
+import type { Settings } from '../domain/types';
 
 // 에이전트 탭: 자유 문장을 할 일 목록으로 정리 (ADR-0014). 키는 사용자가 기기에 넣은 본인 키
 // 과부하(503)·사용량 초과·시간 초과면 다음 모델로, 다 실패하면 잠시 뒤 한 바퀴 더 (ADR-0020). 모두 무료 등급 Stable 모델
+// 설정의 모델(ADR-0038)을 먼저 쓰고 나머지는 대체용
 const MODELS = ['gemini-3.5-flash-lite', 'gemini-3.1-flash-lite', 'gemini-3.8-flash'];
+export const DEFAULT_MODEL = MODELS[0];
 const ROUNDS = 2;
 const RETRY_DELAY_MS = 2000;
 const TIMEOUT_MS = 15_000; // 과부하 때 503이 50초 뒤에 오기도 해서 끊고 넘긴다
@@ -13,6 +19,16 @@ export const MAX_INPUT = 2000;
 export const DEV_KEY: string | undefined = import.meta.env.DEV ? import.meta.env.VITE_GEMINI_API_KEY : undefined;
 
 export type AgentError = 'key' | 'network' | 'quota' | 'busy' | 'failed';
+
+// AI 호출에 필요한 값. 키가 없으면 null → AI 버튼 비활성
+export interface Ai {
+  key: string;
+  model?: string;
+}
+export const aiOf = (s: Settings): Ai | null => {
+  const key = s.geminiApiKey || DEV_KEY;
+  return key ? { key, model: s.aiModel?.trim() || undefined } : null;
+};
 
 const SCHEMA = {
   type: 'object',
@@ -50,7 +66,7 @@ function calendar(today: string, weekStartsOn: number) {
 }
 
 export async function organizeTodos(
-  apiKey: string,
+  ai: Ai,
   text: string,
   today: string,
   fallback: string,
@@ -74,7 +90,7 @@ export async function organizeTodos(
     text.slice(0, MAX_INPUT),
   ].join('\n');
 
-  return cleanTodos(((await generate(apiKey, prompt, SCHEMA)) as { todos?: unknown })?.todos, fallback);
+  return cleanTodos(((await generate(ai, prompt, SCHEMA)) as { todos?: unknown })?.todos, fallback);
 }
 
 // 한 일 분류 (ADR-0028). 이름만 보낸다. 이미 쓰던 카테고리 이름을 주어 같은 이름을 다시 쓰게 한다
@@ -93,7 +109,7 @@ const CATEGORY_SCHEMA = {
   required: ['items'],
 };
 
-export async function classifyTodos(apiKey: string, names: string[], known: string[]): Promise<unknown> {
+export async function classifyTodos(ai: Ai, names: string[], known: string[]): Promise<unknown> {
   const prompt = [
     '아래 한 일 목록을 성격이 비슷한 것끼리 카테고리로 나눠라. 예: 과제, 구매, 수업, 교육·행사, 예약·방문(미용실·병원), 집안일, 운동.',
     known.length ? `이미 쓰는 카테고리: ${known.join(', ')}. 맞는 것이 있으면 이 이름을 그대로 쓴다.` : '',
@@ -102,7 +118,7 @@ export async function classifyTodos(apiKey: string, names: string[], known: stri
     '',
     ...names.map((n, i) => `${i}: ${n}`),
   ].join('\n');
-  return ((await generate(apiKey, prompt, CATEGORY_SCHEMA)) as { items?: unknown })?.items;
+  return ((await generate(ai, prompt, CATEGORY_SCHEMA)) as { items?: unknown })?.items;
 }
 
 // 루틴 추천 (ADR-0032). 지금 루틴 이름과 최근 한 일 이름만 보낸다. 응답은 cleanSuggestions로 거른다
@@ -128,7 +144,7 @@ const SUGGEST_SCHEMA = {
   required: ['items'],
 };
 
-export async function suggestRoutines(apiKey: string, routines: string[], recent: string[]): Promise<unknown> {
+export async function suggestRoutines(ai: Ai, routines: string[], recent: string[]): Promise<unknown> {
   const prompt = [
     '사용자에게 새로 시작하면 좋을 루틴(스스로 꾸준히 하는 습관)을 5~8개 추천하라.',
     `지금 하는 루틴: ${routines.join(', ') || '없음'}`,
@@ -137,22 +153,138 @@ export async function suggestRoutines(apiKey: string, routines: string[], recent
     '- 처음부터 무리하지 않는 작은 목표로. 이름은 한국어 명사형 (예: "스트레칭", "영어 단어 20개").',
     '- 이유는 사용자의 루틴·한 일과 연결해 한 문장으로.',
   ].join('\n');
-  return ((await generate(apiKey, prompt, SUGGEST_SCHEMA)) as { items?: unknown })?.items;
+  return ((await generate(ai, prompt, SUGGEST_SCHEMA)) as { items?: unknown })?.items;
+}
+
+// AI A: 문장 하나를 루틴 초안으로 (ADR-0038). 이름이 없거나 형식이 틀리면 'failed'
+const DRAFT_SCHEMA = {
+  type: 'object',
+  properties: {
+    name: { type: 'string', description: '짧은 루틴 이름 (명사형). 요일·시각·분량 표현은 뺀다' },
+    days: { type: 'array', items: { type: 'integer' }, description: '반복 요일 (0=일, 1=월 … 6=토). 평일이면 1~5, 매일이거나 요일이 없으면 0~6 전부' },
+    time: { type: 'string', description: '알림 시각 HH:MM (24시간). 시각이 있을 때만' },
+    unit: { type: 'string', enum: ['check', 'count', 'minutes'], description: '분량이 없으면 check, 횟수·개수면 count, 시간이면 minutes' },
+    value: { type: 'integer', description: 'count·minutes의 하루 목표. 시간은 분으로 (1시간 → 60)' },
+  },
+  required: ['name', 'days', 'unit'],
+};
+
+export async function draftHabit(ai: Ai, text: string): Promise<HabitDraft> {
+  const prompt = [
+    '아래 문장을 매일 또는 특정 요일에 반복하는 루틴 하나로 정리하라.',
+    '- 이름은 입력 언어 그대로 짧은 명사형 (예: "평일 아침 7시 반 러닝 30분" → "러닝").',
+    '- "아침/오전"은 오전, "저녁/밤"은 오후로 시각을 24시간으로 바꾼다. "반"은 30분.',
+    '',
+    text.slice(0, MAX_INPUT),
+  ].join('\n');
+  const d = cleanHabitDraft(await generate(ai, prompt, DRAFT_SCHEMA));
+  if (!d) throw 'failed' satisfies AgentError;
+  return d;
+}
+
+// AI C: 주간 리캡 (ADR-0039). 숫자는 코드가 계산한 값만 주고 AI는 요약·제안만 한다
+const RECAP_SCHEMA = {
+  type: 'object',
+  properties: {
+    summary: { type: 'array', items: { type: 'string' }, description: '지난주 요약. 3줄 이내, 한 줄에 한 문장' },
+    suggestions: {
+      type: 'array',
+      items: {
+        type: 'object',
+        properties: {
+          h: { type: 'integer', description: '대상 루틴 번호' },
+          days: { type: 'array', items: { type: 'integer' }, description: '바꿀 요일 전체 (0=일 … 6=토). 요일을 바꿀 때만' },
+          time: { type: 'string', description: '바꿀 알림 시각 HH:MM. 시각을 바꿀 때만' },
+          goal: { type: 'integer', description: '바꿀 하루 목표값. 목표를 바꿀 때만' },
+          reason: { type: 'string', description: '근거 한 문장. 주어진 숫자·사유를 인용' },
+        },
+        required: ['h', 'reason'],
+      },
+    },
+  },
+  required: ['summary', 'suggestions'],
+};
+
+const UNIT_KO: Record<WeekRecap['habits'][number]['unit'], string> = { check: '회(체크)', count: '회', minutes: '분', hours: '시간', custom: '' };
+
+export async function recapWeek(ai: Ai, recap: WeekRecap, lang: string): Promise<RecapAi> {
+  const dow = ['일', '월', '화', '수', '목', '금', '토'];
+  const lines = recap.habits.map((h, i) => {
+    const days = h.rule.kind === 'daily' ? '매일' : h.rule.kind === 'weekdays' ? h.rule.days.map((d) => dow[d]).join('') : `매월 ${h.rule.days.join(',')}일`;
+    const skips = h.skipsByDow.flatMap((n, d) => (n ? [`${dow[d]} ${n}회`] : [])).join(', ');
+    return [
+      `${i}: ${h.name}`,
+      `요일 ${days}${h.time ? `, 시각 ${h.time}` : ''}, 목표 ${h.goal}${UNIT_KO[h.unit]}`,
+      `달성 ${h.done}/${h.total}${h.rate === null ? '' : ` (${Math.round(h.rate * 100)}%)`}`,
+      skips && `건너뜀 ${skips}`,
+      h.notes.length && `건너뛴 사유: ${h.notes.join(' / ')}`,
+    ].filter(Boolean).join(' | ');
+  });
+  const prompt = [
+    `지난주(${recap.start} ~ ${recap.end}) 루틴 기록이다. 숫자는 이미 계산되어 있으니 새로 계산하지 말고 그대로 인용하라.`,
+    `- summary: ${lang === 'ko' ? '한국어' : 'English'}로 3줄 이내. 잘한 점과 흔들린 점.`,
+    '- suggestions: 기록에 근거가 있을 때만 일정 변경을 제안한다. 특정 요일에 자주 건너뛰면 그 요일 빼기, 달성률이 낮으면 목표 낮추기, 사유가 시간 문제면 시각 옮기기 등. 근거가 없으면 빈 배열.',
+    `- reason도 ${lang === 'ko' ? '한국어' : 'English'}로 한 문장.`,
+    '',
+    ...lines,
+  ].join('\n');
+  const r = cleanRecap(await generate(ai, prompt, RECAP_SCHEMA), recap);
+  if (!r) throw 'failed' satisfies AgentError;
+  return r;
+}
+
+// AI B: 그룹 정리 제안 (ADR-0039). 루틴 이름·요일·시각만 보낸다
+const GROUP_SCHEMA = {
+  type: 'object',
+  properties: {
+    groups: {
+      type: 'array',
+      items: {
+        type: 'object',
+        properties: {
+          name: { type: 'string', description: '짧은 그룹 이름 (예: 아침, 운동, 자기 전)' },
+          items: { type: 'array', items: { type: 'integer' }, description: '이 그룹에 넣을 루틴 번호' },
+        },
+        required: ['name', 'items'],
+      },
+    },
+  },
+  required: ['groups'],
+};
+
+export interface GroupInput {
+  id: string;
+  name: string;
+  days: number[] | 'daily';
+  time?: string;
+}
+
+export async function suggestGroups(ai: Ai, routines: GroupInput[], lang: string): Promise<GroupDraft[]> {
+  const prompt = [
+    '아래 루틴을 2~6개 그룹으로 묶어라. 하는 시간대(아침·저녁)나 성격(운동·공부·건강)이 비슷한 것끼리.',
+    `- 그룹 이름은 ${lang === 'ko' ? '한국어' : 'English'} 2~8자. 모든 루틴을 정확히 한 그룹에 넣는다.`,
+    '',
+    ...routines.map((r, i) => `${i}: ${r.name} | ${r.days === 'daily' ? 'daily' : `days ${r.days.join(',')}`}${r.time ? ` | ${r.time}` : ''}`),
+  ].join('\n');
+  const plan = cleanGroupPlan(await generate(ai, prompt, GROUP_SCHEMA), routines.map((r) => r.id));
+  if (!plan) throw 'failed' satisfies AgentError;
+  return plan;
 }
 
 // 과부하·사용량 초과·시간 초과면 다음 모델로, 다 실패하면 잠시 뒤 한 바퀴 더 (ADR-0020). 응답 JSON을 돌려준다
-async function generate(apiKey: string, prompt: string, schema: object): Promise<unknown> {
+async function generate({ key: apiKey, model: first }: Ai, prompt: string, schema: object): Promise<unknown> {
+  const models = [first ?? DEFAULT_MODEL, ...MODELS.filter((m) => m !== (first ?? DEFAULT_MODEL))];
   const body = JSON.stringify({
     contents: [{ parts: [{ text: prompt }] }],
     generationConfig: { responseMimeType: 'application/json', responseJsonSchema: schema },
   });
   let err: AgentError = 'failed';
-  const tries = Array.from({ length: ROUNDS }, () => MODELS).flat();
+  const tries = Array.from({ length: ROUNDS }, () => models).flat();
   for (const [i, model] of tries.entries()) {
-    if (i === MODELS.length) await new Promise((r) => setTimeout(r, RETRY_DELAY_MS));
+    if (i === models.length) await new Promise((r) => setTimeout(r, RETRY_DELAY_MS));
     let res: Response;
     try {
-      res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
+      res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`, {
         method: 'POST',
         headers: { 'content-type': 'application/json', 'x-goog-api-key': apiKey },
         body,

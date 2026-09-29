@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { dayPart, dayRatio, doneOnDay, hourCounts, rangeRate, todoSummary } from './stats';
+import { dayPart, dayRatio, doneOnDay, gridCells, hourCounts, rangeRate, todoSummary } from './stats';
 import type { HabitData, HabitType } from './types';
 
 const ctx = { dayStartsAt: '04:00', weekStartsOn: 1, today: '2026-06-10' };
@@ -63,4 +63,15 @@ describe('통계 카드 (ADR-0027)', () => {
   });
   it.each([[4, 'night'], [5, 'morning'], [12, 'afternoon'], [17, 'evening'], [21, 'night']] as const)('%i시 → %s', (h, p) =>
     expect(dayPart(h)).toBe(p));
+});
+
+describe('격자 (ADR-0037)', () => {
+  it('열 = 주(월요일 시작), 마지막 열이 이번 주, 시작 전·미래는 빈 칸', () => {
+    const cols = gridCells(item('good', '2026-06-02', undefined, [at('2026-06-03')]), [], ctx, 2);
+    expect(cols.map((w) => w[0].date)).toEqual(['2026-06-01', '2026-06-08']);
+    expect(cols[0].slice(0, 3).map((c) => c.status)).toEqual([null, 'missed', 'completed']);
+    expect(cols[0][2].frac).toBe(1);
+    expect(cols[1][2]).toEqual({ date: '2026-06-10', status: 'pending', frac: 0 });
+    expect(cols[1][3].status).toBeNull();
+  });
 });

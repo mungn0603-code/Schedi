@@ -58,7 +58,8 @@ export interface Log {
 export interface DayMark {
   habitId: string;
   date: string;
-  mark: 'skipped' | 'failed';
+  mark: 'skipped' | 'failed'; // failed는 예전 수동 표시. 새로 만들지 않지만 판정에는 반영 (ADR-0036)
+  note?: string; // 건너뛸 때 남긴 사유 (ADR-0036)
 }
 
 export interface Group {
@@ -76,6 +77,9 @@ export interface Vacation {
   end: string;
   habitIds: 'all' | string[];
 }
+
+// 루틴 목록 정렬 (ADR-0037). progress = 진행률 낮은 것 먼저, doneLast = 끝난 것 아래로
+export type SortMode = 'default' | 'progress' | 'doneLast';
 
 export type RowChart = 'none' | 'bar' | 'grid' | 'line';
 export type ProgressDisplay = 'fill' | 'fillPercent' | 'off';
@@ -99,13 +103,17 @@ export interface Settings {
   hideCompleted: boolean;
   hideFailed: boolean;
   hideSkipped: boolean;
+  sortMode: SortMode;
+  collapseDoneGroups: boolean; // 모두 끝난 그룹 자동 접기 (ADR-0037)
   statsSectionOrder: string[];
   rowChart: RowChart;
   progressDisplay: ProgressDisplay;
   recommendPrefs: RecommendPrefs;
   pushDeviceId?: string; // 알림을 켠 기기 (ADR-0012)
   lastBackupAt?: number;
-  geminiApiKey?: string; // 에이전트 탭. 기기에만 저장, 백업 제외 (ADR-0014)
+  geminiApiKey?: string; // AI 기능 공통. 기기에만 저장, 백업 제외 (ADR-0014, ADR-0038)
+  aiModel?: string; // 비우면 기본 모델 (ADR-0038)
+  lastRecapWeek?: string; // 주간 리캡을 본 주의 시작일 (ADR-0039)
 }
 
 // 단축어가 URL로 보낸 기록 (ADR-0025). sleep의 value = 수면 시간(분)

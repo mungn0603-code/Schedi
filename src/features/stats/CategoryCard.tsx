@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { classifyTodos, DEV_KEY, type AgentError } from '../../services/gemini';
+import { aiOf, classifyTodos, type AgentError } from '../../services/gemini';
 import { setCategories } from '../../db/actions';
 import { md } from '../../components/format';
 import { Sheet } from '../../components/ui';
@@ -15,7 +15,7 @@ export function CategoryCard({ from }: { from: string }) {
   const { t } = useTranslation();
   const s = useStore();
   const nav = useNav();
-  const key = s.settings.geminiApiKey || DEV_KEY;
+  const key = aiOf(s.settings);
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState('');
   const [openCat, setOpenCat] = useState<string | null>(null);
@@ -63,7 +63,7 @@ export function CategoryCard({ from }: { from: string }) {
           ) : (
             <p className="hint">
               {t('stats.category.needKey')}{' '}
-              <button className="link-btn" onClick={() => nav.setTab('agent')}>{t('stats.category.goAgent')}</button>
+              <button className="link-btn" onClick={() => nav.setTab('settings')}>{t('ai.goSettings')}</button>
             </p>
           ))}
         {msg && <p className="hint">{msg}</p>}

@@ -208,3 +208,38 @@ describe('최장 연속 (ADR-0019)', () => {
   it('최장 연속', () => expect(bestDayStreak(new Set([1, 2, 3, 5, 6].map(day)))).toBe(3));
   it('빈 집합 최장 0', () => expect(bestDayStreak(new Set())).toBe(0));
 });
+
+// Phase 13-1 검증 케이스 (ADR-0036). 2026-10-01은 목요일
+describe('Phase 13-1 기록 규칙', () => {
+  const oct = (d: number) => `2026-10-${String(d).padStart(2, '0')}`;
+  const all: Vacation[] = [{ id: 'v', start: oct(5), end: oct(7), habitIds: 'all' }];
+  function octHabit(done: number[], o: { rule?: RepeatRule; skip?: number[]; start?: number } = {}) {
+    const hd = habit({ rule: o.rule, logs: done.map((d) => [ts(10, d), 1]) });
+    hd.habit.startsOn = hd.plans[0].effectiveFrom = oct(o.start ?? 1);
+    hd.marks = (o.skip ?? []).map((d) => ({ habitId: hd.habit.id, date: oct(d), mark: 'skipped' }));
+    return hd;
+  }
+
+  it('하루 시작 04:00, 10/2 03:30 완료 → 10/1 기록', () => {
+    expect(logicalDate(ts(10, 2, 3, 30), '04:00')).toBe(oct(1));
+  });
+  it('매일: 1·2 완료, 3 건너뜀, 4 완료 → 스트릭 3', () => {
+    expect(streak(periods(octHabit([1, 2, 4], { skip: [3] }), [], ctx(oct(4))))).toBe(3);
+  });
+  it('5~7 휴가, 8 완료 → 스트릭 4', () => {
+    expect(streak(periods(octHabit([1, 2, 4, 8], { skip: [3] }), all, ctx(oct(8))))).toBe(4);
+  });
+  it('9 기록 없음, 10일 04:00 경과 → 9일 실패, 스트릭 0', () => {
+    const hd = octHabit([1, 2, 4, 8], { skip: [3] });
+    const today = logicalDate(ts(10, 10, 4, 0), '04:00');
+    expect(today).toBe(oct(10));
+    expect(periodAt(hd, all, ctx(today), oct(9))?.status).toBe('missed');
+    expect(streak(periods(hd, all, ctx(today)))).toBe(0);
+    // 04:00 전(10/10 03:59)에는 아직 9일이 오늘이라 판정 전
+    expect(periodAt(hd, all, ctx(logicalDate(ts(10, 10, 3, 59), '04:00')), oct(9))?.status).toBe('pending');
+  });
+  it('평일 습관: 금 완료, 토·일 없음, 월 완료 → 스트릭 2', () => {
+    const hd = octHabit([2, 5], { rule: { kind: 'weekdays', days: [1, 2, 3, 4, 5] }, start: 2 });
+    expect(streak(periods(hd, [], ctx(oct(5))))).toBe(2);
+  });
+});

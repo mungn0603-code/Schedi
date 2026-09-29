@@ -62,7 +62,8 @@
       "todos": "일정",
       "routines": "루틴"
     },
-    "noRoutines": "이날 할 루틴이 없습니다. 오른쪽 위 ＋로 추가하세요."
+    "noRoutines": "이날 할 루틴이 없습니다. 오른쪽 위 ＋로 추가하세요.",
+    "left": "{{count}}개 남음"
   },
   "menu": {
     "note": "메모 추가",
@@ -71,9 +72,7 @@
     "copySuffix": "(복사본)",
     "skip": "건너뛰기",
     "unskip": "건너뛰지 않기",
-    "skipHint": "건너뛰기는 아픔 등 불가피한 사정에만 쓰세요. 게으름은 실패로 남겨 두세요.",
-    "fail": "실패 표시",
-    "unfail": "실패 표시 해제",
+    "skipHint": "건너뛰기는 아픔 등 불가피한 사정에만 쓰세요. 그냥 두면 하루가 지난 뒤 실패로 남습니다.",
     "edit": "편집",
     "delete": "삭제",
     "deleteConfirm": "'{{name}}'과 모든 기록을 삭제할까요?",
@@ -83,7 +82,8 @@
     "resetHistoryConfirm": "'{{name}}'의 모든 기록을 지울까요? 습관 설정은 남습니다.",
     "archive": "보관",
     "stats": "통계",
-    "more": "더 보기"
+    "more": "더 보기",
+    "skipNote": "건너뛰는 사유 (선택, 비워 둬도 됩니다)"
   },
   "editor": {
     "new": "새 습관",
@@ -107,19 +107,25 @@
     "errDays": "반복할 날짜를 하나 이상 고르세요.",
     "errDates": "종료일이 시작일보다 빠릅니다.",
     "inSchedule": "일정으로 표시",
-    "inScheduleHint": "수업·교육처럼 정해진 주기 일정이면 켜세요. 끄면 루틴(스스로 하는 습관)입니다."
+    "inScheduleHint": "수업·교육처럼 정해진 주기 일정이면 켜세요. 끄면 루틴(스스로 하는 습관)입니다.",
+    "group": "그룹",
+    "noGroup": "없음"
   },
   "detail": {
     "streak": "현재 스트릭",
     "best": "최고",
     "success": "성공률",
     "total": "총합",
-    "chart": "기간별 기록",
     "logs": "기록",
     "noLogs": "기록이 없습니다.",
     "time": "시각",
     "value": "값",
-    "deleteLog": "이 기록을 삭제할까요?"
+    "deleteLog": "이 기록을 삭제할까요?",
+    "skipNotes": "건너뛴 사유",
+    "grid": "최근 20주",
+    "gridDone": "완료(진할수록 많이)",
+    "gridSkipped": "건너뜀·휴가",
+    "gridMissed": "실패"
   },
   "stats": {
     "title": "통계",
@@ -174,8 +180,7 @@
       "empty": "이 기간에 끝낸 일정이 없습니다.",
       "none": "미분류",
       "run": "AI로 정리하기 ({{n}}개)",
-      "needKey": "AI 정리에는 Gemini 키가 필요합니다.",
-      "goAgent": "에이전트 탭에서 키 넣기"
+      "needKey": "AI 정리에는 Gemini 키가 필요합니다."
     },
     "day": {
       "none": "이날 마친 일이 없습니다."
@@ -228,7 +233,22 @@
     "importFail": "가져오기 실패. 기존 데이터는 그대로입니다.",
     "archived": "보관된 습관",
     "noArchived": "보관된 습관이 없습니다.",
-    "restore": "복원"
+    "restore": "복원",
+    "vacation": "휴가",
+    "vacationHint": "휴가 기간에는 모든 습관이 실패로 판정되지 않고 스트릭도 끊기지 않습니다.",
+    "vacationStart": "휴가 시작일",
+    "vacationEnd": "휴가 종료일",
+    "vacationAdd": "추가",
+    "reset": "전체 초기화",
+    "resetConfirm1": "모든 일정·습관·기록·설정을 지웁니다. 먼저 JSON 내보내기로 백업하세요. 계속할까요?",
+    "resetConfirm2": "정말 지울까요? 되돌릴 수 없습니다.",
+    "resetDone": "모든 데이터를 지웠습니다.",
+    "groups": "그룹",
+    "noGroups": "그룹이 없습니다.",
+    "groupAdd": "그룹 추가",
+    "groupName": "그룹 이름",
+    "groupDeleteConfirm": "'{{name}}' 그룹을 삭제할까요? 루틴은 그룹 없음으로 남습니다.",
+    "groupsHint": "그룹 이름을 누르면 바꿀 수 있습니다. 루틴 페이지에서 그룹별로 묶어 보입니다."
   },
   "tabs": {
     "agent": "에이전트",
@@ -260,7 +280,7 @@
     "aiHint": "지금 루틴과 최근 한 일을 보고 AI가 루틴을 최대 {{n}}개 추천합니다. 보내는 것은 이름뿐입니다.",
     "ask": "AI 추천 받기",
     "again": "다시 추천",
-    "noKey": "에이전트 탭에서 Gemini 키를 넣으면 AI 추천을 받을 수 있습니다. 지금은 기본 목록입니다."
+    "noKey": "설정에서 Gemini 키를 넣으면 AI 추천을 받을 수 있습니다. 지금은 기본 목록입니다."
   },
   "templates": {
     "water": "물 마시기",
@@ -314,20 +334,12 @@
   },
   "agent": {
     "title": "에이전트",
-    "setup": "Gemini API 키 넣기",
-    "step1": "에서 키를 만들고 복사하세요.",
-    "step2": "아래 칸에 붙여넣고 저장하세요.",
-    "keyPlaceholder": "API 키 붙여넣기",
-    "save": "저장",
-    "privacy": "키는 이 기기에만 저장되고 백업 파일에 들어가지 않습니다. 무료 등급은 보낸 글이 Google 제품 개선에 쓰일 수 있습니다.",
     "noKey": "키가 없으면 기기 안 규칙으로 정리합니다 (줄바꿈·쉼표 구분, 오늘·내일·요일·10/3 인식).",
     "placeholder": "할 일을 편하게 적으세요.\n예) 내일 은행 가야 하고 금요일까지 보고서 내야 해. 다음 주 화요일엔 치과",
     "organize": "정리하기",
     "working": "정리하는 중…",
     "none": "찾은 할 일이 없습니다.",
     "added": "할 일 {{count}}개를 추가했습니다.",
-    "removeKey": "API 키 삭제",
-    "removeKeyConfirm": "이 기기에서 API 키를 지울까요?",
     "error": {
       "key": "API 키가 올바르지 않습니다. 규칙으로 대신 정리했습니다.",
       "network": "인터넷에 연결할 수 없습니다. 규칙으로 대신 정리했습니다.",
@@ -355,5 +367,69 @@
     "notes": "기록 메모",
     "done": "완료",
     "open": "진행 중"
+  },
+  "list": {
+    "title": "목록 설정",
+    "sort": "정렬",
+    "sorts": {
+      "default": "기본(직접 정한 순서)",
+      "progress": "진행 상황순(덜 한 것 먼저)",
+      "doneLast": "완료된 습관 아래로"
+    },
+    "hideCompleted": "완료 숨기기",
+    "hideFailed": "실패 숨기기",
+    "hideSkipped": "건너뜀 숨기기",
+    "collapseDoneGroups": "완료된 그룹 접기",
+    "groupsHint": "그룹은 설정에서 만들고, 편집 화면에서 루틴에 지정합니다.",
+    "order": "기본 순서",
+    "up": "위로",
+    "down": "아래로"
+  },
+  "ai": {
+    "title": "AI",
+    "keySaved": "Gemini API 키 저장됨",
+    "step1": "에서 Gemini API 키를 만들고 아래에 붙여넣으세요.",
+    "keyPlaceholder": "API 키 붙여넣기",
+    "removeKey": "키 삭제",
+    "removeKeyConfirm": "이 기기에서 API 키를 지울까요?",
+    "model": "모델",
+    "privacy": "키는 이 기기에만 저장되고 백업 파일에 들어가지 않습니다. 무료 등급은 보낸 글이 Google 제품 개선에 쓰일 수 있습니다. 모델을 비우면 기본 모델을 쓰고, 붐비면 다른 무료 모델로 넘어갑니다.",
+    "needKey": "AI 기능에는 Gemini API 키가 필요합니다.",
+    "goSettings": "설정에서 키 넣기",
+    "fill": "AI로 채우기",
+    "fillPlaceholder": "문장으로 루틴 만들기\n예) 평일 아침 7시 반 러닝 30분",
+    "filled": "채웠습니다. 확인하고 고친 뒤 저장하세요.",
+    "error": {
+      "key": "API 키가 올바르지 않습니다. 설정에서 확인하세요.",
+      "network": "인터넷에 연결할 수 없습니다.",
+      "quota": "무료 사용량을 넘었습니다. 잠시 후 다시 시도하세요.",
+      "busy": "AI 서버가 붐빕니다. 잠시 후 다시 시도하세요.",
+      "failed": "AI 응답을 읽지 못했습니다. 폼은 그대로입니다. 문장을 바꿔 다시 시도하세요."
+    }
+  },
+  "recap": {
+    "title": "지난주 리캡",
+    "open": "리캡",
+    "empty": "지난주에 예정된 루틴이 없습니다.",
+    "skips": "건너뜀 {{list}}",
+    "ask": "AI 요약·일정 제안 받기",
+    "again": "다시 받기",
+    "noSuggestions": "바꿀 제안이 없습니다.",
+    "days": "요일 → {{days}}",
+    "time": "알림 → {{time}}",
+    "goal": "목표 {{from}} → {{to}}{{unit}}",
+    "apply": "적용",
+    "ignore": "무시",
+    "applied": "적용함 (오늘부터)",
+    "ignored": "무시함"
+  },
+  "groupAi": {
+    "button": "AI로 그룹 정리",
+    "title": "그룹 정리 제안",
+    "current": "지금",
+    "proposal": "제안",
+    "hint": "전체 적용하면 지금 그룹을 지우고 제안대로 바꿉니다. 루틴 기록은 그대로입니다.",
+    "applyAll": "전체 적용",
+    "cancel": "취소"
   }
 }

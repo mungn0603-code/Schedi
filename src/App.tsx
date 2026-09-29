@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { colorOf } from './components/palette';
+import { RecapSheet } from './components/RecapSheet';
+import { weekKey, weekRecap } from './domain/recap';
 import { AgentScreen } from './features/agent/AgentScreen';
 import { EditorScreen } from './features/editor/EditorScreen';
 import { RecommendScreen } from './features/recommend/RecommendScreen';
@@ -46,6 +48,10 @@ export default function App() {
   );
   const onRoot = stack.length === 0;
 
+  // 주간 리캡 (ADR-0039): 이번 주에 아직 안 봤고 지난주에 예정된 루틴이 있으면 한 번 띄운다. 닫으면 이번 주는 끝
+  const week = weekKey(s.ctx);
+  const recapDue = s.settings.lastRecapWeek !== week && weekRecap(s.list, s.vacations, s.ctx).habits.length > 0;
+
   const { theme, accentColor } = s.settings;
   useEffect(() => {
     const root = document.documentElement;
@@ -77,6 +83,7 @@ export default function App() {
           <Screen route={r} />
         </div>
       ))}
+      {recapDue && onRoot && <RecapSheet onClose={() => s.setSettings({ lastRecapWeek: week })} />}
       {onRoot && (
         <nav className="tabbar">
           {TABS.map((x) => (

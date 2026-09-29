@@ -1,19 +1,20 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { DEV_KEY, MAX_INPUT, organizeTodos, type AgentError } from '../../services/gemini';
+import { aiOf, MAX_INPUT, organizeTodos, type AgentError } from '../../services/gemini';
 import { md } from '../../components/format';
 import { Header } from '../../components/ui';
 import { addTodos } from '../../db/actions';
 import { parseTodos, type ParsedTodo } from '../../domain/todoParse';
+import { useNav } from '../../nav';
 import { useStore } from '../../store';
 
 // 에이전트 탭: 자유롭게 쓴 글을 할 일로 정리해 한 번에 추가 (SPEC 5.11, ADR-0014)
 export function AgentScreen() {
   const { t } = useTranslation();
   const s = useStore();
-  const key = s.settings.geminiApiKey || DEV_KEY;
+  const nav = useNav();
+  const key = aiOf(s.settings);
   const today = s.ctx.today;
-  const [keyInput, setKeyInput] = useState('');
   const [text, setText] = useState('');
   const [items, setItems] = useState<ParsedTodo[] | null>(null);
   const [busy, setBusy] = useState(false);
@@ -52,32 +53,10 @@ export function AgentScreen() {
       <main className="content agent">
         {!key && (
           <section className="card">
-            <h2>{t('agent.setup')}</h2>
-            <ol className="hint">
-              <li>
-                <a href="https://aistudio.google.com/apikey" target="_blank" rel="noreferrer">aistudio.google.com/apikey</a>
-                {t('agent.step1')}
-              </li>
-              <li>{t('agent.step2')}</li>
-            </ol>
-            <form
-              className="quick-add"
-              onSubmit={(e) => {
-                e.preventDefault();
-                s.setSettings({ geminiApiKey: keyInput.trim() });
-                setKeyInput('');
-              }}
-            >
-              <input
-                type="password"
-                autoComplete="off"
-                placeholder={t('agent.keyPlaceholder')}
-                value={keyInput}
-                onChange={(e) => setKeyInput(e.target.value)}
-              />
-              <button className="btn primary" disabled={!keyInput.trim()}>{t('agent.save')}</button>
-            </form>
-            <p className="hint">{t('agent.privacy')}</p>
+            <p className="hint">
+              {t('ai.needKey')}{' '}
+              <button className="link-btn" onClick={() => nav.setTab('settings')}>{t('ai.goSettings')}</button>
+            </p>
             <p className="hint">{t('agent.noKey')}</p>
           </section>
         )}
@@ -130,11 +109,6 @@ export function AgentScreen() {
           ) : (
             <p className="empty">{t('agent.none')}</p>
           )
-        )}
-        {s.settings.geminiApiKey && (
-          <button className="link-btn" onClick={() => confirm(t('agent.removeKeyConfirm')) && s.setSettings({ geminiApiKey: undefined })}>
-            {t('agent.removeKey')}
-          </button>
         )}
       </main>
     </>

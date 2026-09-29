@@ -1,15 +1,15 @@
 import { format } from 'date-fns';
 import { useState, type CSSProperties } from 'react';
 import { useTranslation } from 'react-i18next';
-import { fmtNum, md, unitLabel } from '../../components/format';
+import { fmtNum, unitLabel } from '../../components/format';
 import { colorOf } from '../../components/palette';
-import { PeriodChart } from '../../components/PeriodChart';
 import { Header, MonthCalendar, Sheet } from '../../components/ui';
 import { deleteHabit, deleteLog, duplicateHabit, updateLog } from '../../db/actions';
 import { periodAt, periods, bestStreak, streak, successRate } from '../../domain/status';
 import type { Log } from '../../domain/types';
 import { useNav } from '../../nav';
 import { useStore } from '../../store';
+import { HabitGrid } from './HabitGrid';
 
 export function DetailScreen({ habitId }: { habitId: string }) {
   const { t } = useTranslation();
@@ -27,7 +27,6 @@ export function DetailScreen({ habitId }: { habitId: string }) {
   const cur = ps.at(-1)?.plan.goal ?? hd.plans[0].goal;
   const u = unitLabel(t, cur);
   const total = hd.logs.reduce((a, l) => a + l.value, 0);
-  const chart = ps.slice(-12).map((p) => ({ label: md(p.start), value: Math.round(p.sum * 10) / 10 }));
 
   return (
     <>
@@ -58,8 +57,8 @@ export function DetailScreen({ habitId }: { habitId: string }) {
           }}
         />
 
-        <h2>{t('detail.chart')}</h2>
-        <PeriodChart data={chart} color={color} unit={u} />
+        <h2>{t('detail.grid')}</h2>
+        <HabitGrid hd={hd} color={color} />
 
         <h2>{t('detail.logs')}</h2>
         {!hd.logs.length && <p className="empty">{t('detail.noLogs')}</p>}
@@ -72,6 +71,21 @@ export function DetailScreen({ habitId }: { habitId: string }) {
             </li>
           ))}
         </ul>
+
+        {/* 건너뛰기 사유 (ADR-0036) */}
+        {hd.marks.some((m) => m.note) && (
+          <>
+            <h2>{t('detail.skipNotes')}</h2>
+            <ul className="log-list">
+              {hd.marks.filter((m) => m.note).sort((a, b) => b.date.localeCompare(a.date)).map((m) => (
+                <li key={m.date}>
+                  <span>{m.date}</span>
+                  <em>{m.note}</em>
+                </li>
+              ))}
+            </ul>
+          </>
+        )}
       </main>
 
       {menu && (

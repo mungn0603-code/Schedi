@@ -7,6 +7,7 @@ import { uid } from '../../db/db';
 import { planAt } from '../../domain/status';
 import type { Goal, GoalInterval, GoalUnit, Habit, RepeatRule } from '../../domain/types';
 import { useNav } from '../../nav';
+import { aiOf, draftHabit, MAX_INPUT, type AgentError } from '../../services/gemini';
 import { useStore } from '../../store';
 
 const UNITS: GoalUnit[] = ['check', 'count', 'minutes', 'hours', 'custom'];
@@ -40,6 +41,10 @@ export function EditorScreen({ habitId, routine }: { habitId?: string; routine?:
   const [goal, setGoal] = useState<Goal>(plan?.goal ?? { value: 1, unit: 'check', interval: 'day' });
   const [rule, setRule] = useState<RepeatRule>(plan?.rule ?? { kind: 'daily' });
   const [error, setError] = useState('');
+  const ai = aiOf(s.settings);
+  const [aiText, setAiText] = useState('');
+  const [aiBusy, setAiBusy] = useState(false);
+  const [aiMsg, setAiMsg] = useState('');
 
   const set = (p: Partial<Habit>) => setH((x) => ({ ...x, ...p }));
   const isTodo = h.type === 'todo';
@@ -56,6 +61,32 @@ export function EditorScreen({ habitId, routine }: { habitId?: string; routine?:
   const toggleDay = (d: number) =>
     rule.kind !== 'daily' &&
     setRule({ ...rule, days: days.includes(d) ? days.filter((x) => x !== d) : [...days, d] });
+
+  // AI A (ADR-0038): 문장 → 폼 채우기. 저장은 사용자가 [저장]을 눌러야 한다. 실패하면 폼을 건드리지 않는다
+  const fill = async () => {
+    if (!ai) return;
+    setAiMsg('');
+    setAiBusy(true);
+    try {
+      const d = await draftHabit(ai, aiText);
+      set({
+        type: 'good',
+        name: d.name,
+        endsOn: undefined,
+        inSchedule: undefined,
+        streakEnabled: true,
+        startsOn: h.startsOn < s.ctx.today ? s.ctx.today : h.startsOn,
+        reminder: d.time ? { enabled: true, mode: 'custom', times: [d.time] } : { enabled: false, mode: 'auto', times: [] },
+      });
+      setRule(d.days.length === 7 ? { kind: 'daily' } : { kind: 'weekdays', days: d.days });
+      setGoal({ value: d.value, unit: d.unit, interval: 'day' });
+      setAiMsg(t('ai.filled'));
+    } catch (e) {
+      setAiMsg(t(`ai.error.${typeof e === 'string' ? (e as AgentError) : 'failed'}`));
+    } finally {
+      setAiBusy(false);
+    }
+  };
 
   const save = async () => {
     if (!h.name.trim()) return setError(t('editor.errName'));
@@ -84,6 +115,21 @@ export function EditorScreen({ habitId, routine }: { habitId?: string; routine?:
         right={<button className="text-btn" onClick={save}>{t('common.save')}</button>}
       />
       <main className="content form">
+        {!existing && (
+          <section className="card">
+            <textarea rows={2} maxLength={MAX_INPUT} placeholder={t('ai.fillPlaceholder')} value={aiText} onChange={(e) => setAiText(e.target.value)} />
+            <button className="btn" disabled={!ai || !aiText.trim() || aiBusy} onClick={fill}>
+              {aiBusy ? t('agent.working') : t('ai.fill')}
+            </button>
+            {!ai && (
+              <p className="hint">
+                {t('ai.needKey')}{' '}
+                <button className="link-btn" onClick={() => nav.setTab('settings')}>{t('ai.goSettings')}</button>
+              </p>
+            )}
+            {aiMsg && <p className="hint">{aiMsg}</p>}
+          </section>
+        )}
         <label className="field">
           <span>{t('editor.name')}</span>
           <input value={h.name} onChange={(e) => set({ name: e.target.value })} autoFocus={!existing} />
@@ -186,6 +232,15 @@ export function EditorScreen({ habitId, routine }: { habitId?: string; routine?:
 
         {!isTodo && (
           <>
+            {s.groups.length > 0 && !h.inSchedule && (
+              <label className="field row">
+                <span>{t('editor.group')}</span>
+                <select value={h.mainGroupId ?? ''} onChange={(e) => set({ mainGroupId: e.target.value || undefined })}>
+                  <option value="">{t('editor.noGroup')}</option>
+                  {s.groups.map((g) => <option key={g.id} value={g.id}>{g.name}</option>)}
+                </select>
+              </label>
+            )}
             <Toggle label={t('editor.inSchedule')} checked={!!h.inSchedule} onChange={(v) => set({ inSchedule: v || undefined })} />
             <small className="hint">{t('editor.inScheduleHint')}</small>
             <Toggle label={t('editor.streak')} checked={h.streakEnabled} onChange={(v) => set({ streakEnabled: v })} />

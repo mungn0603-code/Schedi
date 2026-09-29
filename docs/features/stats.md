@@ -6,6 +6,7 @@
 
 - 기간: 최근 7·28·90일
 - 선택 카드: **전체** → **할 일** → 반복 항목별
+- 오른쪽 위 **리캡**: 지난주 루틴 리캡 시트(달성률·건너뜀·사유, AI 요약·일정 변경 제안 [적용/무시]). 매주 처음 앱을 열 때 한 번 자동으로 뜬다 (ADR-0039)
 
 | 보기 | 카드 |
 |---|---|
@@ -28,6 +29,8 @@
 | `src/features/stats/DoneList.tsx` | 한 일 목록 시트 내용 |
 | `src/domain/stats.ts` | `rangeRate`, `dayRatio`, `hourCounts`, `dayPart`, `doneOnDay`, `todoSummary` |
 | `src/domain/categories.ts` | `doneTodos`, `cleanCategories`, `byCategory` |
+| `src/components/RecapSheet.tsx` | 주간 리캡 시트 (앱 시작 시 자동, 통계에서 다시 열기) |
+| `src/domain/recap.ts` | `weekRecap`, `weekKey`, AI 응답 검사 `cleanRecap` |
 | `src/domain/events.ts` | 단축어 기록 파싱, `appMinutes`, `sleepAverage` |
 
 ## 관련 ADR
@@ -35,7 +38,8 @@
 - [ADR-0018](../adr/0018-일정-연속-달성.md) 연속 달성
 - [ADR-0025](../adr/0025-단축어-기록-수신과-sns-수면-통계.md) 단축어 기록, [ADR-0029](../adr/0029-sns-수면-설정-안내.md) 설정 안내
 - [ADR-0027](../adr/0027-통계-카드뉴스.md) 카드뉴스, [ADR-0028](../adr/0028-한-일-ai-분류.md) AI 분류, [ADR-0031](../adr/0031-행-ui-정리와-통계-한-일-보기.md) 한 일 보기, [ADR-0035](../adr/0035-통계-할-일-보기.md) 할 일 보기
+- [ADR-0039](../adr/0039-주간-리캡과-ai-그룹-정리.md) 주간 리캡·일정 변경 제안
 
 ## 테스트
 
-`src/domain/stats.test.ts` (T41~T43, T48, T51), `src/domain/categories.test.ts` (T44), `src/domain/events.test.ts`
+`src/domain/stats.test.ts` (T41~T43, T48, T51), `src/domain/categories.test.ts` (T44), `src/domain/events.test.ts`, `src/domain/recap.test.ts` (T67~T68), `src/db/actions.test.ts` (T69)

@@ -3,19 +3,54 @@ import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { COLORS } from '../../components/palette';
 import { Header, Toggle } from '../../components/ui';
-import { deleteHabit, setArchived } from '../../db/actions';
+import { addGroup, addVacation, deleteGroup, deleteHabit, deleteVacation, resetAll, saveGroup, setArchived, swapOrder } from '../../db/actions';
 import { exportData, importData } from '../../db/backup';
 import type { Settings } from '../../domain/types';
+import type { GroupDraft } from '../../domain/groupPlan';
+import { isRoutine } from '../../domain/schedule';
+import { planAt } from '../../domain/status';
+import { aiOf, DEFAULT_MODEL, suggestGroups, type AgentError } from '../../services/gemini';
 import { disablePush, enablePush, pushSupported } from '../../services/push';
 import { useStore } from '../../store';
+import { GroupSuggest } from './GroupSuggest';
 
 const BACKUP_WARN_MS = 7 * 24 * 3600_000; // SPEC 6 [가정]
 
 export function SettingsScreen() {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const s = useStore();
   const file = useRef<HTMLInputElement>(null);
   const [msg, setMsg] = useState('');
+  const [vac, setVac] = useState({ start: '', end: '' });
+  const [keyInput, setKeyInput] = useState('');
+  const [groupPlan, setGroupPlan] = useState<GroupDraft[] | null>(null);
+  const [groupBusy, setGroupBusy] = useState(false);
+  const ai = aiOf(s.settings);
+  const routines = s.list.filter((hd) => isRoutine(hd) && !hd.habit.archived).map((hd) => hd.habit);
+
+  // AI 그룹 정리 (ADR-0039): 루틴 이름·요일·시각만 보낸다
+  const askGroups = async () => {
+    if (!ai) return;
+    setMsg('');
+    setGroupBusy(true);
+    try {
+      const input = routines.map((h) => {
+        const rule = planAt(s.byId.get(h.id)!.plans, s.ctx.today).rule;
+        const r = h.reminder;
+        return {
+          id: h.id,
+          name: h.name,
+          days: rule.kind === 'weekdays' ? rule.days : ('daily' as const),
+          ...(r.enabled && r.mode === 'custom' && r.times[0] ? { time: r.times[0] } : {}),
+        };
+      });
+      setGroupPlan(await suggestGroups(ai, input, i18n.language));
+    } catch (e) {
+      setMsg(t(`ai.error.${typeof e === 'string' ? (e as AgentError) : 'failed'}`));
+    } finally {
+      setGroupBusy(false);
+    }
+  };
   const st = s.settings;
   const set = (p: Partial<Settings>) => s.setSettings(p);
 
@@ -38,6 +73,14 @@ export function SettingsScreen() {
     } catch {
       setMsg(t('settings.importFail'));
     }
+  };
+
+  // 2단계 확인. 알림 서버에 남은 예약도 먼저 지운다 (ADR-0036)
+  const doReset = async () => {
+    if (!confirm(t('settings.resetConfirm1')) || !confirm(t('settings.resetConfirm2'))) return;
+    if (st.pushDeviceId) await disablePush(st.pushDeviceId).catch(() => {});
+    await s.run(resetAll);
+    setMsg(t('settings.resetDone'));
   };
 
   const stale = !st.lastBackupAt || s.now - st.lastBackupAt > BACKUP_WARN_MS;
@@ -79,6 +122,50 @@ export function SettingsScreen() {
           </select>
         </label>
 
+        {/* AI (ADR-0038). 키는 기기에만, 백업 제외 */}
+        <h2>{t('ai.title')}</h2>
+        {st.geminiApiKey ? (
+          <div className="field row">
+            <span>{t('ai.keySaved')}</span>
+            <button className="text-btn danger" onClick={() => confirm(t('ai.removeKeyConfirm')) && set({ geminiApiKey: undefined })}>
+              {t('ai.removeKey')}
+            </button>
+          </div>
+        ) : (
+          <>
+            <p className="hint">
+              <a href="https://aistudio.google.com/apikey" target="_blank" rel="noreferrer">aistudio.google.com/apikey</a>
+              {t('ai.step1')}
+            </p>
+            <form
+              className="quick-add"
+              onSubmit={(e) => {
+                e.preventDefault();
+                set({ geminiApiKey: keyInput.trim() });
+                setKeyInput('');
+              }}
+            >
+              <input type="password" autoComplete="off" placeholder={t('ai.keyPlaceholder')} value={keyInput} onChange={(e) => setKeyInput(e.target.value)} />
+              <button className="btn primary" disabled={!keyInput.trim()}>{t('common.save')}</button>
+            </form>
+          </>
+        )}
+        <label className="field row">
+          <span>{t('ai.model')}</span>
+          <input
+            key={st.aiModel ?? ''}
+            defaultValue={st.aiModel ?? ''}
+            placeholder={DEFAULT_MODEL}
+            autoCapitalize="off"
+            spellCheck={false}
+            onBlur={(e) => {
+              const v = e.target.value.trim() || undefined;
+              if (v !== st.aiModel) set({ aiModel: v });
+            }}
+          />
+        </label>
+        <p className="hint">{t('ai.privacy')}</p>
+
         <h2>{t('push.title')}</h2>
         {!pushSupported() ? (
           <p className="muted">{t('push.unsupported')}</p>
@@ -103,6 +190,60 @@ export function SettingsScreen() {
             <p className="hint">{t('push.hint')}</p>
           </>
         )}
+
+        <h2>{t('settings.groups')}</h2>
+        {!s.groups.length && <p className="muted">{t('settings.noGroups')}</p>}
+        <ul className="stat-list">
+          {s.groups.map((g, i) => (
+            <li key={g.id}>
+              <button className="group-name" onClick={() => {
+                const name = prompt(t('settings.groupName'), g.name)?.trim();
+                if (name) s.run(() => saveGroup({ ...g, name }));
+              }}>{g.name}</button>
+              <span className="inline">
+                <button className="text-btn" disabled={i === 0} onClick={() => s.run(() => swapOrder('groups', g.id, s.groups[i - 1].id))} aria-label={t('list.up')}>↑</button>
+                <button className="text-btn" disabled={i === s.groups.length - 1} onClick={() => s.run(() => swapOrder('groups', g.id, s.groups[i + 1].id))} aria-label={t('list.down')}>↓</button>
+                <button className="text-btn danger" onClick={() => {
+                  if (confirm(t('settings.groupDeleteConfirm', { name: g.name }))) s.run(() => deleteGroup(g.id));
+                }}>{t('menu.delete')}</button>
+              </span>
+            </li>
+          ))}
+        </ul>
+        <button className="btn" onClick={() => {
+          const name = prompt(t('settings.groupName'))?.trim();
+          if (name) s.run(() => addGroup(name, s.groups.length ? Math.max(...s.groups.map((g) => g.order)) + 1 : 0));
+        }}>{t('settings.groupAdd')}</button>
+        <button className="btn" disabled={!ai || routines.length < 2 || groupBusy} onClick={askGroups}>
+          {groupBusy ? t('agent.working') : t('groupAi.button')}
+        </button>
+        {!ai && <p className="hint">{t('ai.needKey')}</p>}
+        <p className="hint">{t('settings.groupsHint')}</p>
+
+        <h2>{t('settings.vacation')}</h2>
+        <p className="hint">{t('settings.vacationHint')}</p>
+        <ul className="stat-list">
+          {s.vacations.map((v) => (
+            <li key={v.id}>
+              <span>{v.start} ~ {v.end}</span>
+              <button className="text-btn danger" onClick={() => s.run(() => deleteVacation(v.id))}>{t('menu.delete')}</button>
+            </li>
+          ))}
+        </ul>
+        <div className="inline">
+          <input type="date" aria-label={t('settings.vacationStart')} value={vac.start} onChange={(e) => setVac({ ...vac, start: e.target.value })} />
+          <input type="date" aria-label={t('settings.vacationEnd')} value={vac.end} min={vac.start} onChange={(e) => setVac({ ...vac, end: e.target.value })} />
+          <button
+            className="btn"
+            disabled={!vac.start || !vac.end || vac.end < vac.start}
+            onClick={async () => {
+              await s.run(() => addVacation(vac.start, vac.end));
+              setVac({ start: '', end: '' });
+            }}
+          >
+            {t('settings.vacationAdd')}
+          </button>
+        </div>
 
         <h2>{t('settings.archived')}</h2>
         {!s.habits.some((h) => h.archived) && <p className="muted">{t('settings.noArchived')}</p>}
@@ -135,8 +276,10 @@ export function SettingsScreen() {
           if (f) doImport(f);
         }} />
         {msg && <p className="muted">{msg}</p>}
+        <button className="btn danger" onClick={doReset}>{t('settings.reset')}</button>
 
       </main>
+      {groupPlan && <GroupSuggest plan={groupPlan} routines={routines} onClose={() => setGroupPlan(null)} />}
     </>
   );
 }

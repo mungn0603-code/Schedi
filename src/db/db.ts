@@ -62,6 +62,8 @@ export const DEFAULT_SETTINGS: Settings = {
   hideCompleted: false,
   hideFailed: false,
   hideSkipped: false,
+  sortMode: 'doneLast',
+  collapseDoneGroups: false,
   statsSectionOrder: ['insights', 'recap', 'calendar', 'streaks', 'success', 'habitChart', 'overview'],
   rowChart: 'none',
   progressDisplay: 'fill',

@@ -1,6 +1,7 @@
 import 'fake-indexeddb/auto';
 import { describe, expect, it } from 'vitest';
 import { exportData, importData } from './backup';
+import { resetAll } from './actions';
 import { db } from './db';
 
 describe('SPEC 8장 Phase 1', () => {
@@ -20,7 +21,9 @@ describe('SPEC 8장 Phase 1', () => {
     expect(await db.logs.count()).toBe(3);
   });
 
-  it('잘못된 파일은 기존 데이터를 유지', async () => {
+  it('가져오기 파일 형식 오류 → 기존 데이터 변경 없음', async () => {
+    await expect(importData(JSON.parse('{"app":"x"}'))).rejects.toThrow();
+    expect(await db.logs.count()).toBe(3);
     await expect(importData({ schemaVersion: 99, data: {} })).rejects.toThrow();
     await expect(importData({ schemaVersion: 1, data: { habits: [] } })).rejects.toThrow();
     // 중복 id로 쓰기 도중 실패 → 롤백
@@ -43,5 +46,14 @@ describe('SPEC 8장 Phase 1', () => {
     delete file.data.events;
     await importData(file);
     expect(await db.events.count()).toBe(0);
+  });
+
+  it('전체 초기화: 모든 테이블을 비우고 API 키만 남김 (ADR-0036)', async () => {
+    await db.vacations.add({ id: 'v', start: '2026-10-01', end: '2026-10-02', habitIds: 'all' });
+    await db.dayMarks.put({ habitId: 'a', date: '2026-10-01', mark: 'skipped', note: '감기' });
+    await db.settings.put({ id: 'app', geminiApiKey: 'k1', dayStartsAt: '06:00' } as never);
+    await resetAll();
+    for (const t of ['habits', 'logs', 'dayMarks', 'vacations', 'events']) expect(await db.table(t).count()).toBe(0);
+    expect(await db.settings.get('app')).toEqual({ id: 'app', geminiApiKey: 'k1' });
   });
 });
