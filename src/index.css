@@ -8,10 +8,10 @@
   --ring-track: rgba(255, 255, 255, 0.15);
   --danger: #ff453a;
   --radius: 14px;
-  /* 상태 색: 완료 연한 초록, 진행 연한 파랑, 실패 연한 빨강 (ADR-0041) */
-  --st-done: #b4e6c2;
-  --st-doing: #b6d6f4;
-  --st-fail: #f4bcbc;
+  /* 상태 색: 완료 초록, 진행 파랑, 실패 빨강. 행에서는 어둡게 섞여 흐린 색이 된다 (ADR-0043) */
+  --st-done: #30c85a;
+  --st-doing: #3a82ff;
+  --st-fail: #ff453a;
   color-scheme: dark;
   font-family: -apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', 'Segoe UI', system-ui, sans-serif;
   -webkit-text-size-adjust: 100%;
@@ -109,12 +109,12 @@ h3 { font-size: 13px; color: var(--muted); margin: 12px 0 6px; }
 .habit-row.status-skipped .habit-name { text-decoration: line-through; }
 .habit-row.status-skipped, .habit-row.future { opacity: 0.55; }
 .habit-row.status-missed .fill, .habit-row.status-failed .fill { background: color-mix(in srgb, var(--c) 40%, #000); }
-/* 일정 페이지 행: 항목 색 대신 상태 색. 진행 파랑, 완료 초록, 실패 빨강 (ADR-0041) */
-:root .todo-page .habit-row { --row: var(--st-doing); background: var(--row); color: #1c1c1e; --ring-track: rgba(0, 0, 0, 0.15); }
-.todo-page .habit-row.status-completed { --row: var(--st-done); }
-.todo-page .habit-row.status-missed, .todo-page .habit-row.status-failed { --row: var(--st-fail); }
-.todo-page .habit-row .fill { background: var(--st-done); }
-.todo-page .habit-row.status-missed .fill, .todo-page .habit-row.status-failed .fill { background: var(--row); }
+/* 일정 페이지 행: 항목 색 대신 상태 색. 루틴 행과 같은 방식으로 어둡게 섞는다 (ADR-0043) */
+.todo-page .habit-row { --c: var(--st-doing) !important; }
+.todo-page .habit-row.status-completed { --c: var(--st-done) !important; }
+.todo-page .habit-row.status-missed, .todo-page .habit-row.status-failed { --c: var(--st-fail) !important; }
+.todo-page .habit-row .fill { background: color-mix(in srgb, var(--c) 34%, var(--card)); }
+:root[data-theme='light'] .todo-page .habit-row .fill { background: color-mix(in srgb, var(--c) 60%, #555); }
 
 /* sheet */
 .sheet-backdrop { position: fixed; inset: 0; z-index: 20; background: rgba(0, 0, 0, 0.5); display: flex; align-items: flex-end; justify-content: center; }
@@ -235,23 +235,24 @@ button.cal-day:disabled { opacity: 1; }
 .quick-add { display: flex; gap: 6px; margin-bottom: 12px; }
 .quick-add input:first-child { flex: 1; }
 /* 에이전트 */
-.agent { display: flex; flex-direction: column; gap: 10px; padding-top: 8px; padding-bottom: calc(env(safe-area-inset-bottom) + 170px); }
+.agent { display: flex; flex-direction: column; gap: 10px; padding-top: 8px; }
+.agent-screen { position: fixed; left: 0; right: 0; top: 0; height: 100dvh; display: flex; flex-direction: column; background: var(--bg); }
+.agent-screen .content { flex: 1; min-height: 0; width: 100%; overflow-y: auto; padding-bottom: 12px; }
 .agent-top {
-  position: sticky; top: 0; z-index: 5;
   display: grid; grid-template-columns: 1fr auto 1fr; align-items: start;
   padding: calc(env(safe-area-inset-top) + 8px) 8px 8px;
-  background: color-mix(in srgb, var(--bg) 85%, transparent);
-  backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
 }
 .agent-id { display: flex; flex-direction: column; align-items: center; }
 .agent-name { margin-top: -6px; padding: 6px 16px; border-radius: 999px; background: var(--card); border: 1px solid var(--card2); font-weight: 700; font-size: 15px; }
-.agent-empty { text-align: center; padding-top: 18vh; }
+:root[data-theme='light'] .mascot { filter: drop-shadow(0 1px 3px rgba(0, 0, 0, 0.25)); }
+.agent-empty { text-align: center; padding-top: 14vh; }
 .agent-empty p:first-child { font-size: 17px; font-weight: 600; margin: 0 0 6px; }
 .composer {
-  position: fixed; left: 0; right: 0; z-index: 9; margin: 0 auto; max-width: 640px;
-  bottom: calc(env(safe-area-inset-bottom) + 72px);
-  display: flex; align-items: flex-end; gap: 8px; padding: 0 16px;
+  width: 100%; max-width: 640px; margin: 0 auto;
+  display: flex; align-items: flex-end; gap: 8px; padding: 8px 16px calc(env(safe-area-inset-bottom) + 72px);
 }
+body.kb-open .tabbar { display: none; }
+body.kb-open .composer { padding-bottom: 8px; }
 .composer textarea { flex: 1; resize: none; max-height: 30dvh; border-radius: 20px; padding: 12px 16px; background: var(--card); border: 1px solid var(--card2); }
 .send-btn { flex: none; width: 44px; height: 44px; border-radius: 50%; background: var(--accent); color: #000; font-size: 20px; font-weight: 700; }
 .send-btn:disabled { background: var(--card2); color: var(--muted); }

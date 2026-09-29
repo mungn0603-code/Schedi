@@ -22,7 +22,7 @@ const MISSED = '#ff9f0a';
 export function StatsScreen() {
   const { t, i18n } = useTranslation();
   const s = useStore();
-  const [days, setDays] = useState(28);
+  const [days, setDays] = useState(7);
   const [sel, setSel] = useState<string | null>(null); // null = 전체, 'todos' = 할 일 (ADR-0035), 그 밖 = 반복 항목 id
   const [month, setMonth] = useState(`${s.ctx.today.slice(0, 7)}-01`);
   const [day, setDay] = useState<string | null>(null); // 달력에서 누른 날 (ADR-0031)

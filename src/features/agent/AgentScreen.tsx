@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { aiOf, MAX_INPUT, organizeTodos, type AgentError } from '../../services/gemini';
 import { md } from '../../components/format';
@@ -19,6 +19,7 @@ export function AgentScreen() {
   const [items, setItems] = useState<ParsedTodo[] | null>(null);
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState('');
+  const vp = useViewport();
 
   const organize = async () => {
     setMsg('');
@@ -53,9 +54,10 @@ export function AgentScreen() {
     setMsg('');
   };
 
-  // 노션 AI처럼: 위 가운데 마스코트, 가운데 결과, 입력창은 탭 바 위에 고정 (ADR-0040)
+  // 노션 AI처럼: 위 가운데 마스코트, 가운데 결과, 입력창은 아래 (ADR-0040).
+  // 화면 전체를 보이는 영역에 맞춰 키보드가 올라와도 입력창이 키보드 바로 위에 붙는다 (ADR-0043)
   return (
-    <>
+    <div className="agent-screen" style={vp ?? undefined}>
       <header className="agent-top">
         <span />
         <div className="agent-id">
@@ -140,6 +142,28 @@ export function AgentScreen() {
         />
         <button className="send-btn" disabled={!text.trim() || busy} aria-label={t('agent.organize')}>↑</button>
       </form>
-    </>
+    </div>
   );
+}
+
+// iOS는 키보드가 열리면 보이는 영역(visualViewport)만 줄고 fixed 요소는 따라오지 않는다
+function useViewport() {
+  const [vp, setVp] = useState<{ top: number; height: number } | null>(null);
+  useEffect(() => {
+    const vv = window.visualViewport;
+    if (!vv) return;
+    const update = () => {
+      setVp({ top: vv.offsetTop, height: vv.height });
+      document.body.classList.toggle('kb-open', window.innerHeight - vv.height > 120); // ponytail: 키보드 판정은 높이 차 120px 어림값
+    };
+    update();
+    vv.addEventListener('resize', update);
+    vv.addEventListener('scroll', update);
+    return () => {
+      vv.removeEventListener('resize', update);
+      vv.removeEventListener('scroll', update);
+      document.body.classList.remove('kb-open');
+    };
+  }, []);
+  return vp;
 }
