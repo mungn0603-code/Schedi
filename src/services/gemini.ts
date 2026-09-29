@@ -12,6 +12,12 @@ import type { Settings } from '../domain/types';
 // 설정의 모델(ADR-0038)을 먼저 쓰고 나머지는 대체용
 const MODELS = ['gemini-3.5-flash-lite', 'gemini-3.1-flash-lite', 'gemini-3.8-flash'];
 export const DEFAULT_MODEL = MODELS[0];
+// 설정에서 고르는 모델 (ADR-0049). Pro는 무료 등급이 없어 대체 목록에 넣지 않는다
+export const MODEL_CHOICES = [
+  { id: 'gemini-3.1-pro-preview', label: 'ai.modelPro' },
+  { id: 'gemini-3.8-flash', label: 'ai.modelFlash' },
+  { id: DEFAULT_MODEL, label: 'ai.modelFlashLite' },
+];
 const ROUNDS = 2;
 const RETRY_DELAY_MS = 2000;
 const TIMEOUT_MS = 15_000; // 과부하 때 503이 50초 뒤에 오기도 해서 끊고 넘긴다

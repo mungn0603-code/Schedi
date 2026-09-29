@@ -9,7 +9,7 @@ import type { Settings } from '../../domain/types';
 import type { GroupDraft } from '../../domain/groupPlan';
 import { isRoutine } from '../../domain/schedule';
 import { planAt } from '../../domain/status';
-import { aiOf, DEFAULT_MODEL, suggestGroups, type AgentError } from '../../services/gemini';
+import { aiOf, DEFAULT_MODEL, MODEL_CHOICES, suggestGroups, type AgentError } from '../../services/gemini';
 import { disablePush, enablePush, pushSupported } from '../../services/push';
 import { useStore } from '../../store';
 import { GroupSuggest } from './GroupSuggest';
@@ -171,20 +171,16 @@ export function SettingsScreen() {
             </form>
           </>
         )}
-        <label className="field row">
+        <div className="field">
           <span>{t('ai.model')}</span>
-          <input
-            key={st.aiModel ?? ''}
-            defaultValue={st.aiModel ?? ''}
-            placeholder={DEFAULT_MODEL}
-            autoCapitalize="off"
-            spellCheck={false}
-            onBlur={(e) => {
-              const v = e.target.value.trim() || undefined;
-              if (v !== st.aiModel) set({ aiModel: v });
-            }}
-          />
-        </label>
+          <div className="segmented">
+            {MODEL_CHOICES.map((m) => (
+              <button key={m.id} className={(st.aiModel || DEFAULT_MODEL) === m.id ? 'on' : ''} onClick={() => set({ aiModel: m.id === DEFAULT_MODEL ? undefined : m.id })}>
+                {t(m.label)}
+              </button>
+            ))}
+          </div>
+        </div>
         <p className="hint">{t('ai.privacy')}</p>
 
         <h2>{t('push.title')}</h2>
