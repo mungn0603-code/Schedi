@@ -12,6 +12,9 @@ export const isRoutine = (hd: HabitData) => hd.habit.type !== 'todo' && !hd.habi
 
 // 일정 페이지 (ADR-0026, ADR-0030). 주기 일정(반복이지만 루틴 아님)은 date(선택한 날) 예정분을 '오늘'에 함께, 한 번짜리는 마감일별
 // 지난 것(기한 지남·완료)은 이번 주 것만. 주가 바뀌면 목록에서 빠지고 데이터는 남는다
+// 행 안 진행률 보기 (ADR-0047): 격자는 없앴다. 예전에 격자를 고른 설정은 막대로 보인다
+export const rowChartOf = (s: Pick<Settings, 'rowChart'>) => (s.rowChart === 'grid' ? 'bar' : s.rowChart);
+
 export type HidePrefs = Pick<Settings, 'hideCompleted' | 'hideFailed' | 'hideSkipped'>;
 export const isHidden = (st: Status, p: HidePrefs) =>
   (p.hideCompleted && st === 'completed') || (p.hideFailed && (st === 'missed' || st === 'failed')) || (p.hideSkipped && st === 'skipped');

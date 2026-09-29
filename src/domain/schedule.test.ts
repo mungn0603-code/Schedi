@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { hideRows, routineSections, scheduleSections, type ListPrefs } from './schedule';
+import { hideRows, routineSections, rowChartOf, scheduleSections, type ListPrefs } from './schedule';
 import type { Group, HabitData, HabitType } from './types';
 
 // 2026-06-10 수요일, 주 시작 월요일 → 이번 주 6/8~
@@ -125,4 +125,8 @@ describe('일정 페이지 숨기기 (ADR-0045, T74)', () => {
     expect(flat(secs).overdue).toEqual(['late']);
     expect(flat(hideRows(secs, { hideCompleted: false, hideFailed: true, hideSkipped: false })).overdue).toEqual([]);
   });
+});
+
+it('진행률 보기: 예전 격자 설정은 막대로, 나머지는 그대로 (ADR-0047, T78)', () => {
+  expect((['grid', 'bar', 'line', 'none'] as const).map((rowChart) => rowChartOf({ rowChart }))).toEqual(['bar', 'bar', 'line', 'none']);
 });

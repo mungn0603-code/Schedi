@@ -6,6 +6,7 @@ import { colorOf } from '../../components/palette';
 import { Ring } from '../../components/ui';
 import { addLog, deleteLogs } from '../../db/actions';
 import { logicalDate, timestampFor } from '../../domain/date';
+import { isRoutine, rowChartOf } from '../../domain/schedule';
 import { recentDays } from '../../domain/stats';
 import { periods, progressOf, streak, type Period } from '../../domain/status';
 import type { HabitData } from '../../domain/types';
@@ -98,7 +99,7 @@ export function HabitRow({ hd, period, date, onMenu, onOpen }: {
     setDragFrac(null);
   };
   const isTodo = habit.type === 'todo';
-  const chart = s.settings.rowChart;
+  const chart = rowChartOf(s.settings);
 
   // 가로 밀기는 습관↔할 일 넘김과 겹치므로 삭제·설정은 길게 누르기 메뉴로 연다 (ADR-0016)
   return (
@@ -160,7 +161,8 @@ export function HabitRow({ hd, period, date, onMenu, onOpen }: {
           {sub}
           {running && ' ⏱'}
         </div>
-        {chart !== 'none' && !isTodo && <RowChart days={recentDays(hd, s.vacations, s.ctx, date, CHART_DAYS)} kind={chart} />}
+        {/* 루틴 페이지만. 일정(할 일·주기 일정)에는 쓸 일이 없다 (ADR-0047) */}
+        {chart !== 'none' && isRoutine(hd) && <RowChart days={recentDays(hd, s.vacations, s.ctx, date, CHART_DAYS)} kind={chart} />}
       </div>
       {habit.streakEnabled && n > 0 && <span className="streak">🔥{n}</span>}
       <button

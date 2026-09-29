@@ -396,7 +396,6 @@
     "chart": "Progress view",
     "charts": {
       "none": "Off",
-      "grid": "Grid",
       "bar": "Bars",
       "line": "Line"
     },
