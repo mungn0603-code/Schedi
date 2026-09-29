@@ -105,6 +105,10 @@ export interface Settings {
   hideSkipped: boolean;
   sortMode: SortMode;
   collapseDoneGroups: boolean; // 모두 끝난 그룹 자동 접기 (ADR-0037)
+  // 일정 페이지 숨기기 (ADR-0044). 루틴 페이지와 따로
+  todoHideCompleted: boolean;
+  todoHideFailed: boolean;
+  todoHideSkipped: boolean;
   statsSectionOrder: string[];
   rowChart: RowChart;
   progressDisplay: ProgressDisplay;

@@ -1,7 +1,7 @@
 import 'fake-indexeddb/auto';
 import { expect, it } from 'vitest';
 import type { Habit, RepeatPlan } from '../domain/types';
-import { addGroup, applyChange, applyGroupPlan, deleteGroup, swapOrder } from './actions';
+import { addGroup, applyChange, applyGroupPlan, deleteGroup, saveOrder, swapOrder } from './actions';
 import { db } from './db';
 
 it('그룹 삭제 → 소속 습관은 그룹 없음, ↑↓ 순서 바꾸기는 겹친 order도 처리 (ADR-0037)', async () => {
@@ -43,4 +43,17 @@ it('AI 그룹안 전체 적용: 기존 그룹 교체, 빠진 루틴은 그룹 �
   const name = Object.fromEntries(groups.map((x) => [x.id, x.name]));
   const of = async (id: string) => name[(await db.habits.get(id))?.mainGroupId ?? ''];
   expect([await of('p'), await of('q'), await of('r')]).toEqual(['운동', '아침', undefined]);
+});
+
+it('순서 변경 저장: 목록 순서·주 그룹, 목록 밖 항목은 뒤로 (ADR-0044, T76)', async () => {
+  await db.habits.clear();
+  await db.habits.bulkAdd([
+    { id: 'x', order: 0 },
+    { id: 'y', order: 1, mainGroupId: 'g' },
+    { id: 't', order: 2 },
+  ] as never);
+  await saveOrder([{ id: 'y', order: 0 }, { id: 'x', order: 1, mainGroupId: 'g' }]);
+  expect((await db.habits.orderBy('order').toArray()).map((h) => [h.id, h.order, h.mainGroupId])).toEqual([
+    ['y', 0, undefined], ['x', 1, 'g'], ['t', 2, undefined],
+  ]);
 });

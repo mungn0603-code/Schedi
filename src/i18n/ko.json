@@ -377,7 +377,7 @@
     "open": "진행 중"
   },
   "list": {
-    "title": "목록 설정",
+    "title": "목록 메뉴",
     "sort": "정렬",
     "sorts": {
       "default": "기본(직접 정한 순서)",
@@ -388,10 +388,20 @@
     "hideFailed": "실패 숨기기",
     "hideSkipped": "건너뜀 숨기기",
     "collapseDoneGroups": "완료된 그룹 접기",
-    "groupsHint": "그룹은 설정에서 만들고, 편집 화면에서 루틴에 지정합니다.",
-    "order": "기본 순서",
     "up": "위로",
-    "down": "아래로"
+    "down": "아래로",
+    "chart": "진행률 보기",
+    "charts": {
+      "none": "끔",
+      "grid": "격자",
+      "bar": "막대",
+      "line": "선"
+    },
+    "reorder": "순서 변경",
+    "reorderHint": "≡를 끌어 순서와 그룹을 바꾸고 ✓로 저장합니다.",
+    "reset": "필터 초기화",
+    "dragHandle": "{{name}} 옮기기",
+    "noGroup": "그룹 없음"
   },
   "ai": {
     "title": "AI",

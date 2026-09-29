@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { routineSections, scheduleSections, type ListPrefs } from './schedule';
+import { hideRows, routineSections, scheduleSections, type ListPrefs } from './schedule';
 import type { Group, HabitData, HabitType } from './types';
 
 // 2026-06-10 수요일, 주 시작 월요일 → 이번 주 6/8~
@@ -110,5 +110,19 @@ describe('루틴 그룹·정렬·숨기기 (ADR-0037)', () => {
     const secs = (p: ListPrefs) => routineSections([a, b], groups, [], ctx, ctx.today, p).map((x) => [x.group!.id, x.collapsed, x.left]);
     expect(secs(prefs)).toEqual([['done', false, 0], ['open', true, 1]]);
     expect(secs({ ...prefs, collapseDoneGroups: true, hideCompleted: true })).toEqual([['done', true, 0], ['open', true, 1]]);
+  });
+});
+
+describe('일정 페이지 숨기기 (ADR-0044, T73)', () => {
+  const flat = (secs: ReturnType<typeof scheduleSections>) => Object.fromEntries(secs.map(([k, xs]) => [k, xs.map((x) => x.hd.habit.id)]));
+  it('완료 숨기기는 완료 행만 빼고, 섹션 순서는 그대로', () => {
+    const list = [item('done', 'todo', '2026-06-09', '2026-06-10', '2026-06-10'), item('open', 'todo', '2026-06-10', '2026-06-10')];
+    const secs = hideRows(scheduleSections(list, [], ctx, ctx.today), { hideCompleted: true, hideFailed: false, hideSkipped: false });
+    expect(flat(secs)).toEqual({ overdue: [], today: ['open'], week: [], later: [], done: [] });
+  });
+  it('실패 숨기기: 기한 지난 할 일', () => {
+    const secs = scheduleSections([item('late', 'todo', '2026-06-08', '2026-06-09')], [], ctx, ctx.today);
+    expect(flat(secs).overdue).toEqual(['late']);
+    expect(flat(hideRows(secs, { hideCompleted: false, hideFailed: true, hideSkipped: false })).overdue).toEqual([]);
   });
 });

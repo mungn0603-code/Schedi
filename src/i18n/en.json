@@ -377,7 +377,7 @@
     "open": "In progress"
   },
   "list": {
-    "title": "List options",
+    "title": "List menu",
     "sort": "Sort",
     "sorts": {
       "default": "Default (your order)",
@@ -388,10 +388,20 @@
     "hideFailed": "Hide failed",
     "hideSkipped": "Hide skipped",
     "collapseDoneGroups": "Collapse completed groups",
-    "groupsHint": "Create groups in Settings and assign them to routines in the editor.",
-    "order": "Default order",
     "up": "Move up",
-    "down": "Move down"
+    "down": "Move down",
+    "chart": "Progress view",
+    "charts": {
+      "none": "Off",
+      "grid": "Grid",
+      "bar": "Bars",
+      "line": "Line"
+    },
+    "reorder": "Reorder",
+    "reorderHint": "Drag ≡ to change order and group, then tap ✓ to save.",
+    "reset": "Reset filters",
+    "dragHandle": "Move {{name}}",
+    "noGroup": "No group"
   },
   "ai": {
     "title": "AI",

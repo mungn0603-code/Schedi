@@ -6,10 +6,14 @@ import { colorOf } from '../../components/palette';
 import { Ring } from '../../components/ui';
 import { addLog, deleteLogs } from '../../db/actions';
 import { logicalDate, timestampFor } from '../../domain/date';
+import { recentDays } from '../../domain/stats';
 import { periods, progressOf, streak, type Period } from '../../domain/status';
 import type { HabitData } from '../../domain/types';
 import { useNav } from '../../nav';
 import { useStore } from '../../store';
+import { RowChart } from './RowChart';
+
+const CHART_DAYS = 7; // 행 안 차트 기간 (ADR-0044) [가정]
 
 const isTime = (p: Period) => p.plan.goal.unit === 'minutes' || p.plan.goal.unit === 'hours';
 
@@ -94,6 +98,7 @@ export function HabitRow({ hd, period, date, onMenu, onOpen }: {
     setDragFrac(null);
   };
   const isTodo = habit.type === 'todo';
+  const chart = s.settings.rowChart;
 
   // 가로 밀기는 습관↔할 일 넘김과 겹치므로 삭제·설정은 길게 누르기 메뉴로 연다 (ADR-0016)
   return (
@@ -155,6 +160,7 @@ export function HabitRow({ hd, period, date, onMenu, onOpen }: {
           {sub}
           {running && ' ⏱'}
         </div>
+        {chart !== 'none' && !isTodo && <RowChart days={recentDays(hd, s.vacations, s.ctx, date, CHART_DAYS)} kind={chart} />}
       </div>
       {habit.streakEnabled && n > 0 && <span className="streak">🔥{n}</span>}
       <button

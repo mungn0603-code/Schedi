@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { dayPart, dayRatio, doneOnDay, gridCells, hourCounts, rangeRate, todoSummary } from './stats';
+import { dayPart, dayRatio, doneOnDay, gridCells, hourCounts, rangeRate, recentDays, todoSummary } from './stats';
 import type { HabitData, HabitType } from './types';
 
 const ctx = { dayStartsAt: '04:00', weekStartsOn: 1, today: '2026-06-10' };
@@ -73,5 +73,14 @@ describe('격자 (ADR-0037)', () => {
     expect(cols[0][2].frac).toBe(1);
     expect(cols[1][2]).toEqual({ date: '2026-06-10', status: 'pending', frac: 0 });
     expect(cols[1][3].status).toBeNull();
+  });
+});
+
+describe('행 안 진행률 차트 (ADR-0044, T74)', () => {
+  it('선택한 날까지 최근 n일, 시작 전·미래는 null', () => {
+    const days = recentDays(item('good', '2026-06-08', undefined, [at('2026-06-09')]), [], ctx, '2026-06-11', 5);
+    expect(days.map((d) => [d.date.slice(8), d.status, d.frac])).toEqual([
+      ['07', null, 0], ['08', 'missed', 0], ['09', 'completed', 1], ['10', 'pending', 0], ['11', null, 0],
+    ]);
   });
 });

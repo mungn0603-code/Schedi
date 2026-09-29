@@ -2,7 +2,7 @@ import { parseISO } from 'date-fns';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { addDays } from '../../domain/date';
-import { scheduleSections, type Row } from '../../domain/schedule';
+import { hideRows, scheduleSections, type Row } from '../../domain/schedule';
 import { dayStreak, doneDays, type Period } from '../../domain/status';
 import type { HabitData } from '../../domain/types';
 import { useStore } from '../../store';
@@ -18,7 +18,12 @@ export function TodoList({ date, onMenu }: {
   const s = useStore();
   const today = s.ctx.today;
   const [open, setOpen] = useState<Row | null>(null);
-  const secs = scheduleSections(s.list, s.vacations, s.ctx, date);
+  const st = s.settings;
+  const secs = hideRows(scheduleSections(s.list, s.vacations, s.ctx, date), {
+    hideCompleted: st.todoHideCompleted,
+    hideFailed: st.todoHideFailed,
+    hideSkipped: st.todoHideSkipped,
+  });
   const days = doneDays(s.list, s.ctx.dayStartsAt);
   const streak = dayStreak(days, today);
   const last7 = [6, 5, 4, 3, 2, 1, 0].map((i) => addDays(today, -i));

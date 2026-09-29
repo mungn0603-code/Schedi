@@ -8,7 +8,8 @@ import type { HabitData } from '../../domain/types';
 import { useNav } from '../../nav';
 import { useStore } from '../../store';
 import { HabitMenu } from './HabitMenu';
-import { ListSheet } from './ListSheet';
+import { ListMenu } from './ListMenu';
+import { ReorderSheet } from './ReorderSheet';
 import { RoutineList } from './RoutineList';
 import { TodoList } from './TodoList';
 import { WeekStrip } from './WeekStrip';
@@ -26,7 +27,8 @@ export function TodayScreen() {
   const setDate = (d: string) => setPicked(d === s.ctx.today ? null : d);
   const [menu, setMenu] = useState<{ hd: HabitData; period: Period; date: string } | null>(null);
   const [view, setView] = useState<View>('todos');
-  const [listSheet, setListSheet] = useState(false);
+  const [listMenu, setListMenu] = useState(false);
+  const [reorder, setReorder] = useState(false);
   const pager = useRef<HTMLDivElement>(null);
   const seg = useRef<HTMLDivElement>(null);
   const goView = (v: View) => {
@@ -57,7 +59,7 @@ export function TodayScreen() {
             ))}
           </div>
         }
-        left={view === 'routines' && <button className="icon-btn" onClick={() => setListSheet(true)} aria-label={t('list.title')}>⇅</button>}
+        left={<button className="icon-btn" onClick={() => setListMenu(true)} aria-label={t('list.title')} aria-expanded={listMenu}>☰</button>}
         right={<button className="icon-btn" onClick={() => nav.go({ name: 'edit', routine: view === 'routines' })} aria-label={t('editor.new')}>＋</button>}
       />
       <main className="content">
@@ -77,7 +79,8 @@ export function TodayScreen() {
         </div>
       </main>
       {menu && <HabitMenu {...menu} onClose={() => setMenu(null)} />}
-      {listSheet && <ListSheet onClose={() => setListSheet(false)} />}
+      {listMenu && <ListMenu view={view} onClose={() => setListMenu(false)} onReorder={() => setReorder(true)} />}
+      {reorder && <ReorderSheet onClose={() => setReorder(false)} />}
     </>
   );
 }

@@ -1,6 +1,6 @@
 import { addDays, periodOf } from './date';
 import { isDue, lastLogDate, periodAt, progressOf, type Period } from './status';
-import type { Ctx, Group, HabitData, Settings, Vacation } from './types';
+import type { Ctx, Group, HabitData, Settings, Status, Vacation } from './types';
 
 export type Row = { hd: HabitData; period: Period };
 export type SectionKey = 'overdue' | 'today' | 'week' | 'later' | 'done';
@@ -12,6 +12,14 @@ export const isRoutine = (hd: HabitData) => hd.habit.type !== 'todo' && !hd.habi
 
 // 일정 페이지 (ADR-0026, ADR-0030). 주기 일정(반복이지만 루틴 아님)은 date(선택한 날) 예정분을 '오늘'에 함께, 한 번짜리는 마감일별
 // 지난 것(기한 지남·완료)은 이번 주 것만. 주가 바뀌면 목록에서 빠지고 데이터는 남는다
+export type HidePrefs = Pick<Settings, 'hideCompleted' | 'hideFailed' | 'hideSkipped'>;
+export const isHidden = (st: Status, p: HidePrefs) =>
+  (p.hideCompleted && st === 'completed') || (p.hideFailed && (st === 'missed' || st === 'failed')) || (p.hideSkipped && st === 'skipped');
+
+// 일정 페이지 숨기기 (ADR-0044): 섹션 구성은 그대로 두고 행만 뺀다
+export const hideRows = (secs: [SectionKey, Row[]][], p: HidePrefs): [SectionKey, Row[]][] =>
+  secs.map(([k, xs]) => [k, xs.filter((x) => !isHidden(x.period.status, p))]);
+
 export function scheduleSections(list: HabitData[], vacations: Vacation[], ctx: Ctx, date: string): [SectionKey, Row[]][] {
   const { today } = ctx;
   const weekStart = periodOf(today, 'week', ctx.weekStartsOn).start;
@@ -65,14 +73,7 @@ export function routineSections(
       : prefs.sortMode === 'doneLast'
         ? (a: Row, b: Row) => Number(done(a)) - Number(done(b)) || byOrder(a, b)
         : byOrder;
-  const hidden = (r: Row) => {
-    const st = r.period.status;
-    return (
-      (prefs.hideCompleted && st === 'completed') ||
-      (prefs.hideFailed && (st === 'missed' || st === 'failed')) ||
-      (prefs.hideSkipped && st === 'skipped')
-    );
-  };
+  const hidden = (r: Row) => isHidden(r.period.status, prefs);
   const rows = list
     .filter((hd) => isRoutine(hd) && isDue(hd, date))
     .map((hd) => ({ hd, period: periodAt(hd, vacations, ctx, date)! }))
