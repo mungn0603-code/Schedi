@@ -4,33 +4,29 @@ import { COLORS, ICONS } from '../../components/palette';
 import { Header, Toggle } from '../../components/ui';
 import { saveHabit } from '../../db/actions';
 import { uid } from '../../db/db';
-import { CATALOG } from '../../domain/recommend';
 import { planAt } from '../../domain/status';
-import type { Goal, GoalInterval, GoalUnit, Habit, HabitType, RepeatRule } from '../../domain/types';
+import type { Goal, GoalInterval, GoalUnit, Habit, RepeatRule } from '../../domain/types';
 import { useNav } from '../../nav';
 import { useStore } from '../../store';
 
 const UNITS: GoalUnit[] = ['check', 'count', 'minutes', 'hours', 'custom'];
 const INTERVALS: GoalInterval[] = ['day', 'week', 'month'];
-const TYPES: HabitType[] = ['good', 'bad', 'todo'];
 
-export function EditorScreen({ habitId, templateId }: { habitId?: string; templateId?: string }) {
+export function EditorScreen({ habitId }: { habitId?: string }) {
   const { t } = useTranslation();
   const s = useStore();
   const nav = useNav();
   const existing = habitId ? s.byId.get(habitId) : undefined;
   const plan = existing?.plans.length ? planAt(existing.plans, s.ctx.today) : undefined;
-  const tpl = templateId ? CATALOG.find((x) => x.id === templateId) : undefined;
 
   const [h, setH] = useState<Habit>(
     () =>
       existing?.habit ?? {
         id: uid(),
-        name: tpl ? t(`templates.${tpl.id}`) : '',
-        icon: tpl?.icon ?? ICONS[0],
-        color: tpl?.color ?? 'orange',
-        type: tpl?.type ?? 'good',
-        templateId: tpl?.id,
+        name: '',
+        icon: ICONS[0],
+        color: 'orange',
+        type: 'todo', // 새 일정은 한 번짜리가 기본 (ADR-0026)
         startsOn: s.ctx.today,
         secondaryGroupIds: [],
         streakEnabled: true,
@@ -41,12 +37,20 @@ export function EditorScreen({ habitId, templateId }: { habitId?: string; templa
         createdAt: s.now,
       },
   );
-  const [goal, setGoal] = useState<Goal>(plan?.goal ?? tpl?.goal ?? { value: 1, unit: 'check', interval: 'day' });
-  const [rule, setRule] = useState<RepeatRule>(plan?.rule ?? tpl?.rule ?? { kind: 'daily' });
+  const [goal, setGoal] = useState<Goal>(plan?.goal ?? { value: 1, unit: 'check', interval: 'day' });
+  const [rule, setRule] = useState<RepeatRule>(plan?.rule ?? { kind: 'daily' });
   const [error, setError] = useState('');
 
   const set = (p: Partial<Habit>) => setH((x) => ({ ...x, ...p }));
   const isTodo = h.type === 'todo';
+  // 반복: 한 번(할 일) 또는 반복 규칙. 유형 선택은 없앴다. 기존 나쁜 습관은 유형을 유지 (ADR-0026)
+  const repeat = isTodo ? 'once' : rule.kind;
+  const setRepeat = (k: 'once' | RepeatRule['kind']) => {
+    if (k === 'once') return set({ type: 'todo', endsOn: h.startsOn, streakEnabled: false });
+    setRule(k === 'daily' ? { kind: k } : { kind: k, days: [] });
+    // 한 번짜리를 반복으로 바꾸면 오늘부터 (지난 날이 놓침으로 잡히지 않게)
+    if (isTodo) set({ type: 'good', endsOn: undefined, streakEnabled: true, startsOn: h.startsOn < s.ctx.today ? s.ctx.today : h.startsOn });
+  };
   const isTime = goal.unit === 'minutes' || goal.unit === 'hours';
   const days = rule.kind === 'daily' ? [] : rule.days;
   const toggleDay = (d: number) =>
@@ -86,15 +90,29 @@ export function EditorScreen({ habitId, templateId }: { habitId?: string; templa
         </label>
 
         <div className="field">
-          <span>{t('editor.type')}</span>
-          <div className="segmented">
-            {TYPES.map((x) => (
-              <button key={x} className={h.type === x ? 'on' : ''} onClick={() => set({ type: x })}>
-                {t(`type.${x}`)}
-              </button>
+          <span>{t('editor.repeat')}</span>
+          <select value={repeat} onChange={(e) => setRepeat(e.target.value as typeof repeat)}>
+            {(['once', 'daily', 'weekdays', 'monthDays'] as const).map((k) => (
+              <option key={k} value={k}>{t(`rule.${k}`)}</option>
             ))}
-          </div>
-          <small className="hint">{t(`typeHint.${h.type}`)}</small>
+          </select>
+          {rule.kind === 'weekdays' && !isTodo && (
+            <div className="day-chips">
+              {[0, 1, 2, 3, 4, 5, 6].map((i) => (s.ctx.weekStartsOn + i) % 7).map((d) => (
+                <button key={d} className={days.includes(d) ? 'chip on' : 'chip'} onClick={() => toggleDay(d)}>
+                  {t(`dow.${d}`)}
+                </button>
+              ))}
+            </div>
+          )}
+          {rule.kind === 'monthDays' && !isTodo && (
+            <div className="day-chips month">
+              {Array.from({ length: 31 }, (_, i) => i + 1).map((d) => (
+                <button key={d} className={days.includes(d) ? 'chip on' : 'chip'} onClick={() => toggleDay(d)}>{d}</button>
+              ))}
+            </div>
+          )}
+          {existing && !isTodo && <small className="hint">{t('editor.planHint')}</small>}
         </div>
 
         <div className="field">
@@ -152,37 +170,6 @@ export function EditorScreen({ habitId, templateId }: { habitId?: string; templa
               )}
             </div>
 
-            <div className="field">
-              <span>{t('editor.repeat')}</span>
-              <select
-                value={rule.kind}
-                onChange={(e) => {
-                  const k = e.target.value as RepeatRule['kind'];
-                  setRule(k === 'daily' ? { kind: k } : { kind: k, days: [] });
-                }}
-              >
-                {(['daily', 'weekdays', 'monthDays'] as const).map((k) => (
-                  <option key={k} value={k}>{t(`rule.${k}`)}</option>
-                ))}
-              </select>
-              {rule.kind === 'weekdays' && (
-                <div className="day-chips">
-                  {[0, 1, 2, 3, 4, 5, 6].map((i) => (s.ctx.weekStartsOn + i) % 7).map((d) => (
-                    <button key={d} className={days.includes(d) ? 'chip on' : 'chip'} onClick={() => toggleDay(d)}>
-                      {t(`dow.${d}`)}
-                    </button>
-                  ))}
-                </div>
-              )}
-              {rule.kind === 'monthDays' && (
-                <div className="day-chips month">
-                  {Array.from({ length: 31 }, (_, i) => i + 1).map((d) => (
-                    <button key={d} className={days.includes(d) ? 'chip on' : 'chip'} onClick={() => toggleDay(d)}>{d}</button>
-                  ))}
-                </div>
-              )}
-              {existing && <small className="hint">{t('editor.planHint')}</small>}
-            </div>
           </>
         )}
 
@@ -197,39 +184,16 @@ export function EditorScreen({ habitId, templateId }: { habitId?: string; templa
           </label>
         </div>
 
-        {s.groups.length > 0 && (
-          <div className="field">
-            <span>{t('editor.mainGroup')}</span>
-            <select value={h.mainGroupId ?? ''} onChange={(e) => set({ mainGroupId: e.target.value || undefined })}>
-              <option value="">{t('editor.noGroup')}</option>
-              {s.groups.map((g) => <option key={g.id} value={g.id}>{g.name}</option>)}
-            </select>
-            <span>{t('editor.secondaryGroups')}</span>
-            <div className="day-chips">
-              {s.groups.filter((g) => g.id !== h.mainGroupId).map((g) => {
-                const on = h.secondaryGroupIds.includes(g.id);
-                return (
-                  <button
-                    key={g.id}
-                    className={on ? 'chip on' : 'chip'}
-                    onClick={() =>
-                      set({ secondaryGroupIds: on ? h.secondaryGroupIds.filter((x) => x !== g.id) : [...h.secondaryGroupIds, g.id] })
-                    }
-                  >
-                    {g.name}
-                  </button>
-                );
-              })}
-            </div>
-          </div>
+        {!isTodo && (
+          <>
+            <Toggle label={t('editor.streak')} checked={h.streakEnabled} onChange={(v) => set({ streakEnabled: v })} />
+            <Toggle
+              label={t('editor.excludeProgress')}
+              checked={h.excludeFromDailyProgress}
+              onChange={(v) => set({ excludeFromDailyProgress: v })}
+            />
+          </>
         )}
-
-        <Toggle label={t('editor.streak')} checked={h.streakEnabled} onChange={(v) => set({ streakEnabled: v })} />
-        <Toggle
-          label={t('editor.excludeProgress')}
-          checked={h.excludeFromDailyProgress}
-          onChange={(v) => set({ excludeFromDailyProgress: v })}
-        />
 
         {isTime && !isTodo && (
           <div className="field">

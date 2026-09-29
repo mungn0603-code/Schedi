@@ -3,7 +3,6 @@ import i18n from './i18n';
 import { db, DEFAULT_SETTINGS } from './db/db';
 import { logicalDate } from './domain/date';
 import { computeReminders } from './domain/reminders';
-import { bestStreak, periods } from './domain/status';
 import { syncPush } from './push/push';
 import type {
   Achievement,
@@ -19,8 +18,6 @@ import type {
   TimerState,
   Vacation,
 } from './domain/types';
-
-const MILESTONES = [3, 7, 14, 30, 60, 100, 365];
 
 interface Data {
   habits: Habit[];
@@ -42,8 +39,6 @@ interface Store extends Data {
   byId: Map<string, HabitData>;
   run: (fn: () => Promise<unknown>) => Promise<void>;
   setSettings: (s: Partial<Settings>) => Promise<void>;
-  celebrate: Achievement[];
-  dismissCelebrate: () => void;
 }
 
 const StoreCtx = createContext<Store | null>(null);
@@ -89,7 +84,6 @@ function index(d: Data) {
 export function StoreProvider({ children }: { children: ReactNode }) {
   const [data, setData] = useState<Data | null>(null);
   const [now, setNow] = useState(() => Date.now());
-  const [celebrate, setCelebrate] = useState<Achievement[]>([]);
 
   const reload = useCallback(async () => {
     const d = await load();
@@ -120,7 +114,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     if (!data || !deviceId) return;
     const id = setTimeout(() => {
       const t = Date.now();
-      const rows = computeReminders([...index(data).values()], data.groups, data.vacations, makeCtx(data.settings, t), t, i18n.t('push.body'));
+      // 그룹 화면을 없애 그룹별 알림 끄기는 적용하지 않는다 (ADR-0026)
+      const rows = computeReminders([...index(data).values()], [], data.vacations, makeCtx(data.settings, t), t, i18n.t('push.body'));
       syncPush(deviceId, rows).catch((e) => console.warn('push sync', e));
     }, 1500);
     return () => clearTimeout(id);
@@ -129,25 +124,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const run = useCallback(
     async (fn: () => Promise<unknown>) => {
       await fn();
-      const d = await reload();
-      // SPEC 5.8: 최고 스트릭이 마일스톤에 도달하면 1회 기록
-      const t = Date.now();
-      const ctx = makeCtx(d.settings, t);
-      const have = new Set(d.achievements.map((a) => a.id));
-      const fresh: Achievement[] = [];
-      for (const hd of index(d).values()) {
-        if (!hd.habit.streakEnabled) continue;
-        const best = bestStreak(periods(hd, d.vacations, ctx));
-        for (const m of MILESTONES) {
-          const id = `${hd.habit.id}:${m}`;
-          if (best >= m && !have.has(id)) fresh.push({ id, habitId: hd.habit.id, milestone: m, achievedAt: t });
-        }
-      }
-      if (fresh.length) {
-        await db.achievements.bulkAdd(fresh);
-        setCelebrate(fresh);
-        await reload();
-      }
+      await reload();
     },
     [reload],
   );
@@ -163,10 +140,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       byId,
       run,
       setSettings: (s) => run(() => db.settings.put({ ...data.settings, ...s, id: 'app' })),
-      celebrate,
-      dismissCelebrate: () => setCelebrate([]),
     };
-  }, [data, now, run, celebrate]);
+  }, [data, now, run]);
 
   if (!store) return null;
   return <StoreCtx.Provider value={store}>{children}</StoreCtx.Provider>;

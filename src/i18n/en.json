@@ -65,7 +65,8 @@
     "daily": "Every day",
     "weekdays": "Specific weekdays",
     "monthDays": "Specific days of month",
-    "monthDaysText": "Monthly on {{days}}"
+    "monthDaysText": "Monthly on {{days}}",
+    "once": "Once"
   },
   "today": {
     "title": "Today",
@@ -187,7 +188,50 @@
       "sleep": "Average sleep",
       "hm": "{{h}}h {{m}}m",
       "last": "{{n}} records received · last {{at}}",
-      "empty": "Records sent from iPhone Shortcuts will appear here."
+      "setup": "Auto-record with Shortcuts",
+      "setupAgain": "Show setup again",
+      "appName": "App name (English)",
+      "appInvalid": "Use lowercase letters, digits, . _ - only.",
+      "step1": "iPhone Shortcuts → Automation → + → App → pick the app → check only \"Is Opened\" → \"Run Immediately\"",
+      "step2": "\"New Blank Automation\" → action \"Open URLs\" → paste the open URL below",
+      "step3": "Make one more automation for \"Is Closed\" and paste the close URL",
+      "copy": {
+        "open": "Copy open URL",
+        "close": "Copy close URL",
+        "sleep": "Copy sleep URL"
+      },
+      "sleepTitle": "Sleep",
+      "sleep1": "Automation → + → Time of Day (e.g. 9 AM daily) → action \"Ask for Input\" (Number, minutes slept)",
+      "sleep2": "Action \"Open URLs\" → append the Ask for Input variable to the URL below",
+      "check": "Each run increases the record count on this card. If it does not, the URL may be opening in Safari instead of the home-screen app."
+    },
+    "lastDays": "Last {{n}} days",
+    "card": {
+      "rate": "Completion rate",
+      "rateDetail": "{{done}} of {{total}}",
+      "done": "Done {{n}}",
+      "missed": "Missed {{n}}",
+      "streak": "Streak",
+      "days": "{{n}} days",
+      "streakOn": "Best {{best}} days",
+      "streakOff": "Streak broken · start again today",
+      "hours": "Completion time",
+      "hour": "{{h}}h",
+      "calendar": "Completion by day"
+    },
+    "part": {
+      "morning": "Morning",
+      "afternoon": "Afternoon",
+      "evening": "Evening",
+      "night": "Night"
+    },
+    "category": {
+      "title": "What you did",
+      "empty": "Nothing finished in this period.",
+      "none": "Uncategorized",
+      "run": "Organize with AI ({{n}})",
+      "needKey": "AI organizing needs a Gemini key.",
+      "goAgent": "Add key in Agent tab"
     }
   },
   "timer": {
@@ -281,7 +325,8 @@
       "today": "Due today",
       "week": "This week",
       "later": "Later",
-      "done": "Done"
+      "done": "Done",
+      "daily": "Daily"
     },
     "dday": "D-{{n}}",
     "dueToday": "Due today",

@@ -103,7 +103,7 @@ export function AgentScreen() {
                 {items.map((x, i) => (
                   <li key={`${x.date}|${x.name}`}>
                     <span>{x.name}</span>
-                    <small>{x.start ? `${md(x.start)}~${md(x.date)}` : md(x.date)}</small>
+                    <small>{x.daily ? t('rule.daily') : x.start ? `${md(x.start)}~${md(x.date)}` : md(x.date)}</small>
                     <button
                       className="icon-btn"
                       aria-label={t('menu.delete')}

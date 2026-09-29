@@ -1,4 +1,4 @@
-import { useRef, useState, type ReactNode } from 'react';
+import { type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { addDays, dayOfWeek } from '../domain/date';
 
@@ -72,50 +72,6 @@ export function Toggle({ label, checked, onChange }: { label: ReactNode; checked
       <span>{label}</span>
       <input type="checkbox" className="switch" checked={checked} onChange={(e) => onChange(e.target.checked)} />
     </label>
-  );
-}
-
-// 포인터 드래그 정렬. iOS Safari는 HTML5 drag&drop을 터치에서 지원하지 않아 직접 구현
-export function SortableList<T>({ items, keyOf, render, onReorder }: {
-  items: T[];
-  keyOf: (x: T) => string;
-  render: (x: T) => ReactNode;
-  onReorder: (items: T[]) => void;
-}) {
-  const [drag, setDrag] = useState<{ i: number; y0: number; dy: number; h: number } | null>(null);
-  const listRef = useRef<HTMLUListElement>(null);
-  const target = drag ? Math.max(0, Math.min(items.length - 1, drag.i + Math.round(drag.dy / drag.h))) : -1;
-  return (
-    <ul className="sortable" ref={listRef}>
-      {items.map((x, i) => (
-        <li
-          key={keyOf(x)}
-          className={drag?.i === i ? 'dragging' : i === target ? 'drop-target' : ''}
-          style={drag?.i === i ? { transform: `translateY(${drag.dy}px)` } : undefined}
-        >
-          <span
-            className="handle"
-            onPointerDown={(e) => {
-              e.currentTarget.setPointerCapture(e.pointerId);
-              setDrag({ i, y0: e.clientY, dy: 0, h: e.currentTarget.parentElement!.offsetHeight });
-            }}
-            onPointerMove={(e) => drag && setDrag({ ...drag, dy: e.clientY - drag.y0 })}
-            onPointerUp={() => {
-              if (drag && target !== drag.i) {
-                const next = [...items];
-                next.splice(target, 0, ...next.splice(drag.i, 1));
-                onReorder(next);
-              }
-              setDrag(null);
-            }}
-            onPointerCancel={() => setDrag(null)}
-          >
-            ≡
-          </span>
-          {render(x)}
-        </li>
-      ))}
-    </ul>
   );
 }
 

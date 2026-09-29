@@ -1,10 +1,9 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Sheet } from '../../components/ui';
-import { addLog, deleteHabit, deleteLogs, duplicateHabit, putHabit, resetHabitHistory, setArchived, setMark } from '../../db/actions';
+import { addLog, deleteHabit, deleteLogs, duplicateHabit, resetHabitHistory, setArchived, setMark } from '../../db/actions';
 import { logicalDate, timestampFor } from '../../domain/date';
 import { chatGptUrl, CLAUDE_URL, startPrompt } from '../../domain/launch';
-import { sameNameRoutine, toRoutine } from '../../domain/routine';
 import type { Period } from '../../domain/status';
 import type { HabitData } from '../../domain/types';
 import { useNav } from '../../nav';
@@ -60,16 +59,6 @@ export function HabitMenu({ hd, period, date, onClose }: { hd: HabitData; period
   }
   // 착수: 할 일 정보로 LLM 프롬프트를 만들어 복사·열기 (ADR-0024)
   if (habit.type === 'todo') grid.push({ icon: '🚀', label: t('launch.title'), run: () => setLaunch(true) });
-  // 매일 반복: 다음 날부터 습관 목록으로 옮긴다 (ADR-0022)
-  if (habit.type === 'todo')
-    grid.push({
-      icon: '🔁',
-      label: t('menu.repeatDaily'),
-      run: act(async () => {
-        if (sameNameRoutine(s.list, habit)) alert(t('routine.duplicate', { name: habit.name }));
-        else await putHabit(toRoutine(habit, s.ctx.today));
-      }),
-    });
   grid.push(
     { icon: '⧉', label: t('menu.duplicate'), run: act(() => duplicateHabit(id, t('menu.copySuffix'))) },
     {

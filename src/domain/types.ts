@@ -42,6 +42,7 @@ export interface Habit {
   createdAt: number;
   templateId?: string; // 추천 템플릿에서 만든 경우 (SPEC 5.10)
   fromTodo?: { on: string; startsOn: string; endsOn?: string }; // 할 일에서 매일 루틴으로 바꾼 날과 원래 기간 (ADR-0022)
+  category?: string; // 한 일 AI 분류 결과 (ADR-0028). 색인 없는 선택 필드
 }
 
 export interface Log {

@@ -26,6 +26,7 @@ const SCHEMA = {
           name: { type: 'string', description: '짧은 할 일 이름. 날짜 표현과 "~해야 해" 같은 말끝은 뺀다' },
           date: { type: 'string', description: '마감일 YYYY-MM-DD' },
           start: { type: 'string', description: '시작일 YYYY-MM-DD. 글에 시작 시점이 있을 때만' },
+          daily: { type: 'boolean', description: '매일 반복하는 일이면 true' },
         },
         required: ['name', 'date'],
       },
@@ -61,14 +62,48 @@ export async function organizeTodos(
     `- date는 마감일(그날까지 할 일, 또는 그날 하는 일). 날짜 표현(내일, 금요일까지, 다음 주 화요일, 3일 뒤, 10/3 등)은 오늘 기준 실제 날짜로 바꾼다. 요일만 있으면 오늘 포함 가장 가까운 그 요일.`,
     `- "~부터 ~까지"처럼 시작 시점이 있으면 start에 시작일. 없으면 start를 넣지 않는다.`,
     `- 날짜가 없으면 ${fallback}.`,
+    `- "매일", "날마다"처럼 매일 반복하는 일이면 daily를 true로 하고 이름에서 "매일"은 뺀다.`,
     `- 할 일이 아닌 말(감정, 인사)은 빼고, 같은 일은 한 번만.`,
     '',
     text.slice(0, MAX_INPUT),
   ].join('\n');
 
+  return cleanTodos(((await generate(apiKey, prompt, SCHEMA)) as { todos?: unknown })?.todos, fallback);
+}
+
+// 한 일 분류 (ADR-0028). 이름만 보낸다. 이미 쓰던 카테고리 이름을 주어 같은 이름을 다시 쓰게 한다
+const CATEGORY_SCHEMA = {
+  type: 'object',
+  properties: {
+    items: {
+      type: 'array',
+      items: {
+        type: 'object',
+        properties: { i: { type: 'integer' }, category: { type: 'string', description: '짧은 카테고리 이름 (2~6자)' } },
+        required: ['i', 'category'],
+      },
+    },
+  },
+  required: ['items'],
+};
+
+export async function classifyTodos(apiKey: string, names: string[], known: string[]): Promise<unknown> {
+  const prompt = [
+    '아래 한 일 목록을 성격이 비슷한 것끼리 카테고리로 나눠라. 예: 과제, 구매, 수업, 교육·행사, 예약·방문(미용실·병원), 집안일, 운동.',
+    known.length ? `이미 쓰는 카테고리: ${known.join(', ')}. 맞는 것이 있으면 이 이름을 그대로 쓴다.` : '',
+    '- 카테고리 이름은 입력 언어로, 2~6자 명사. 너무 잘게 나누지 않는다.',
+    '- 모든 항목에 번호 i와 category를 준다.',
+    '',
+    ...names.map((n, i) => `${i}: ${n}`),
+  ].join('\n');
+  return ((await generate(apiKey, prompt, CATEGORY_SCHEMA)) as { items?: unknown })?.items;
+}
+
+// 과부하·사용량 초과·시간 초과면 다음 모델로, 다 실패하면 잠시 뒤 한 바퀴 더 (ADR-0020). 응답 JSON을 돌려준다
+async function generate(apiKey: string, prompt: string, schema: object): Promise<unknown> {
   const body = JSON.stringify({
     contents: [{ parts: [{ text: prompt }] }],
-    generationConfig: { responseMimeType: 'application/json', responseJsonSchema: SCHEMA },
+    generationConfig: { responseMimeType: 'application/json', responseJsonSchema: schema },
   });
   let err: AgentError = 'failed';
   const tries = Array.from({ length: ROUNDS }, () => MODELS).flat();
@@ -96,7 +131,7 @@ export async function organizeTodos(
     if (!res.ok) throw 'failed' satisfies AgentError;
     try {
       const json = await res.json();
-      return cleanTodos(JSON.parse(json.candidates[0].content.parts[0].text).todos, fallback);
+      return JSON.parse(json.candidates[0].content.parts[0].text);
     } catch {
       throw 'failed' satisfies AgentError;
     }

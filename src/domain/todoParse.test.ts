@@ -117,3 +117,18 @@ describe('말끝 정리 (ADR-0021)', () => {
     expect(parseTodos('내일 은행 가야 하고 금요일까지 보고서 내야 해', '2026-09-28', '2026-09-28').map((x) => x.name)).toEqual(['은행 가기', '보고서 내기']);
   });
 });
+
+describe('매일 반복 (ADR-0026)', () => {
+  it('"매일"이 있으면 daily, 이름에서 뺀다', () => {
+    expect(parseTodos('매일 영어 단어 외우기\n내일 은행 가기', '2026-09-28', '2026-09-28')).toEqual([
+      { name: '영어 단어 외우기', date: '2026-09-28', daily: true },
+      { name: '은행 가기', date: '2026-09-29' },
+    ]);
+  });
+  it('AI 응답의 daily는 true일 때만', () => {
+    expect(cleanTodos([{ name: '운동', date: '2026-09-28', daily: true }, { name: '청소', date: '2026-09-28', daily: 'yes' }], '2026-09-28')).toEqual([
+      { name: '운동', date: '2026-09-28', daily: true },
+      { name: '청소', date: '2026-09-28' },
+    ]);
+  });
+});

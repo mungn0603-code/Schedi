@@ -152,20 +152,20 @@ export function dailyProgress(list: HabitData[], vacations: Vacation[], ctx: Ctx
   return { done, total };
 }
 
+// 마지막 기록의 논리 날짜 (할 일을 끝낸 날). 기록은 시각순
+export const lastLogDate = (hd: HabitData, dayStartsAt: string) => {
+  const l = hd.logs.at(-1);
+  return l ? logicalDate(l.timestamp, dayStartsAt) : null;
+};
+
 export const progressOf = (p: Period) => Math.min(1, p.plan.goal.value ? p.sum / p.plan.goal.value : 0);
 
-// 일정 연속 달성 (ADR-0018): 할 일을 1개 이상 완료한 논리 날짜들
-export function todoDoneDays(list: HabitData[], dayStartsAt: string): Set<string> {
+// 연속 달성 (ADR-0018, ADR-0026): 무엇이든 1개 이상 기록한 논리 날짜들. 나쁜 습관 기록은 뺀다
+export function doneDays(list: HabitData[], dayStartsAt: string): Set<string> {
   const days = new Set<string>();
   for (const hd of list) {
-    const { type, fromTodo, startsOn } = hd.habit;
-    if (type !== 'todo' && !fromTodo) continue;
-    for (const l of hd.logs) {
-      if (l.value <= 0) continue;
-      const d = logicalDate(l.timestamp, dayStartsAt);
-      // 매일 루틴으로 바꾼 할 일은 할 일이던 때(루틴 시작 전) 기록만 (ADR-0022)
-      if (type === 'todo' || d < startsOn) days.add(d);
-    }
+    if (hd.habit.type === 'bad') continue;
+    for (const l of hd.logs) if (l.value > 0) days.add(logicalDate(l.timestamp, dayStartsAt));
   }
   return days;
 }
@@ -188,18 +188,3 @@ export function bestDayStreak(days: Set<string>): number {
   return best;
 }
 
-// 일정 실행률 (ADR-0019): 마감일이 [start, end]인 할 일 중 완료 수. 건너뛴 할 일·보관한 할 일은 뺀다
-export function todoRate(list: HabitData[], vacations: Vacation[], ctx: Ctx, start: string, end: string) {
-  let done = 0;
-  let total = 0;
-  for (const hd of list) {
-    const h = hd.habit;
-    const due = h.endsOn ?? h.startsOn;
-    if (h.type !== 'todo' || h.archived || due < start || due > end) continue;
-    const st = periodAt(hd, vacations, ctx, h.startsOn)?.status;
-    if (!st || st === 'skipped') continue;
-    total++;
-    if (st === 'completed') done++;
-  }
-  return { done, total };
-}

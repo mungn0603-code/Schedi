@@ -1,0 +1,48 @@
+import { describe, expect, it } from 'vitest';
+import { dayPart, dayRatio, hourCounts, rangeRate } from './cards';
+import type { HabitData, HabitType } from './types';
+
+const ctx = { dayStartsAt: '04:00', weekStartsOn: 1, today: '2026-06-10' };
+const at = (d: string, h = 12) => new Date(`${d}T${String(h).padStart(2, '0')}:00`).getTime();
+
+function item(type: HabitType, startsOn: string, endsOn: string | undefined, logs: number[]): HabitData {
+  return {
+    habit: {
+      id: 'x', name: 'x', icon: '', color: '', type, startsOn, endsOn, secondaryGroupIds: [], streakEnabled: true,
+      excludeFromDailyProgress: false, reminder: { enabled: false, mode: 'auto', times: [] }, order: 0, archived: false, createdAt: 0,
+    },
+    plans: [{ id: 'p', habitId: 'x', effectiveFrom: startsOn, rule: { kind: 'daily' }, goal: { value: 1, unit: 'check', interval: 'day' } }],
+    logs: logs.map((ts, i) => ({ id: `l${i}`, habitId: 'x', timestamp: ts, value: 1 })),
+    marks: [],
+  };
+}
+
+describe('통계 카드 (ADR-0027)', () => {
+  it('완료율: 6/8~6/9 매일 일정 중 1개 완료, 오늘 미완료는 제외', () => {
+    const daily = item('good', '2026-06-01', undefined, [at('2026-06-08')]);
+    expect(rangeRate([daily], [], ctx, '2026-06-08')).toEqual({ done: 1, total: 2 });
+  });
+  it('완료율: 할 일 — 기한 지남은 미완료, 마감 전 완료는 포함, 마감 전 미완료는 제외', () => {
+    const list = [
+      item('todo', '2026-06-01', '2026-06-09', []),
+      item('todo', '2026-06-01', '2026-06-30', [at('2026-06-09')]),
+      item('todo', '2026-06-01', '2026-06-30', []),
+    ];
+    expect(rangeRate(list, [], ctx, '2026-06-08')).toEqual({ done: 1, total: 2 });
+  });
+  it('날짜별 완료도: 할 일은 끝낸 날에', () => {
+    const t = item('todo', '2026-06-01', '2026-06-30', [at('2026-06-09')]);
+    expect(dayRatio([t], [], ctx, '2026-06-09')).toBe(1);
+    expect(dayRatio([t], [], ctx, '2026-06-30')).toBeNull();
+  });
+  it('시간대: 기간 안 기록만 시각별, 나쁜 습관 제외', () => {
+    const g = item('good', '2026-06-01', undefined, [at('2026-06-09', 7), at('2026-06-09', 23), at('2026-06-01', 7)]);
+    const b = item('bad', '2026-06-01', undefined, [at('2026-06-09', 7)]);
+    const h = hourCounts([g, b], '04:00', '2026-06-08', '2026-06-10');
+    expect(h[7]).toBe(1);
+    expect(h[23]).toBe(1);
+    expect(h.reduce((a, x) => a + x, 0)).toBe(2);
+  });
+  it.each([[4, 'night'], [5, 'morning'], [12, 'afternoon'], [17, 'evening'], [21, 'night']] as const)('%i시 → %s', (h, p) =>
+    expect(dayPart(h)).toBe(p));
+});

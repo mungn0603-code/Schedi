@@ -2,7 +2,8 @@ import { format, isValid, parseISO } from 'date-fns';
 import { addDays, dayOfWeek } from './date';
 
 // date = 마감일, start = 시작일(없으면 추가할 때 오늘) (ADR-0015)
-export type ParsedTodo = { name: string; date: string; start?: string };
+// daily = 매일 반복 일정 (ADR-0026). date는 무시하고 오늘부터
+export type ParsedTodo = { name: string; date: string; start?: string; daily?: true };
 
 const REL: Record<string, number> = { 오늘: 0, today: 0, 내일: 1, tomorrow: 1, 모레: 2 };
 const KO_DAYS = '일월화수목금토';
@@ -19,6 +20,8 @@ const PATTERNS: [RegExp, (m: RegExpMatchArray, today: string) => string | null][
   [word('(\\d{1,2})월\\s?(\\d{1,2})일'), (m, t) => monthDay(t, m[2], m[3])],
   [word('(\\d{1,2})/(\\d{1,2})'), (m, t) => monthDay(t, m[2], m[3])],
 ];
+
+const DAILY = word('(매일|날마다|every\s?day|daily)');
 
 // 오늘 포함 다가오는 요일
 const nextWeekday = (today: string, dow: number) => addDays(today, (dow - dayOfWeek(today) + 7) % 7);
@@ -70,6 +73,8 @@ export function parseTodos(text: string, today: string, fallback: string): Parse
   for (const raw of text.split(/[\n,;]+|(?<!\d)\.(?=\s|$)|\s(?:그리고|하고)\s/)) {
     let name = raw.replace(/^\s*(?:[-*•·□☐▪◦]|\d+[.)]|\[[ xX]?\])\s*/, '').trim();
     let date = fallback;
+    const daily = DAILY.test(name);
+    if (daily) name = name.replace(DAILY, '$1');
     for (const [re, fn] of PATTERNS) {
       const m = name.match(re);
       const d = m && fn(m, today);
@@ -79,10 +84,10 @@ export function parseTodos(text: string, today: string, fallback: string): Parse
       break;
     }
     name = tidyName(name.replace(/\s+/g, ' ').trim());
-    const key = `${date}|${name.toLowerCase()}`;
+    const key = `${daily ? 'daily' : date}|${name.toLowerCase()}`;
     if (!name || seen.has(key)) continue;
     seen.add(key);
-    out.push({ name, date });
+    out.push(daily ? { name, date, daily } : { name, date });
   }
   // 날짜순, 같은 날짜는 입력 순서 (sort는 안정 정렬)
   return out.sort((a, b) => a.date.localeCompare(b.date));
@@ -103,10 +108,11 @@ export function cleanTodos(raw: unknown, fallback: string): ParsedTodo[] {
     const name = typeof x?.name === 'string' ? x.name.replace(/\s+/g, ' ').trim().slice(0, MAX_NAME) : '';
     const ok = (v: unknown): v is string => typeof v === 'string' && ISO.test(v) && realDate(v);
     const d = ok(x?.date) ? x.date : fallback;
-    const key = `${d}|${name.toLowerCase()}`;
+    const daily = x?.daily === true;
+    const key = `${daily ? 'daily' : d}|${name.toLowerCase()}`;
     if (!name || seen.has(key)) continue;
     seen.add(key);
-    out.push(ok(x?.start) && x.start < d ? { name, date: d, start: x.start } : { name, date: d });
+    out.push(daily ? { name, date: d, daily } : ok(x?.start) && x.start < d ? { name, date: d, start: x.start } : { name, date: d });
   }
   return out.sort((a, b) => a.date.localeCompare(b.date));
 }

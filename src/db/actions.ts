@@ -1,6 +1,6 @@
 import { planAt } from '../domain/status';
 import { msToUnit, elapsedMs } from '../domain/timer';
-import type { AppEvent, DayMark, Goal, Group, Habit, Log, RepeatRule, TimerState, Vacation } from '../domain/types';
+import type { AppEvent, DayMark, Goal, Habit, Log, RepeatRule, TimerState } from '../domain/types';
 import { db, uid } from './db';
 
 export const addLog = (habitId: string, timestamp: number, value: number, note?: string) =>
@@ -64,8 +64,9 @@ export async function resetHabitHistory(id: string) {
 
 export const addEvent = (e: Omit<AppEvent, 'id'>) => db.events.add({ id: uid(), ...e });
 
-// 계획은 두고 습관 필드만 바꿀 때 (ADR-0022)
-export const putHabit = (h: Habit) => db.habits.put(h);
+// 한 일 분류 결과 저장 (ADR-0028)
+export const setCategories = (xs: { id: string; category: string }[]) =>
+  db.transaction('rw', db.habits, () => Promise.all(xs.map(({ id, category }) => db.habits.update(id, { category }))));
 
 export const setArchived = (id: string, archived: boolean) => db.habits.update(id, { archived });
 
@@ -73,29 +74,6 @@ async function renumber() {
   const hs = await db.habits.orderBy('order').toArray();
   await db.habits.bulkPut(hs.map((h, i) => ({ ...h, order: i })));
 }
-
-export const reorder = <T extends { id: string; order: number }>(table: 'habits' | 'groups', items: T[]) =>
-  db.table(table).bulkPut(items.map((x, i) => ({ ...x, order: i })));
-
-export const saveGroup = (g: Group) => db.groups.put(g);
-export async function deleteGroup(id: string) {
-  await db.transaction('rw', db.groups, db.habits, async () => {
-    await db.groups.delete(id);
-    const hs = await db.habits.toArray();
-    await db.habits.bulkPut(
-      hs
-        .filter((h) => h.mainGroupId === id || h.secondaryGroupIds.includes(id))
-        .map((h) => ({
-          ...h,
-          mainGroupId: h.mainGroupId === id ? undefined : h.mainGroupId,
-          secondaryGroupIds: h.secondaryGroupIds.filter((x) => x !== id),
-        })),
-    );
-  });
-}
-
-export const saveVacation = (v: Vacation) => db.vacations.put(v);
-export const deleteVacation = (id: string) => db.vacations.delete(id);
 
 // 타이머 (SPEC 4.9)
 export async function startTimer(habitId: string, now: number) {
@@ -120,19 +98,18 @@ export async function stopTimer(t: TimerState, now: number, goal: Goal, value?: 
 export const markAlerted = (t: TimerState, now: number) => db.timers.put({ ...t, lastAlertAt: elapsedMs(t, now) });
 
 // 할 일 여러 개를 한 번에 추가. date = 마감일, 시작일 기본은 오늘 (마감일이 과거면 마감일) (ADR-0015)
-export async function addTodos(list: { name: string; date: string; start?: string }[], order: number, now: number, today: string) {
-  for (const [i, { name, date, start }] of list.entries())
+// daily면 오늘부터 매일 반복 일정 (ADR-0026)
+export async function addTodos(list: { name: string; date: string; start?: string; daily?: true }[], order: number, now: number, today: string) {
+  for (const [i, { name, date, start, daily }] of list.entries())
     await saveHabit(
       {
         id: uid(),
         name,
-        icon: '📝',
+        icon: daily ? '🔁' : '📝',
         color: 'blue',
-        type: 'todo',
-        startsOn: start ?? (date < today ? date : today),
-        endsOn: date,
+        ...(daily ? { type: 'good' as const, startsOn: today } : { type: 'todo' as const, startsOn: start ?? (date < today ? date : today), endsOn: date }),
         secondaryGroupIds: [],
-        streakEnabled: false,
+        streakEnabled: !!daily,
         excludeFromDailyProgress: false,
         reminder: { enabled: false, mode: 'auto', times: [] },
         order: order + i,

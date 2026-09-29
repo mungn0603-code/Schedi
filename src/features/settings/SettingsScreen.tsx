@@ -2,12 +2,10 @@ import { format } from 'date-fns';
 import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { COLORS } from '../../components/palette';
-import { Header, Sheet, Toggle } from '../../components/ui';
-import { deleteGroup, deleteHabit, deleteVacation, saveGroup, saveVacation, setArchived } from '../../db/actions';
+import { Header, Toggle } from '../../components/ui';
+import { deleteHabit, setArchived } from '../../db/actions';
 import { exportData, importData } from '../../db/backup';
-import { uid } from '../../db/db';
-import { addDays } from '../../domain/date';
-import type { RowChart, Settings, Vacation } from '../../domain/types';
+import type { RowChart, Settings } from '../../domain/types';
 import { disablePush, enablePush, pushSupported } from '../../push/push';
 import { useStore } from '../../store';
 
@@ -17,7 +15,6 @@ export function SettingsScreen() {
   const { t } = useTranslation();
   const s = useStore();
   const file = useRef<HTMLInputElement>(null);
-  const [vac, setVac] = useState<Vacation | null>(null);
   const [msg, setMsg] = useState('');
   const st = s.settings;
   const set = (p: Partial<Settings>) => s.setSettings(p);
@@ -113,50 +110,6 @@ export function SettingsScreen() {
           </>
         )}
 
-        <h2>{t('settings.groups')}</h2>
-        <ul className="stat-list">
-          {s.groups.map((g) => (
-            <li key={g.id}>
-              <span>{g.name}</span>
-              <span className="inline">
-                <button
-                  className="text-btn"
-                  aria-label={t('push.groupToggle')}
-                  aria-pressed={g.notificationsEnabled}
-                  onClick={() => s.run(() => saveGroup({ ...g, notificationsEnabled: !g.notificationsEnabled }))}
-                >
-                  {g.notificationsEnabled ? '🔔' : '🔕'}
-                </button>
-                <button className="text-btn" onClick={() => {
-                  const name = prompt(t('settings.groupName'), g.name)?.trim();
-                  if (name) s.run(() => saveGroup({ ...g, name }));
-                }}>{t('settings.rename')}</button>
-                <button className="text-btn danger" onClick={() => {
-                  if (confirm(t('settings.groupDeleteConfirm', { name: g.name }))) s.run(() => deleteGroup(g.id));
-                }}>{t('menu.delete')}</button>
-              </span>
-            </li>
-          ))}
-        </ul>
-        <button className="btn" onClick={() => {
-          const name = prompt(t('settings.groupName'))?.trim();
-          if (name)
-            s.run(() => saveGroup({ id: uid(), name, order: s.groups.length, collapsed: false, notificationsEnabled: true }));
-        }}>{t('settings.addGroup')}</button>
-
-        <h2>{t('settings.vacations')}</h2>
-        <ul className="stat-list">
-          {s.vacations.map((v) => (
-            <li key={v.id} onClick={() => setVac(v)}>
-              <span>{v.name || t('settings.vacation')}</span>
-              <span className="muted">{v.start} ~ {v.end}</span>
-            </li>
-          ))}
-        </ul>
-        <button className="btn" onClick={() => setVac({ id: uid(), start: s.ctx.today, end: addDays(s.ctx.today, 6), habitIds: 'all' })}>
-          {t('settings.addVacation')}
-        </button>
-
         <h2>{t('settings.archived')}</h2>
         {!s.habits.some((h) => h.archived) && <p className="muted">{t('settings.noArchived')}</p>}
         <ul className="stat-list">
@@ -189,60 +142,8 @@ export function SettingsScreen() {
         }} />
         {msg && <p className="muted">{msg}</p>}
 
-        <h2>{t('achievements.title')}</h2>
-        {!s.achievements.length && <p className="muted">{t('achievements.none')}</p>}
-        <ul className="stat-list">
-          {[...s.achievements].sort((a, b) => b.achievedAt - a.achievedAt).map((a) => {
-            const h = s.byId.get(a.habitId)?.habit;
-            return (
-              <li key={a.id}>
-                <span>🏅 {h?.icon} {h?.name}</span>
-                <b>{t('achievements.days', { n: a.milestone })}</b>
-              </li>
-            );
-          })}
-        </ul>
       </main>
-      {vac && <VacationEditor vac={vac} onClose={() => setVac(null)} />}
     </>
   );
 }
 
-
-// SPEC 4.10
-function VacationEditor({ vac, onClose }: { vac: Vacation; onClose: () => void }) {
-  const { t } = useTranslation();
-  const s = useStore();
-  const [v, setV] = useState(vac);
-  const exists = s.vacations.some((x) => x.id === vac.id);
-  const ids = v.habitIds === 'all' ? [] : v.habitIds;
-  return (
-    <Sheet onClose={onClose}>
-      <div className="form">
-        <label className="field"><span>{t('settings.vacationName')}</span><input value={v.name ?? ''} onChange={(e) => setV({ ...v, name: e.target.value || undefined })} /></label>
-        <div className="field inline">
-          <label><span>{t('editor.startsOn')}</span><input type="date" value={v.start} onChange={(e) => e.target.value && setV({ ...v, start: e.target.value })} /></label>
-          <label><span>{t('editor.endsOn')}</span><input type="date" value={v.end} onChange={(e) => e.target.value && setV({ ...v, end: e.target.value })} /></label>
-        </div>
-        <div className="day-chips">
-          <button className={v.habitIds === 'all' ? 'chip on' : 'chip'} onClick={() => setV({ ...v, habitIds: 'all' })}>{t('stats.all')}</button>
-          {s.habits.filter((h) => !h.archived).map((h) => {
-            const on = ids.includes(h.id);
-            return (
-              <button key={h.id} className={on ? 'chip on' : 'chip'} onClick={() => {
-                const next = on ? ids.filter((x) => x !== h.id) : [...ids, h.id];
-                setV({ ...v, habitIds: next.length ? next : 'all' });
-              }}>{h.icon} {h.name}</button>
-            );
-          })}
-        </div>
-        <div className="inline">
-          {exists && (
-            <button className="btn danger" onClick={async () => { onClose(); await s.run(() => deleteVacation(v.id)); }}>{t('menu.delete')}</button>
-          )}
-          <button className="btn primary" disabled={v.end < v.start} onClick={async () => { onClose(); await s.run(() => saveVacation(v)); }}>{t('common.save')}</button>
-        </div>
-      </div>
-    </Sheet>
-  );
-}
