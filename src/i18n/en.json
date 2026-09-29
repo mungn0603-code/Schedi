@@ -455,25 +455,84 @@
   },
   "tour": {
     "sample": "Bank tomorrow, report due Friday, drink water every day",
-    "welcomeTitle": "Hi! I'm Schedi",
-    "welcomeBody": "Just write things down and I sort them into to-dos and routines, then turn your check-ins into stats and a weekly recap. The tour takes a minute.",
+    "welcomeTitle": "Hi, I'm Schedi",
+    "welcomeLines": [
+      "Write your to-dos and I'll sort them into a schedule and routines.",
+      "Your progress shows up in stats."
+    ],
     "nameAsk": "What should I call you?",
     "namePlaceholder": "Name or nickname",
     "start": "Start",
     "skip": "Skip",
-    "finish": "Done",
     "go": "Let's go",
-    "agentSend": "This is the agent. Write whatever comes to mind and it splits it into to-dos and routines.\nI filled in an example. Tap ↑!",
-    "agentSend_name": "{{name}}, this is the agent. Write whatever comes to mind and it splits it into to-dos and routines.\nI filled in an example. Tap ↑!",
-    "agentAdd": "Dates and repeats were picked up. Anything with 'every day' becomes a routine.\nTap Add below!",
-    "today": "Your schedule lands here.\nTap the check on the right to complete, tap a row for notes, long-press to edit or delete.\nSwipe sideways for routines.",
-    "recommend": "Discover suggests habits worth trying and adds them as routines in one tap.\nTry adding one you like.",
-    "stats": "Once records pile up, stats look like this (sample data).\nScroll up and down, then tap Done at the top right.",
-    "statsClear": "From the top: completion rate, streak, activity by hour, calendar and categories.\nChange the range or item, and tap a calendar day to see what you did.",
-    "recap": "Finally, tap Recap at the top right.",
-    "recapSheet": "The weekly recap opens the first time you use the app each week, with last week's rate per routine and the days you skipped most.\nWith an AI key you also get a summary and suggested day, time or goal changes you can apply in one tap.",
     "doneTitle": "All set!",
     "doneTitle_name": "All set, {{name}}!",
-    "doneBody": "Now write today's to-dos in the agent.\nLong-press the practice items to delete them.\nYou can replay this tour in Settings."
+    "doneLines": [
+      "Write today's to-dos in the agent.",
+      "Long-press practice items to delete them.",
+      "You can replay this tour in Settings."
+    ],
+    "steps": {
+      "agentSend": {
+        "title": "Agent",
+        "body": "Write freely and it turns into to-dos.",
+        "action": "Tap ↑ to organize the example."
+      },
+      "agentAdd": {
+        "title": "Organized",
+        "body": "Dates and repeats were picked up.",
+        "action": "Tap Add to save."
+      },
+      "todayList": {
+        "title": "Schedule",
+        "body": "Your to-dos gather here."
+      },
+      "todayCheck": {
+        "title": "Complete",
+        "body": "Check off what you finish.",
+        "action": "Tap the button on the right."
+      },
+      "routineTab": {
+        "title": "Routines",
+        "body": "Anything you do every day becomes a routine.",
+        "action": "Tap Routines."
+      },
+      "routineList": {
+        "title": "Routines",
+        "body": "Your daily routines live here."
+      },
+      "recommend": {
+        "title": "Discover",
+        "body": "Habits worth trying, picked for you.",
+        "action": "Add one you like."
+      },
+      "statsRate": {
+        "title": "Stats (sample)",
+        "body": "See how much you got done at a glance."
+      },
+      "statsCalendar": {
+        "title": "Calendar",
+        "body": "Darker days mean more done."
+      },
+      "recap": {
+        "title": "Weekly recap",
+        "body": "Every week, last week's routines are summed up.",
+        "action": "Tap Recap."
+      },
+      "recapSheet": {
+        "title": "Weekly recap",
+        "body": "AI suggests changes to days, times or goals."
+      },
+      "groupAi": {
+        "title": "AI grouping",
+        "body": "Groups similar routines, like Morning or Workout.",
+        "action": "Add your AI key in Settings → AI."
+      },
+      "vacation": {
+        "title": "Vacation",
+        "body": "Your streak stays safe while you rest.",
+        "action": "Log trips or sick days as a vacation."
+      }
+    }
   }
 }

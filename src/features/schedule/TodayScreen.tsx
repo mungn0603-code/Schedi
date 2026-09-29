@@ -52,7 +52,7 @@ export function TodayScreen() {
           <div className="segmented sliding" ref={seg}>
             <span className="thumb" />
             {(['todos', 'routines'] as const).map((v) => (
-              <button key={v} className={view === v ? 'on' : ''} onClick={() => goView(v)}>
+              <button key={v} className={view === v ? 'on' : ''} data-tour={v === 'routines' ? 'routine-tab' : undefined} onClick={() => goView(v)}>
                 {t(`today.view.${v}`)}
                 {v === 'routines' && left > 0 && <span className="badge">{left}</span>}
               </button>
@@ -73,7 +73,7 @@ export function TodayScreen() {
           <section data-tour="today-list" className={`todo-page${view === 'todos' ? '' : ' away'}`} aria-hidden={view !== 'todos'}>
             <TodoList date={date} onMenu={setMenu} />
           </section>
-          <section className={view === 'routines' ? '' : 'away'} aria-hidden={view !== 'routines'}>
+          <section data-tour="routine-list" className={view === 'routines' ? '' : 'away'} aria-hidden={view !== 'routines'}>
             <RoutineList secs={secs} date={date} onMenu={(r) => setMenu({ ...r, date })} />
           </section>
         </div>

@@ -85,7 +85,7 @@ export function StatsScreen() {
 
         {todos ? <TodoStats from={from} /> : (<>
         <h2 className="card-label">{t('stats.card.rate')}</h2>
-        <section className="card big-card">
+        <section className="card big-card" data-tour="stats-rate">
           <div className="big-head">
             <span className="big-icon">📊</span>
             <div>
@@ -149,7 +149,7 @@ export function StatsScreen() {
         </section>
 
         <h2 className="card-label">{t('stats.card.calendar')}</h2>
-        <section className="card">
+        <section className="card" data-tour="stats-calendar">
           <MonthCalendar
             month={month}
             weekStartsOn={s.ctx.weekStartsOn}

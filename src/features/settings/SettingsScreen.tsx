@@ -236,7 +236,7 @@ export function SettingsScreen() {
             const name = prompt(t('settings.groupName'))?.trim();
             if (name) s.run(() => addGroup(name, s.groups.length ? Math.max(...s.groups.map((g) => g.order)) + 1 : 0));
           }}>{t('settings.groupAdd')}</button>
-          <button className="btn" disabled={!ai || routines.length < 2 || groupBusy} onClick={askGroups}>
+          <button className="btn" data-tour="group-ai" disabled={!ai || routines.length < 2 || groupBusy} onClick={askGroups}>
             {groupBusy ? t('agent.working') : t('groupAi.button')}
           </button>
         </div>
@@ -254,7 +254,7 @@ export function SettingsScreen() {
           ))}
         </ul>
         {!s.vacations.length && <p className="muted">{t('settings.noVacations')}</p>}
-        <button className="btn primary wide" onClick={() => setVacSheet(true)}>{t('settings.vacationNew')}</button>
+        <button className="btn primary wide" data-tour="vacation-new" onClick={() => setVacSheet(true)}>{t('settings.vacationNew')}</button>
 
         <h2>{t('settings.archived')}</h2>
         {!s.habits.some((h) => h.archived) && <p className="muted">{t('settings.noArchived')}</p>}

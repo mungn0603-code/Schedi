@@ -8,20 +8,25 @@ import { useNav, type Tab } from '../../nav';
 import { DemoStore, useStore } from '../../store';
 import sample from './sample.json';
 
-// target = 밝혀 둘 곳의 data-tour 값. 그곳을 직접 누르면 다음 단계.
-// demo = 예시 기록으로 채운 통계를 전체 화면으로 덮는다. tab을 안 바꿔 진짜 통계(같은 data-tour)가 밑에 없게
-type Step = { id: string; tab?: Tab; target?: string; next?: true; demo?: 'blur' | 'clear'; top?: true };
+// target = 밝혀 둘 곳(CSS 선택자). click = 그곳을 직접 눌러야 다음, next = [다음] 버튼.
+// demo = 예시 기록으로 채운 통계를 전체 화면으로 덮는다. tab을 안 바꿔 진짜 통계(같은 선택자)가 밑에 없게
+type Step = { id: string; tab?: Tab; target?: string; click?: true; next?: true; demo?: true; top?: true };
 
 const STEPS: Step[] = [
   { id: 'welcome' },
-  { id: 'agentSend', tab: 'agent', target: 'agent-send' },
-  { id: 'agentAdd', tab: 'agent', target: 'agent-add' },
-  { id: 'today', tab: 'today', target: 'today-list', next: true },
-  { id: 'recommend', tab: 'recommend', target: 'suggest-list', next: true },
-  { id: 'stats', demo: 'blur' },
-  { id: 'statsClear', demo: 'clear', next: true },
-  { id: 'recap', demo: 'clear', target: 'recap-open' },
-  { id: 'recapSheet', demo: 'clear', next: true, top: true },
+  { id: 'agentSend', tab: 'agent', target: '[data-tour="agent-send"]', click: true },
+  { id: 'agentAdd', tab: 'agent', target: '[data-tour="agent-add"]', click: true },
+  { id: 'todayList', tab: 'today', target: '[data-tour="today-list"]', next: true },
+  { id: 'todayCheck', tab: 'today', target: '[data-tour="today-list"] .row-btn', click: true },
+  { id: 'routineTab', tab: 'today', target: '[data-tour="routine-tab"]', click: true },
+  { id: 'routineList', tab: 'today', target: '[data-tour="routine-list"]', next: true },
+  { id: 'recommend', tab: 'recommend', target: '[data-tour="suggest-list"]', click: true, next: true },
+  { id: 'statsRate', demo: true, target: '[data-tour="stats-rate"]', next: true },
+  { id: 'statsCalendar', demo: true, target: '[data-tour="stats-calendar"]', next: true },
+  { id: 'recap', demo: true, target: '[data-tour="recap-open"]', click: true },
+  { id: 'recapSheet', demo: true, next: true, top: true },
+  { id: 'groupAi', tab: 'settings', target: '[data-tour="group-ai"]', next: true },
+  { id: 'vacation', tab: 'settings', target: '[data-tour="vacation-new"]', next: true },
   { id: 'done', tab: 'agent' },
 ];
 const LAST = STEPS.length - 1;
@@ -39,7 +44,6 @@ export function Tour({ stats }: { stats: ReactNode }) {
   const step = STEPS[i];
   const box = useTarget(step.target);
   const name = s.settings.nickname;
-  const tx = (k: string) => t(`tour.${k}`, { name, context: name ? 'name' : undefined });
   const finish = () => s.setSettings({ tutorialDone: true });
 
   useEffect(() => {
@@ -47,9 +51,9 @@ export function Tour({ stats }: { stats: ReactNode }) {
   }, [step, nav]);
 
   useEffect(() => {
-    if (!step.target) return;
+    if (!step.click) return;
     const onClick = (e: MouseEvent) => {
-      const el = document.querySelector(`[data-tour="${step.target}"]`);
+      const el = document.querySelector(step.target!);
       if (!el?.contains(e.target as Node)) return;
       // 리캡은 통계 화면 대신 튜토리얼이 연다 (RECAP_NOW 기준)
       if (step.id === 'recap') e.stopPropagation();
@@ -68,8 +72,8 @@ export function Tour({ stats }: { stats: ReactNode }) {
           <Mascot size={64} />
           {i === 0 ? <Welcome onStart={() => setI(1)} onSkip={finish} /> : (
             <>
-              <h2>{tx('doneTitle')}</h2>
-              <p>{tx('doneBody')}</p>
+              <h2>{t('tour.doneTitle', { name, context: name ? 'name' : undefined })}</h2>
+              {lines(t('tour.doneLines', { returnObjects: true }))}
               <button className="btn primary wide" onClick={finish}>{t('tour.go')}</button>
             </>
           )}
@@ -79,10 +83,12 @@ export function Tour({ stats }: { stats: ReactNode }) {
   }
 
   const dim = !step.demo || step.target;
+  const k = `tour.steps.${step.id}`;
+  const action = t(`${k}.action`, { defaultValue: '' });
   return (
     <>
       {step.demo && (
-        <div className={`tour-demo ${step.demo}`}>
+        <div className="tour-demo">
           <DemoStore backup={sample}>{stats}</DemoStore>
           {step.id === 'recapSheet' && (
             <DemoStore backup={sample} now={RECAP_NOW}>
@@ -92,11 +98,12 @@ export function Tour({ stats }: { stats: ReactNode }) {
         </div>
       )}
       {dim && (box ? <Hole b={box} /> : <div className="tour-dim" style={{ inset: 0 }} />)}
-      {step.demo === 'blur' && <button className="btn primary tour-finish" onClick={() => setI(i + 1)}>{t('tour.finish')}</button>}
       <div className={`tour-bubble${step.top ? ' top' : ''}`} style={box ? nextTo(box) : undefined} role="dialog">
         <Mascot size={36} />
         <div>
-          <p>{tx(step.id)}</p>
+          <b className="tour-title">{t(`${k}.title`)}</b>
+          <p>{t(`${k}.body`)}</p>
+          {action && <p className="tour-do">{action}</p>}
           <div className="tour-actions">
             <button className="text-btn muted" onClick={finish}>{t('tour.skip')}</button>
             <span className="muted">{i}/{LAST - 1}</span>
@@ -117,7 +124,7 @@ function Welcome({ onStart, onSkip }: { onStart: () => void; onSkip: () => void 
   return (
     <>
       <h2>{t('tour.welcomeTitle')}</h2>
-      <p>{t('tour.welcomeBody')}</p>
+      {lines(t('tour.welcomeLines', { returnObjects: true }))}
       <label className="tour-field">
         <span>{t('tour.nameAsk')}</span>
         <input value={name} maxLength={20} placeholder={t('tour.namePlaceholder')} onChange={(e) => setName(e.target.value)} />
@@ -142,6 +149,9 @@ function Welcome({ onStart, onSkip }: { onStart: () => void; onSkip: () => void 
     </>
   );
 }
+
+// 짧은 문장 여러 줄은 줄마다 문단으로
+const lines = (xs: unknown) => (xs as string[]).map((x) => <p key={x}>{x}</p>);
 
 // 말풍선은 밝힌 곳 바로 아래나 위. 둘 다 좁으면(큰 목록) 화면 아래에 겹쳐 둔다
 function nextTo(b: Box) {
@@ -173,9 +183,9 @@ function useTarget(sel: string | undefined) {
     if (!sel) return;
     let shown = false;
     const id = setInterval(() => {
-      const el = document.querySelector(`[data-tour="${sel}"]`);
+      const el = document.querySelector(sel);
       if (!el) return setBox(null);
-      if (!shown) el.scrollIntoView({ block: 'nearest' });
+      if (!shown) el.scrollIntoView({ block: 'center' });
       shown = true;
       const r = el.getBoundingClientRect();
       const pad = 6;
