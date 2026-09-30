@@ -1,5 +1,5 @@
 import { format } from 'date-fns';
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { COLORS, colorOf } from '../../components/palette';
 import { Header, Toggle } from '../../components/ui';
@@ -27,9 +27,35 @@ export function SettingsScreen() {
   const [keyInput, setKeyInput] = useState('');
   const [groupPlan, setGroupPlan] = useState<GroupDraft[] | null>(null);
   const [groupBusy, setGroupBusy] = useState(false);
-  const [dragIds, setDragIds] = useState<string[] | null>(null); // 끄는 동안의 그룹 순서 (ADR-0050)
-  const [drag, setDrag] = useState<string | null>(null);
-  const shownGroups = dragIds ? dragIds.map((id) => s.groups.find((g) => g.id === id)!) : s.groups;
+  // 그룹 끌어 옮기기 (ADR-0050): 끄는 행은 손가락을 따라가고 나머지는 한 칸씩 미끄러진다. 놓으면 저장
+  const [gDrag, setGDrag] = useState<{ id: string; from: number; y0: number; dy: number; h: number } | null>(null);
+  const [settle, setSettle] = useState<{ id: string; off: number } | null>(null); // 놓은 뒤 남은 거리만큼 제자리로
+  const [pending, setPending] = useState<string[] | null>(null); // 저장이 끝날 때까지 보여 줄 순서
+  const shownGroups = pending ? pending.flatMap((id) => s.groups.filter((g) => g.id === id)) : s.groups;
+  const gTo = gDrag ? Math.max(0, Math.min(shownGroups.length - 1, gDrag.from + Math.round(gDrag.dy / gDrag.h))) : -1;
+  const shiftOf = (i: number, id: string) => {
+    if (!gDrag) return settle?.id === id ? settle.off : 0;
+    if (id === gDrag.id) return gDrag.dy;
+    if (i > gDrag.from && i <= gTo) return -gDrag.h;
+    if (i < gDrag.from && i >= gTo) return gDrag.h;
+    return 0;
+  };
+  useEffect(() => {
+    if (!settle) return;
+    let r = requestAnimationFrame(() => (r = requestAnimationFrame(() => setSettle(null))));
+    return () => cancelAnimationFrame(r);
+  }, [settle]);
+  const dropGroup = async () => {
+    if (!gDrag) return;
+    const ids = shownGroups.map((g) => g.id).filter((x) => x !== gDrag.id);
+    ids.splice(gTo, 0, gDrag.id);
+    setSettle({ id: gDrag.id, off: gDrag.dy - (gTo - gDrag.from) * gDrag.h });
+    setGDrag(null);
+    if (gTo === gDrag.from) return;
+    setPending(ids);
+    await s.run(() => saveGroupOrder(ids));
+    setPending(null);
+  };
   const ai = aiOf(s.settings);
   const routines = s.list.filter((hd) => isRoutine(hd) && !hd.habit.archived).map((hd) => hd.habit);
 
@@ -217,29 +243,23 @@ export function SettingsScreen() {
         <h2>{t('settings.groups')}</h2>
         {!s.groups.length && <p className="muted">{t('settings.noGroups')}</p>}
         <ul className="stat-list">
-          {shownGroups.map((g) => (
-            <li key={g.id} data-gid={g.id} className={drag === g.id ? 'dragging' : undefined}>
+          {shownGroups.map((g, i) => (
+            <li
+              key={g.id}
+              className={`group-row${gDrag?.id === g.id ? ' dragging' : ''}${settle ? ' still' : ''}`}
+              style={{ transform: `translateY(${shiftOf(i, g.id)}px)` }}
+            >
               <span
                 className="drag-handle"
                 aria-label={t('list.dragHandle', { name: g.name })}
                 onPointerDown={(e) => {
+                  if (pending) return;
                   e.currentTarget.setPointerCapture(e.pointerId);
-                  setDrag(g.id);
-                  setDragIds(s.groups.map((x) => x.id));
+                  setGDrag({ id: g.id, from: i, y0: e.clientY, dy: 0, h: e.currentTarget.parentElement!.offsetHeight });
                 }}
-                onPointerMove={(e) => {
-                  const over = document.elementFromPoint(e.clientX, e.clientY)?.closest<HTMLElement>('[data-gid]')?.dataset.gid;
-                  if (!dragIds || !over || over === g.id) return;
-                  const next = dragIds.filter((x) => x !== g.id);
-                  next.splice(dragIds.indexOf(over), 0, g.id);
-                  setDragIds(next);
-                }}
-                onPointerUp={async () => {
-                  if (dragIds) await s.run(() => saveGroupOrder(dragIds));
-                  setDrag(null);
-                  setDragIds(null);
-                }}
-                onPointerCancel={() => { setDrag(null); setDragIds(null); }}
+                onPointerMove={(e) => gDrag?.id === g.id && setGDrag({ ...gDrag, dy: e.clientY - gDrag.y0 })}
+                onPointerUp={dropGroup}
+                onPointerCancel={() => { setGDrag(null); setSettle(null); }}
               >
                 ≡
               </span>
