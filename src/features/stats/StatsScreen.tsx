@@ -1,6 +1,5 @@
 import { useState, type CSSProperties } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Bar, BarChart, Cell, ResponsiveContainer, XAxis } from 'recharts';
 import { RecapSheet } from '../../components/RecapSheet';
 import { Header, MonthCalendar, Sheet } from '../../components/ui';
 import { dayPart, dayRatio, doneOnDay, hourCounts, rangeRate, type DayPart } from '../../domain/stats';
@@ -55,6 +54,7 @@ export function StatsScreen() {
   const hours = hourCounts(list, s.ctx.dayStartsAt, from, today);
   const byPart = Object.fromEntries(PARTS.map((p) => [p, 0])) as Record<DayPart, number>;
   hours.forEach((n, h) => (byPart[dayPart(h)] += n));
+  const maxHour = Math.max(1, ...hours);
 
   return (
     <>
@@ -122,24 +122,14 @@ export function StatsScreen() {
 
         <h2 className="card-label">{t('stats.card.hours')}</h2>
         <section className="card">
-          <div className="chart">
-            <ResponsiveContainer width="100%" height={130}>
-              <BarChart data={hours.map((n, h) => ({ h, n }))} margin={{ top: 8, right: 0, left: 0, bottom: 0 }}>
-                <XAxis
-                  dataKey="h"
-                  ticks={[0, 6, 12, 18]}
-                  interval={0}
-                  padding={{ left: 10, right: 10 }}
-                  tickFormatter={(h) => t('stats.card.hour', { h })}
-                  tick={{ fontSize: 11, fill: 'var(--muted)' }}
-                  axisLine={false}
-                  tickLine={false}
-                />
-                <Bar dataKey="n" radius={[4, 4, 4, 4]} minPointSize={0}>
-                  {hours.map((_, h) => <Cell key={h} fill={PART_COLOR[dayPart(h)]} />)}
-                </Bar>
-              </BarChart>
-            </ResponsiveContainer>
+          {/* 시각별 막대 24개. 차트 라이브러리 없이 CSS로 (ADR-0055) */}
+          <div className="hour-chart" role="img" aria-label={t('stats.card.hours')}>
+            {hours.map((n, h) => (
+              <div key={h} className="hour-col">
+                <i style={{ height: `${(n / maxHour) * 100}%`, background: PART_COLOR[dayPart(h)] }} />
+                {h % 6 === 0 && <span>{t('stats.card.hour', { h })}</span>}
+              </div>
+            ))}
           </div>
           <div className="legend">
             {PARTS.map((p) => (

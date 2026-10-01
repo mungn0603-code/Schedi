@@ -10,7 +10,7 @@
 | 그룹 | 추가, 이름 변경(이름 누르기), 삭제(소속 루틴은 그룹 없음), 순서는 왼쪽 ≡ 끌기(놓으면 바로 저장, ADR-0050). AI로 그룹 정리: 지금 | 제안 나란히, [전체 적용/취소] (ADR-0039) |
 | 휴가 | 목록·삭제, **휴가 추가** 시트: 문장(예: "다음 주 월~수 여행") → AI로 채우기 → 날짜 확인 → 저장. 키가 없으면 날짜만 고른다. 모든 습관에 적용 (ADR-0036, ADR-0042) |
 | 보관된 항목 | 복원, 삭제 |
-| 데이터 | JSON 내보내기, 가져오기(덮어쓰기 전 확인), 마지막 백업 일시. 7일 지나면 백업 안내 |
+| 데이터 | JSON 내보내기, 가져오기(덮어쓰기 전 확인), 마지막 백업 일시. 7일 지나면 백업 안내(주간 리캡에도 뜬다, ADR-0056) |
 | 위험 구역 | 맨 아래. 전체 초기화(확인 2번, API 키만 남김, 알림 구독 해제) (ADR-0042) |
 
 ## 백업 파일
@@ -18,10 +18,11 @@
 - 이름 `habits-backup-YYYY-MM-DD.json`, 스키마 버전 포함
 - 가져오기는 버전을 검사하고, 실패하면 기존 데이터를 유지
 - 앱 시작 시 `navigator.storage.persist()`로 저장 공간 유지 요청
+- 예전 백업 파일도 가져올 수 있다. 없어진 성취 테이블과 옛 필드는 무시된다 (ADR-0054)
 
 ## 핵심 규칙 원본
 
-[SPEC.md](../../SPEC.md) 5.7(설정), 6장(저장·백업). 성취 화면은 ADR-0026으로 없앴다(데이터는 보존). 휴가 설정은 ADR-0036, 그룹은 ADR-0037로 되살렸다
+[SPEC.md](../../SPEC.md) 5.7(설정), 6장(저장·백업). 성취 화면은 ADR-0026으로 없앴고 성취 테이블은 ADR-0054(Dexie v3)로 지웠다. 휴가 설정은 ADR-0036, 그룹은 ADR-0037로 되살렸다
 
 ## 코드 위치
 
@@ -33,8 +34,8 @@
 | `src/domain/vacationDraft.ts` | AI 휴가 기간 검사 `cleanVacation` |
 | `src/services/gemini.ts` | `suggestGroups`, `draftVacation` |
 | `src/domain/groupPlan.ts` | AI 그룹안 검사 `cleanGroupPlan` |
-| `src/db/db.ts` | Dexie 스키마, 기본 설정값 |
-| `src/db/backup.ts` | `exportData`, `importData`, `SCHEMA_VERSION` |
+| `src/db/db.ts` | Dexie 스키마(v3)와 마이그레이션, 기본 설정값 |
+| `src/db/backup.ts` | `exportData`, `importData`, `downloadBackup`, `backupStale`, `SCHEMA_VERSION` |
 | `src/db/actions.ts` | 보관, 삭제, 휴가 추가·삭제, `resetAll`, 그룹 추가·삭제, `applyGroupPlan` |
 | `src/store.tsx` | 데이터 로드, 데이터 변경 시 알림 동기화 |
 | `src/i18n/ko.json`, `src/i18n/en.json` | 화면 문자열 |
@@ -51,4 +52,4 @@
 
 ## 테스트
 
-`src/db/backup.test.ts`: T11(내보내기 → 삭제 → 가져오기), T57(형식 오류), T58(전체 초기화) / `src/domain/groupPlan.test.ts`: T70, `src/db/actions.test.ts`: T71(그룹안 전체 적용) / `src/domain/status.test.ts`: T14(휴가와 스트릭) / `src/domain/vacationDraft.test.ts`: T72
+`src/db/backup.test.ts`: T11(내보내기 → 삭제 → 가져오기), T57(형식 오류), T58(전체 초기화), T85(백업 안내 기준) / `src/db/migrate.test.ts`: T84(v3 마이그레이션) / `src/domain/groupPlan.test.ts`: T70, `src/db/actions.test.ts`: T71(그룹안 전체 적용) / `src/domain/status.test.ts`: T14(휴가와 스트릭) / `src/domain/vacationDraft.test.ts`: T72

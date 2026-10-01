@@ -11,7 +11,7 @@ function hd(o: Partial<Habit>, logs: [number, number][] = []): HabitData {
   const id = o.id ?? 'h';
   return {
     habit: {
-      id, name: '일', icon: '📝', color: '', type: 'todo', startsOn: day(3), endsOn: day(5), secondaryGroupIds: [], streakEnabled: false,
+      id, name: '일', icon: '📝', color: '', type: 'todo', startsOn: day(3), endsOn: day(5), streakEnabled: false,
       excludeFromDailyProgress: false, reminder: off, order: 0, archived: false, createdAt: 0, ...o,
     },
     plans: [{ id: 'p', habitId: id, effectiveFrom: day(1), rule: { kind: 'daily' }, goal: { value: 1, unit: 'check', interval: 'day' } }],

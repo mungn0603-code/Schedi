@@ -50,17 +50,17 @@ export async function duplicateHabit(id: string, suffix: string) {
 }
 
 export async function deleteHabit(id: string) {
-  await db.transaction('rw', [db.habits, db.plans, db.logs, db.dayMarks, db.achievements, db.timers], async () => {
+  await db.transaction('rw', [db.habits, db.plans, db.logs, db.dayMarks, db.timers], async () => {
     await db.habits.delete(id);
-    for (const t of [db.plans, db.logs, db.dayMarks, db.achievements]) await t.where('habitId').equals(id).delete();
+    for (const t of [db.plans, db.logs, db.dayMarks]) await t.where('habitId').equals(id).delete();
     await db.timers.delete(id);
   });
 }
 
-// 기록 초기화: 기록·표시·성취·타이머를 지우고 습관 설정은 남긴다
+// 기록 초기화: 기록·표시·타이머를 지우고 습관 설정은 남긴다
 export async function resetHabitHistory(id: string) {
-  await db.transaction('rw', [db.logs, db.dayMarks, db.achievements, db.timers], async () => {
-    for (const t of [db.logs, db.dayMarks, db.achievements]) await t.where('habitId').equals(id).delete();
+  await db.transaction('rw', [db.logs, db.dayMarks, db.timers], async () => {
+    for (const t of [db.logs, db.dayMarks]) await t.where('habitId').equals(id).delete();
     await db.timers.delete(id);
   });
 }
@@ -83,6 +83,9 @@ export const setCategories = (xs: { id: string; category: string }[]) =>
 // 일정 메모 (ADR-0034). 빈 문자열이면 지운다
 export const setMemo = (id: string, memo: string) => db.habits.update(id, { memo: memo.trim() || undefined });
 
+// 일정 미루기 (ADR-0058): 마감일만 뒤로 옮긴다
+export const postponeTodo = (id: string, endsOn: string) => db.habits.update(id, { endsOn });
+
 export const addVacation = (start: string, end: string) => db.vacations.add({ id: uid(), start, end, habitIds: 'all' });
 export const deleteVacation = (id: string) => db.vacations.delete(id);
 
@@ -99,7 +102,7 @@ export const setArchived = (id: string, archived: boolean) => db.habits.update(i
 
 // 그룹 (ADR-0037). 삭제하면 소속 습관은 그룹 없음으로
 export const addGroup = (name: string, order: number) =>
-  db.groups.add({ id: uid(), name, order, collapsed: false, notificationsEnabled: true });
+  db.groups.add({ id: uid(), name, order, collapsed: false });
 export const saveGroup = (g: Group) => db.groups.put(g);
 export async function deleteGroup(id: string) {
   await db.transaction('rw', db.groups, db.habits, async () => {
@@ -115,7 +118,7 @@ export async function applyGroupPlan(plan: GroupDraft[]) {
     const of = new Map<string, string>();
     for (const [order, g] of plan.entries()) {
       const id = uid();
-      await db.groups.add({ id, name: g.name, order, collapsed: false, notificationsEnabled: true });
+      await db.groups.add({ id, name: g.name, order, collapsed: false });
       for (const h of g.habitIds) of.set(h, id);
     }
     await db.habits.toCollection().modify((h) => {
@@ -184,7 +187,6 @@ export async function addTodos(list: ParsedTodo[], order: number, now: number, t
         ...(rep
           ? { type: 'good' as const, startsOn: start ?? today, ...(until ? { endsOn: until } : {}), ...(routine ? {} : { inSchedule: true }) }
           : { type: 'todo' as const, startsOn: start ?? (date < today ? date : today), endsOn: date, ...(time ? { dueTime: time } : {}), ...(meeting ? { meeting } : {}) }),
-        secondaryGroupIds: [],
         streakEnabled: rep && !!routine,
         excludeFromDailyProgress: false,
         reminder: rep && time ? { enabled: true, mode: 'custom', times: [time] } : { enabled: false, mode: 'auto', times: [] },

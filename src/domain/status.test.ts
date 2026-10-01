@@ -41,7 +41,6 @@ function habit(
       color: '',
       type: opts.type ?? 'good',
       startsOn: day(1),
-      secondaryGroupIds: [],
       streakEnabled: true,
       excludeFromDailyProgress: opts.exclude ?? false,
       reminder: { enabled: false, mode: 'auto', times: [] },

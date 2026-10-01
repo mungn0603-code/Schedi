@@ -1,6 +1,6 @@
 import 'fake-indexeddb/auto';
 import { describe, expect, it } from 'vitest';
-import { exportData, importData } from './backup';
+import { backupStale, exportData, importData } from './backup';
 import { resetAll } from './actions';
 import { db } from './db';
 
@@ -56,4 +56,12 @@ describe('SPEC 8장 Phase 1', () => {
     for (const t of ['habits', 'logs', 'dayMarks', 'vacations', 'events']) expect(await db.table(t).count()).toBe(0);
     expect(await db.settings.get('app')).toEqual({ id: 'app', geminiApiKey: 'k1' });
   });
+});
+
+// T85 백업 안내 (ADR-0056): 백업한 적이 없거나 7일이 넘었을 때만
+it('T85 백업한 지 7일이 넘으면 안내', () => {
+  const day = 24 * 3600_000;
+  expect(backupStale(undefined, 100 * day)).toBe(true);
+  expect(backupStale(93 * day, 100 * day)).toBe(false);
+  expect(backupStale(93 * day - 1, 100 * day)).toBe(true);
 });

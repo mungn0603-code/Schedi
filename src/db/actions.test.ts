@@ -17,7 +17,7 @@ it('그룹 삭제 → 소속 습관은 그룹 없음, 끌어 옮긴 그룹 순�
 
 it('리캡 제안 적용: 오늘부터 새 계획, 알림 시각 변경, 과거 계획 유지 (ADR-0039)', async () => {
   const habit: Habit = {
-    id: 'x', name: 'x', icon: '', color: '', type: 'good', startsOn: '2026-06-01', secondaryGroupIds: [], streakEnabled: true,
+    id: 'x', name: 'x', icon: '', color: '', type: 'good', startsOn: '2026-06-01', streakEnabled: true,
     excludeFromDailyProgress: false, reminder: { enabled: false, mode: 'auto', times: [] }, order: 0, archived: false, createdAt: 0,
   };
   const plan: RepeatPlan = { id: 'px', habitId: 'x', effectiveFrom: '2026-06-01', rule: { kind: 'daily' }, goal: { value: 10, unit: 'count', interval: 'day' } };
@@ -31,7 +31,7 @@ it('리캡 제안 적용: 오늘부터 새 계획, 알림 시각 변경, 과거 
 
 it('AI 그룹안 전체 적용: 기존 그룹 교체, 빠진 루틴은 그룹 없음 (ADR-0039)', async () => {
   await db.groups.clear();
-  await db.groups.add({ id: 'old', name: '옛', order: 0, collapsed: true, notificationsEnabled: true });
+  await db.groups.add({ id: 'old', name: '옛', order: 0, collapsed: true });
   await db.habits.bulkPut([{ id: 'p', order: 0, mainGroupId: 'old' }, { id: 'q', order: 1 }, { id: 'r', order: 2, mainGroupId: 'old' }] as never);
   await applyGroupPlan([{ name: '아침', habitIds: ['q'] }, { name: '운동', habitIds: ['p'] }]);
   const groups = await db.groups.orderBy('order').toArray();

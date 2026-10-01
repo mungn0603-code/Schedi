@@ -29,7 +29,6 @@ export function EditorScreen({ habitId, routine }: { habitId?: string; routine?:
         color: 'orange',
         type: routine ? 'good' : 'todo', // 루틴 페이지에서 열면 매일, 일정 페이지면 한 번 (ADR-0030)
         startsOn: s.ctx.today,
-        secondaryGroupIds: [],
         streakEnabled: true,
         excludeFromDailyProgress: false,
         reminder: { enabled: false, mode: 'auto', times: [] },
@@ -99,7 +98,6 @@ export function EditorScreen({ habitId, routine }: { habitId?: string; routine?:
       ...h,
       name: h.name.trim(),
       endsOn: isTodo ? h.endsOn || h.startsOn : h.endsOn || undefined, // 할 일 마감일 (ADR-0015)
-      secondaryGroupIds: h.secondaryGroupIds.filter((x) => x !== h.mainGroupId),
       timer: isTime ? (h.timer ?? { autoStopAtGoal: true, keepScreenOn: false }) : h.timer,
     };
     if (habit.endsOn && habit.endsOn < habit.startsOn) return setError(t('editor.errDates'));

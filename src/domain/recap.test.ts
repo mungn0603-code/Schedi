@@ -12,7 +12,7 @@ function r(
 ): HabitData {
   return {
     habit: {
-      id, name: id, icon: '', color: '', type: o.todo ? 'todo' : 'good', startsOn: o.start ?? '2026-05-01', secondaryGroupIds: [], streakEnabled: true,
+      id, name: id, icon: '', color: '', type: o.todo ? 'todo' : 'good', startsOn: o.start ?? '2026-05-01', streakEnabled: true,
       excludeFromDailyProgress: false, reminder: { enabled: true, mode: 'custom', times: ['07:00'] }, order: 0, archived: !!o.archived, createdAt: 0,
       ...(o.inSchedule ? { inSchedule: true } : {}),
     },

@@ -66,7 +66,6 @@ export function RecommendScreen() {
           color: 'green',
           type: 'good',
           startsOn: s.ctx.today,
-          secondaryGroupIds: [],
           streakEnabled: true,
           excludeFromDailyProgress: false,
           reminder: { enabled: false, mode: 'auto', times: [] },

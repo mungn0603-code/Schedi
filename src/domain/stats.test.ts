@@ -8,7 +8,7 @@ const at = (d: string, h = 12) => new Date(`${d}T${String(h).padStart(2, '0')}:0
 function item(type: HabitType, startsOn: string, endsOn: string | undefined, logs: number[]): HabitData {
   return {
     habit: {
-      id: 'x', name: 'x', icon: '', color: '', type, startsOn, endsOn, secondaryGroupIds: [], streakEnabled: true,
+      id: 'x', name: 'x', icon: '', color: '', type, startsOn, endsOn, streakEnabled: true,
       excludeFromDailyProgress: false, reminder: { enabled: false, mode: 'auto', times: [] }, order: 0, archived: false, createdAt: 0,
     },
     plans: [{ id: 'p', habitId: 'x', effectiveFrom: startsOn, rule: { kind: 'daily' }, goal: { value: 1, unit: 'check', interval: 'day' } }],

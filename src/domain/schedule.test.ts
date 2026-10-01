@@ -9,7 +9,7 @@ const at = (d: string) => new Date(`${d}T12:00`).getTime();
 function item(id: string, type: HabitType, startsOn: string, endsOn?: string, doneOn?: string): HabitData {
   return {
     habit: {
-      id, name: id, icon: '', color: '', type, startsOn, endsOn, secondaryGroupIds: [], streakEnabled: false,
+      id, name: id, icon: '', color: '', type, startsOn, endsOn, streakEnabled: false,
       excludeFromDailyProgress: false, reminder: { enabled: false, mode: 'auto', times: [] }, order: 0, archived: false, createdAt: 0,
     },
     plans: [{ id: 'p', habitId: id, effectiveFrom: startsOn, rule: { kind: 'daily' }, goal: { value: 1, unit: 'check', interval: 'day' } }],
@@ -57,7 +57,7 @@ describe('scheduleSections (ADR-0026)', () => {
 });
 
 describe('루틴 그룹·정렬·숨기기 (ADR-0037)', () => {
-  const g = (id: string, order: number, collapsed = false): Group => ({ id, name: id, order, collapsed, notificationsEnabled: true });
+  const g = (id: string, order: number, collapsed = false): Group => ({ id, name: id, order, collapsed });
   // a: order 2, 완료 / b: order 0, 1/3 진행 / c: order 1, 기록 없음 / d: 어제 놓침은 오늘과 무관하므로 오늘 건너뜀으로
   function rows() {
     const a = item('a', 'good', '2026-06-01', undefined, '2026-06-10');

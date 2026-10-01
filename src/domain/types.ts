@@ -32,7 +32,6 @@ export interface Habit {
   startsOn: string;
   endsOn?: string;
   mainGroupId?: string;
-  secondaryGroupIds: string[];
   streakEnabled: boolean;
   excludeFromDailyProgress: boolean;
   reminder: { enabled: boolean; mode: 'auto' | 'custom'; times: string[] };
@@ -40,8 +39,6 @@ export interface Habit {
   order: number;
   archived: boolean;
   createdAt: number;
-  templateId?: string; // 추천 템플릿에서 만든 경우 (SPEC 5.10)
-  fromTodo?: { on: string; startsOn: string; endsOn?: string }; // 할 일에서 매일 루틴으로 바꾼 날과 원래 기간 (ADR-0022)
   category?: string; // 한 일 AI 분류 결과 (ADR-0028). 색인 없는 선택 필드
   memo?: string; // 일정 메모·요약. 행을 누르면 보인다 (ADR-0034)
   dueTime?: string; // 할 일의 약속·마감 시각 HH:mm. 없으면 마감일 자정까지 (ADR-0052)
@@ -69,7 +66,6 @@ export interface Group {
   name: string;
   order: number;
   collapsed: boolean;
-  notificationsEnabled: boolean;
 }
 
 export interface Vacation {
@@ -84,17 +80,10 @@ export interface Vacation {
 export type SortMode = 'default' | 'progress' | 'doneLast';
 
 export type RowChart = 'none' | 'bar' | 'grid' | 'line';
-export type ProgressDisplay = 'fill' | 'fillPercent' | 'off';
 
 export type Category = 'health' | 'exercise' | 'study' | 'mind' | 'sleep' | 'tidy' | 'restraint';
 export type TimeOfDay = 'morning' | 'day' | 'evening';
 export type Difficulty = 'easy' | 'medium' | 'hard';
-
-export interface RecommendPrefs {
-  categories: Category[];
-  times: TimeOfDay[];
-  difficulty: Difficulty | 'any';
-}
 
 export interface Settings {
   language: 'ko' | 'en';
@@ -111,10 +100,7 @@ export interface Settings {
   todoHideCompleted: boolean;
   todoHideFailed: boolean;
   todoHideSkipped: boolean;
-  statsSectionOrder: string[];
   rowChart: RowChart;
-  progressDisplay: ProgressDisplay;
-  recommendPrefs: RecommendPrefs;
   pushDeviceId?: string; // 알림을 켠 기기 (ADR-0012)
   calendarToken?: string; // 캘린더 구독 피드 주소의 비밀 토큰 (ADR-0053)
   lastBackupAt?: number;
@@ -133,13 +119,6 @@ export interface AppEvent {
   app?: string;
   ts: number;
   value?: number;
-}
-
-export interface Achievement {
-  id: string; // `${habitId}:${milestone}`
-  habitId: string;
-  milestone: number;
-  achievedAt: number;
 }
 
 export interface TimerState {

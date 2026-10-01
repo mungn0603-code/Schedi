@@ -1,6 +1,5 @@
 import Dexie, { type EntityTable, type Table } from 'dexie';
 import type {
-  Achievement,
   AppEvent,
   DayMark,
   Group,
@@ -20,7 +19,6 @@ export const db = new Dexie('habits') as Dexie & {
   groups: EntityTable<Group, 'id'>;
   vacations: EntityTable<Vacation, 'id'>;
   settings: EntityTable<Settings & { id: 'app' }, 'id'>;
-  achievements: EntityTable<Achievement, 'id'>;
   timers: EntityTable<TimerState, 'habitId'>;
   events: EntityTable<AppEvent, 'id'>;
 };
@@ -38,6 +36,17 @@ db.version(1).stores({
 });
 // v2: 단축어 기록 (ADR-0025). 기존 테이블은 그대로라 옮길 데이터 없음
 db.version(2).stores({ events: 'id, ts' });
+// v3: 쓰지 않는 성취 테이블과 필드 삭제 (ADR-0054)
+db.version(3)
+  .stores({ achievements: null })
+  .upgrade(async (tx) => {
+    const drop = (keys: string[]) => (row: Record<string, unknown>) => {
+      for (const k of keys) delete row[k];
+    };
+    await tx.table('habits').toCollection().modify(drop(['secondaryGroupIds', 'templateId', 'fromTodo']));
+    await tx.table('groups').toCollection().modify(drop(['notificationsEnabled']));
+    await tx.table('settings').toCollection().modify(drop(['statsSectionOrder', 'progressDisplay', 'recommendPrefs']));
+  });
 
 export const TABLES = [
   'habits',
@@ -47,7 +56,6 @@ export const TABLES = [
   'groups',
   'vacations',
   'settings',
-  'achievements',
   'events',
 ] as const;
 // 이 목록의 테이블은 예전 백업 파일에 없어도 빈 목록으로 가져온다
@@ -67,10 +75,7 @@ export const DEFAULT_SETTINGS: Settings = {
   todoHideCompleted: false,
   todoHideFailed: false,
   todoHideSkipped: false,
-  statsSectionOrder: ['insights', 'recap', 'calendar', 'streaks', 'success', 'habitChart', 'overview'],
   rowChart: 'none',
-  progressDisplay: 'fill',
-  recommendPrefs: { categories: [], times: [], difficulty: 'any' },
 };
 
 export const uid = () => crypto.randomUUID();

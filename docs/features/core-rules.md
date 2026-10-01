@@ -40,4 +40,4 @@
 
 ## 테스트
 
-`src/domain/status.test.ts`: T01~T10, T12~T17, T52~T56 (T18 보조 그룹은 ADR-0037로 쓰지 않음. 루틴 그룹은 [schedule](schedule.md))
+`src/domain/status.test.ts`: T01~T10, T12~T17, T52~T56 (T18 보조 그룹은 폐기, ADR-0037·ADR-0054. 루틴 그룹은 [schedule](schedule.md))

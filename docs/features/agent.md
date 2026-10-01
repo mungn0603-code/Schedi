@@ -28,7 +28,7 @@
 |---|---|
 | `src/features/agent/AgentScreen.tsx` | 에이전트 화면 (위 마스코트·이름표, 아래 고정 입력창) |
 | `src/components/Mascot.tsx` | 마스코트 SVG (튜토리얼과 공용) |
-| `src/services/gemini.ts` | Gemini 호출(`organizeTodos`·`classifyTodos`·`suggestRoutines`·`draftHabit`·`recapWeek`·`suggestGroups`), `aiOf`(키·모델), 모델 대체 재시도 |
+| `src/services/gemini.ts` | Gemini 호출(`organizeTodos`·`classifyTodos`·`suggestRoutines`·`draftHabit`·`draftVacation`·`recapWeek`·`suggestGroups`·`breakDown`), `aiOf`(키·모델), 모델 대체 재시도 |
 | `src/domain/todoParse.ts` | 규칙 파서 `parseTodos`, AI 응답 검사 `cleanTodos` |
 | `src/db/actions.ts` | `addTodos` |
 

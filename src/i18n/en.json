@@ -360,7 +360,6 @@
     "body": "You haven't logged this yet."
   },
   "agent": {
-    "title": "Agent",
     "noKey": "Without a key, text is organized by on-device rules (lines/commas, today·tomorrow·weekdays·10/3).",
     "placeholder": "Write your to-dos freely",
     "summaryLabel": "Summary",
@@ -399,7 +398,16 @@
     "placeholder": "Notes (what you decided, what to bring, where…)",
     "notes": "Log notes",
     "done": "Done",
-    "open": "In progress"
+    "open": "In progress",
+    "breakDown": "Break down with AI",
+    "add": "Add steps",
+    "cancel": "Cancel",
+    "steps": "Steps {{done}}/{{total}}",
+    "later": {
+      "today": "Move to today",
+      "tomorrow": "Move to tomorrow",
+      "nextWeek": "Move to next week"
+    }
   },
   "list": {
     "title": "List menu",

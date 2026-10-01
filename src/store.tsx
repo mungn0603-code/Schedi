@@ -7,7 +7,6 @@ import { computeReminders } from './domain/reminders';
 import { syncCalendar } from './services/calendar';
 import { syncPush } from './services/push';
 import type {
-  Achievement,
   AppEvent,
   Ctx,
   DayMark,
@@ -28,7 +27,6 @@ interface Data {
   dayMarks: DayMark[];
   groups: Group[];
   vacations: Vacation[];
-  achievements: Achievement[];
   timers: TimerState[];
   events: AppEvent[];
   settings: Settings;
@@ -47,14 +45,13 @@ const StoreCtx = createContext<Store | null>(null);
 export const useStore = () => useContext(StoreCtx)!;
 
 async function load(): Promise<Data> {
-  const [habits, plans, logs, dayMarks, groups, vacations, achievements, timers, events, s] = await Promise.all([
+  const [habits, plans, logs, dayMarks, groups, vacations, timers, events, s] = await Promise.all([
     db.habits.orderBy('order').toArray(),
     db.plans.toArray(),
     db.logs.orderBy('timestamp').toArray(),
     db.dayMarks.toArray(),
     db.groups.orderBy('order').toArray(),
     db.vacations.toArray(),
-    db.achievements.toArray(),
     db.timers.toArray(),
     db.events.orderBy('ts').toArray(),
     db.settings.get('app'),
@@ -66,7 +63,6 @@ async function load(): Promise<Data> {
     dayMarks,
     groups,
     vacations,
-    achievements,
     timers,
     events,
     settings: { ...DEFAULT_SETTINGS, ...s },
@@ -116,8 +112,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     if (!data || !deviceId) return;
     const id = setTimeout(() => {
       const t = Date.now();
-      // 그룹 화면을 없애 그룹별 알림 끄기는 적용하지 않는다 (ADR-0026)
-      const rows = computeReminders([...index(data).values()], [], data.vacations, makeCtx(data.settings, t), t, i18n.t('push.body'), (h) =>
+      const rows = computeReminders([...index(data).values()], data.vacations, makeCtx(data.settings, t), t, i18n.t('push.body'), (h) =>
         h.dueTime ? i18n.t(h.meeting ? 'push.meeting' : 'push.deadline', { time: h.dueTime }) : i18n.t('push.midnight'),
       );
       syncPush(deviceId, rows).catch((e) => console.warn('push sync', e));
@@ -184,7 +179,8 @@ export function DemoStore({ backup, now = backup.exportedAt, children }: {
       habits: byOrder(raw.habits),
       groups: byOrder(raw.groups),
       timers: [],
-      settings: { ...DEFAULT_SETTINGS, ...raw.settings[0], geminiApiKey: undefined },
+      // 예시 화면에서는 백업 안내를 띄우지 않는다
+      settings: { ...DEFAULT_SETTINGS, ...raw.settings[0], geminiApiKey: undefined, lastBackupAt: now },
     };
     const byId = index(d);
     return { ...d, now, ctx: makeCtx(d.settings, now), list: [...byId.values()], byId, run: async () => {}, setSettings: async () => {} };

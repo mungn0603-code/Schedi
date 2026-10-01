@@ -1,6 +1,6 @@
 import type { TFunction } from 'i18next';
 import { daysUntil } from '../domain/date';
-import type { Goal, RepeatRule } from '../domain/types';
+import type { Goal, Habit, RepeatRule } from '../domain/types';
 
 export const fmtNum = (n: number) => String(Math.round(n * 10) / 10);
 
@@ -31,6 +31,9 @@ export const fmtDuration = (ms: number) => {
   const ss = String(s % 60).padStart(2, '0');
   return hh ? `${hh}:${mm}:${ss}` : `${mm}:${ss}`;
 };
+
+// 할 일의 약속·마감 시각 (ADR-0052): "14:00 미팅" / "23:00 마감". 시각이 없으면 빈 문자열
+export const dueText = (t: TFunction, h: Habit) => (h.dueTime ? `${h.dueTime} ${t(h.meeting ? 'editor.meeting' : 'editor.dueKind')}` : '');
 
 // 2026-09-29 → 09/29
 export const md = (d: string) => d.slice(5).replace('-', '/');

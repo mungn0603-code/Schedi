@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { COLORS, colorOf } from '../../components/palette';
 import { Header, Toggle } from '../../components/ui';
 import { addGroup, deleteGroup, deleteHabit, deleteVacation, resetAll, saveGroup, saveGroupOrder, setArchived } from '../../db/actions';
-import { exportData, importData } from '../../db/backup';
+import { backupStale, downloadBackup, importData } from '../../db/backup';
 import type { Settings } from '../../domain/types';
 import type { GroupDraft } from '../../domain/groupPlan';
 import { isRoutine } from '../../domain/schedule';
@@ -15,8 +15,6 @@ import { disablePush, enablePush, pushSupported } from '../../services/push';
 import { useStore } from '../../store';
 import { GroupSuggest } from './GroupSuggest';
 import { VacationSheet } from './VacationSheet';
-
-const BACKUP_WARN_MS = 7 * 24 * 3600_000; // SPEC 6 [가정]
 
 export function SettingsScreen() {
   const { t, i18n } = useTranslation();
@@ -88,12 +86,7 @@ export function SettingsScreen() {
 
   const doExport = async () => {
     const now = Date.now();
-    const blob = new Blob([JSON.stringify(await exportData(now))], { type: 'application/json' });
-    const a = document.createElement('a');
-    a.href = URL.createObjectURL(blob);
-    a.download = `habits-backup-${format(now, 'yyyy-MM-dd')}.json`;
-    a.click();
-    URL.revokeObjectURL(a.href);
+    await downloadBackup(now);
     await set({ lastBackupAt: now });
   };
 
@@ -115,7 +108,7 @@ export function SettingsScreen() {
     setMsg(t('settings.resetDone'));
   };
 
-  const stale = !st.lastBackupAt || s.now - st.lastBackupAt > BACKUP_WARN_MS;
+  const stale = backupStale(st.lastBackupAt, s.now);
 
   return (
     <>

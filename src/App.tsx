@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { colorOf } from './components/palette';
 import { RecapSheet } from './components/RecapSheet';
+import { backupStale } from './db/backup';
 import { weekKey, weekRecap } from './domain/recap';
 import { AgentScreen } from './features/agent/AgentScreen';
 import { EditorScreen } from './features/editor/EditorScreen';
@@ -53,7 +54,11 @@ export default function App() {
   const week = weekKey(s.ctx);
   // 튜토리얼 (ADR-0044): 처음(기록 없음)이거나 다시 보기. 도중에는 리캡을 띄우지 않는다
   const tour = s.settings.tutorialDone === false || (s.settings.tutorialDone === undefined && !s.habits.length);
-  const recapDue = !tour && s.settings.lastRecapWeek !== week && weekRecap(s.list, s.vacations, s.ctx).habits.length > 0;
+  // 루틴이 없어도 백업이 밀렸으면 띄워 백업을 권한다 (ADR-0056)
+  const recapDue =
+    !tour &&
+    s.settings.lastRecapWeek !== week &&
+    (weekRecap(s.list, s.vacations, s.ctx).habits.length > 0 || (s.habits.length > 0 && backupStale(s.settings.lastBackupAt, s.now)));
 
   const { theme, accentColor } = s.settings;
   useEffect(() => {

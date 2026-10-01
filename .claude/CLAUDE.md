@@ -1,8 +1,8 @@
-# CLAUDE.md: 습관 트래커 PWA 작업 규칙
+# CLAUDE.md: Schedi (일정·루틴 PWA) 작업 규칙
 
 ## 1. 프로젝트
 
-- 개인용 습관 트래커 웹앱(PWA). 기능·동작 기준은 iOS 앱 Grit(GrittyApps)의 공개 자료
+- 개인용 일정·루틴 관리 웹앱(PWA), 앱 이름 Schedi. 일정 관리가 중심이고 루틴은 보조 (ADR-0017). 루틴 판정 규칙의 기준은 iOS 앱 Grit(GrittyApps)의 공개 자료
 - 사용자 1명. iPhone Safari에서 "홈 화면에 추가"로 설치해 사용
 - 상세 명세: `SPEC.md`. 명세와 코드가 충돌하면 명세 우선, 명세 변경은 사용자 승인 후
 
@@ -14,7 +14,7 @@
 |---|---|
 | 프레임워크 | React + TypeScript + Vite |
 | 저장소 | IndexedDB (Dexie). 서버·로그인·외부 전송 없음 |
-| 차트 | Recharts |
+| 차트 | 직접 그린 CSS·SVG. 차트 라이브러리 없음 (ADR-0055) |
 | PWA | vite-plugin-pwa (오프라인 실행, 홈 화면 아이콘) |
 | 다국어 | i18next, `ko`·`en` 두 개 |
 | 날짜 계산 | date-fns (가정. 대체 시 ADR) |
@@ -49,7 +49,7 @@
 ## 6. 금지
 
 - "Grit" 이름, 원본 아이콘·그래픽·스크린샷 사용
-- 서버, 계정, 분석 도구, 외부 API 호출 추가 (예외: ADR-0012 푸시 알림 서버, ADR-0014 에이전트 탭 Gemini API, ADR-0028 한 일 AI 분류, ADR-0032 루틴 AI 추천, ADR-0053 캘린더 구독 피드. 범위를 넓히려면 새 ADR과 승인)
+- 서버, 계정, 분석 도구, 외부 API 호출 추가 (예외: ADR-0012 푸시 알림 서버, ADR-0014 에이전트 탭 Gemini API, ADR-0028 한 일 AI 분류, ADR-0032 루틴 AI 추천, ADR-0053 캘린더 구독 피드, ADR-0057 AI로 단계 나누기. 범위를 넓히려면 새 ADR과 승인)
 - 명세에 없는 기능 선제 구현
 
 ## 7. 폴더 구조
@@ -58,8 +58,8 @@
 src/
   domain/        # 순수 로직 + 테스트 (UI·DB·네트워크 없음)
   db/            # Dexie 스키마, 저장 함수, 백업
-  services/      # 외부 연동 (gemini.ts, push.ts)
-  features/      # 탭·화면별: schedule, agent, editor, detail, recommend, stats, timer, settings
+  services/      # 외부 연동 (gemini.ts, push.ts, calendar.ts)
+  features/      # 탭·화면별: schedule, agent, editor, detail, recommend, stats, timer, settings, tutorial
   components/    # 두 화면 이상이 쓰는 UI와 표시 형식
   i18n/          # ko.json, en.json
 docs/adr/        # 결정 기록

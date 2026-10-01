@@ -60,6 +60,8 @@ h3 { font-size: 13px; color: var(--muted); margin: 12px 0 6px; }
 .hint { color: var(--muted); font-size: 13px; margin: 4px 0; }
 .error { color: var(--danger); }
 .warn { color: var(--accent); }
+.recap-backup { margin: 12px 0 4px; }
+.recap-backup p { margin: 0 0 8px; font-size: 14px; }
 
 /* ring */
 .ring { position: relative; display: inline-flex; align-items: center; justify-content: center; flex: none; }
@@ -175,7 +177,12 @@ a.btn { text-decoration: none; text-align: center; }
 .log-list { list-style: none; padding: 0; margin: 0; }
 .log-list li { display: grid; grid-template-columns: 1fr auto; gap: 2px 8px; padding: 10px 0; border-bottom: 1px solid var(--card); }
 .log-list em { grid-column: 1 / -1; color: var(--muted); font-size: 13px; }
-.chart { margin: 8px 0; }
+/* 완료 시간대 막대 (ADR-0055): 높이가 바뀌면 부드럽게 자란다 */
+.hour-chart { display: flex; align-items: flex-end; gap: 2px; height: 104px; margin: 8px 0 22px; }
+.hour-col { position: relative; flex: 1; height: 100%; display: flex; align-items: flex-end; }
+.hour-col i { width: 100%; min-height: 0; border-radius: 3px; transform-origin: bottom; animation: bar-up 0.4s cubic-bezier(0.2, 0.9, 0.3, 1.15) both; transition: height 0.35s cubic-bezier(0.2, 0.9, 0.3, 1.15); }
+.hour-col span { position: absolute; top: 100%; left: 0; margin-top: 5px; font-size: 11px; color: var(--muted); white-space: nowrap; }
+@media (prefers-reduced-motion: reduce) { .hour-col i { animation: none; transition: none; } }
 
 .calendar { margin: 8px 0; }
 .calendar-head { display: flex; justify-content: space-between; align-items: center; }
@@ -338,6 +345,22 @@ body.kb-open .composer { padding-bottom: 8px; }
 .memo-input { width: 100%; box-sizing: border-box; resize: vertical; margin-bottom: 10px; }
 .agent-list li span small.agent-memo, .stat-list li span small.agent-memo { display: block; margin-top: 2px; white-space: pre-line; font-size: 12px; color: var(--muted); }
 .memo-save { width: 100%; }
+/* 메모 보기 (ADR-0057): 단계 줄은 누르면 체크가 차오른다 */
+.memo-view { margin-bottom: 10px; }
+.memo-view p { margin: 0 0 6px; white-space: pre-wrap; overflow-wrap: anywhere; }
+.memo-step { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 44px; padding: 6px 4px; text-align: left; border-radius: 10px; transition: background 0.15s, opacity 0.25s; }
+.memo-step:active { background: var(--card2); }
+.memo-step i { flex: none; width: 24px; height: 24px; border-radius: 50%; border: 2px solid var(--muted); display: flex; align-items: center; justify-content: center; font-style: normal; font-size: 14px; font-weight: 700; color: #000; transition: background 0.2s, border-color 0.2s, transform 0.25s cubic-bezier(0.2, 0.9, 0.3, 1.4); }
+.memo-step.done i { background: var(--st-done); border-color: var(--st-done); transform: scale(1.08); }
+.memo-step span { overflow-wrap: anywhere; transition: color 0.2s; }
+.memo-step.done span { color: var(--muted); text-decoration: line-through; }
+.memo-tools { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 12px; }
+.memo-tools .chip { background: var(--card2); padding: 9px 14px; transition: transform 0.12s, opacity 0.2s; }
+.memo-tools .chip:active { transform: scale(0.96); }
+.memo-draft { margin-bottom: 10px; animation: pop-in 0.2s ease-out; }
+.memo-draft ul { margin: 0 0 4px; padding-left: 18px; }
+.memo-draft li { margin: 4px 0; }
+@media (prefers-reduced-motion: reduce) { .memo-step, .memo-step i, .memo-step span, .memo-tools .chip, .memo-draft { transition: none; animation: none; } }
 
 /* 튜토리얼 (ADR-0044): 어두운 막 네 조각 + 밝힌 곳 테두리, 말풍선, 예시 통계 */
 .tour-dim { position: fixed; z-index: 60; background: rgba(0, 0, 0, 0.75); }

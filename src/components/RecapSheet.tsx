@@ -4,6 +4,7 @@ import type { TFunction } from 'i18next';
 import { md, ruleText, unitLabel } from './format';
 import { Sheet } from './ui';
 import { applyChange } from '../db/actions';
+import { backupStale, downloadBackup } from '../db/backup';
 import { weekRecap, type Change, type RecapAi, type RecapHabit } from '../domain/recap';
 import { useNav } from '../nav';
 import { aiOf, recapWeek, type AgentError } from '../services/gemini';
@@ -52,6 +53,13 @@ export function RecapSheet({ onClose }: { onClose: () => void }) {
     if (!hd) return;
     await s.run(() => applyChange(hd, sg.change, s.ctx.today));
     setState({ ...state, [i]: 'applied' });
+  };
+
+  // 한 주에 한 번 뜨는 김에 백업도 챙긴다. 데이터가 이 기기에만 있어서다 (ADR-0056)
+  const backup = async () => {
+    const now = Date.now();
+    await downloadBackup(now);
+    await s.setSettings({ lastBackupAt: now });
   };
 
   const byId = new Map(recap.habits.map((h) => [h.id, h]));
@@ -117,6 +125,12 @@ export function RecapSheet({ onClose }: { onClose: () => void }) {
             })}
           </ul>
         </>
+      )}
+      {backupStale(s.settings.lastBackupAt, s.now) && (
+        <div className="card recap-backup">
+          <p className="warn">{t(s.settings.lastBackupAt ? 'settings.backupWarn' : 'settings.backupNever')}</p>
+          <button className="btn" onClick={backup}>{t('settings.export')}</button>
+        </div>
       )}
       <button className="sheet-item" onClick={onClose}>{t('common.ok')}</button>
     </Sheet>

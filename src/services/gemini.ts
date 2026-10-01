@@ -3,6 +3,7 @@ import { addDays, eachDay, periodOf } from '../domain/date';
 import { cleanGroupPlan, type GroupDraft } from '../domain/groupPlan';
 import { cleanHabitDraft, type HabitDraft } from '../domain/habitDraft';
 import { cleanRecap, type RecapAi, type WeekRecap } from '../domain/recap';
+import { cleanSteps } from '../domain/steps';
 import { cleanTodos, type ParsedTodo } from '../domain/todoParse';
 import { cleanVacation, type VacationDraft } from '../domain/vacationDraft';
 import type { Settings } from '../domain/types';
@@ -216,6 +217,27 @@ export async function draftVacation(ai: Ai, text: string, today: string, weekSta
   const v = cleanVacation(await generate(ai, prompt, VACATION_SCHEMA));
   if (!v) throw 'failed' satisfies AgentError;
   return v;
+}
+
+// 할 일을 작은 단계로 나누기 (ADR-0057). 보내는 것은 그 일정의 이름과 메모뿐
+const STEPS_SCHEMA = {
+  type: 'object',
+  properties: { steps: { type: 'array', items: { type: 'string' }, description: '바로 시작할 수 있는 작은 단계. 3~6개, 한 줄에 하나' } },
+  required: ['steps'],
+};
+
+export async function breakDown(ai: Ai, name: string, memo: string, lang: string): Promise<string[]> {
+  const prompt = [
+    '아래 할 일을 바로 시작할 수 있는 작은 단계 3~6개로 나눠라. 하는 순서대로.',
+    `- ${lang === 'ko' ? '한국어' : 'English'}로, 한 단계는 20자 안팎의 짧은 말 (예: "자료 3개 찾기", "목차 잡기").`,
+    '- 메모에 이미 있는 단계("· "나 "✓ "로 시작하는 줄)와 겹치지 않게. 번호나 글머리표는 붙이지 않는다.',
+    '',
+    `할 일: ${name}`,
+    `메모: ${memo.slice(0, MAX_INPUT) || '없음'}`,
+  ].join('\n');
+  const steps = cleanSteps(((await generate(ai, prompt, STEPS_SCHEMA)) as { steps?: unknown })?.steps, memo);
+  if (!steps) throw 'failed' satisfies AgentError;
+  return steps;
 }
 
 // AI C: 주간 리캡 (ADR-0039). 숫자는 코드가 계산한 값만 주고 AI는 요약·제안만 한다

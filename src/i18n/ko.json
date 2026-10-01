@@ -360,7 +360,6 @@
     "body": "아직 기록하지 않았어요."
   },
   "agent": {
-    "title": "에이전트",
     "noKey": "키가 없으면 기기 안 규칙으로 정리합니다 (줄바꿈·쉼표 구분, 오늘·내일·요일·10/3 인식).",
     "placeholder": "할 일을 편하게 적으세요",
     "summaryLabel": "요약",
@@ -399,7 +398,16 @@
     "placeholder": "메모·요약 (무엇을 하기로 했는지, 준비물, 장소 등)",
     "notes": "기록 메모",
     "done": "완료",
-    "open": "진행 중"
+    "open": "진행 중",
+    "breakDown": "AI로 단계 나누기",
+    "add": "단계 추가",
+    "cancel": "취소",
+    "steps": "단계 {{done}}/{{total}}",
+    "later": {
+      "today": "오늘로 미루기",
+      "tomorrow": "내일로 미루기",
+      "nextWeek": "다음 주로 미루기"
+    }
   },
   "list": {
     "title": "목록 메뉴",

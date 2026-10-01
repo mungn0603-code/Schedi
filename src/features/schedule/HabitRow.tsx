@@ -1,7 +1,7 @@
 import { useRef, useState, type CSSProperties } from 'react';
 import type { TFunction } from 'i18next';
 import { useTranslation } from 'react-i18next';
-import { ddayText, goalText, md, ruleText } from '../../components/format';
+import { ddayText, dueText, goalText, md, ruleText } from '../../components/format';
 import { colorOf } from '../../components/palette';
 import { Ring } from '../../components/ui';
 import { addLog, deleteLogs } from '../../db/actions';
@@ -9,6 +9,7 @@ import { logicalDate, timestampFor } from '../../domain/date';
 import { isRoutine, rowChartOf } from '../../domain/schedule';
 import { recentDays } from '../../domain/stats';
 import { periods, progressOf, streak, type Period } from '../../domain/status';
+import { stepCount } from '../../domain/steps';
 import type { HabitData } from '../../domain/types';
 import { useNav } from '../../nav';
 import { useStore } from '../../store';
@@ -76,14 +77,15 @@ export function HabitRow({ hd, period, date, onMenu, onOpen }: {
   const future = date > s.ctx.today;
   const step = goal.unit === 'hours' ? 0.25 : 1;
   const dragSum = dragFrac === null ? period.sum : Math.round((dragFrac * goal.value) / step) * step;
-  const display = s.settings.progressDisplay;
+  const steps = stepCount(habit.memo);
   const sub = [
     habit.type === 'todo' ? todoText(t, habit.startsOn, habit.endsOn ?? habit.startsOn, s.ctx.today, st) : ruleText(t, period.plan.rule),
+    habit.type === 'todo' && dueText(t, habit),
     habit.type !== 'todo' && goalText(t, goal, dragSum),
     // 주기 일정은 시각·종료일 (ADR-0033)
     habit.inSchedule && habit.reminder.mode === 'custom' && habit.reminder.times[0],
     habit.inSchedule && habit.endsOn && `~${md(habit.endsOn)}`,
-    display === 'fillPercent' && `${Math.round(Math.min(1, frac) * 100)}%`,
+    steps.total > 0 && t('memo.steps', steps),
   ].filter(Boolean).join(', ');
 
   // 오른쪽 드래그로 진행량 올리기 (SPEC 4.8, ADR-0009). 차이만큼 Log 1건
@@ -153,7 +155,7 @@ export function HabitRow({ hd, period, date, onMenu, onOpen }: {
       onPointerCancel={reset}
       onContextMenu={(e) => e.preventDefault()}
     >
-      {display !== 'off' && <div className="fill" style={{ width: `${Math.min(1, frac) * 100}%` }} />}
+      <div className="fill" style={{ width: `${Math.min(1, frac) * 100}%` }} />
       <span className="habit-icon">{habit.icon}</span>
       <div className="habit-text">
         <div className="habit-name">{habit.name}</div>
