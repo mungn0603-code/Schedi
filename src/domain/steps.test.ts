@@ -25,11 +25,11 @@ describe('메모 안의 단계 (ADR-0057)', () => {
 });
 
 describe('일정 미루기 (ADR-0058)', () => {
-  it('T88 지금 마감일보다 뒤인 날만 고를 수 있다', () => {
-    const keys = (endsOn: string) => postponeOptions(endsOn, '2026-06-10').map((o) => `${o.key} ${o.date}`);
-    expect(keys('2026-06-08')).toEqual(['today 2026-06-10', 'tomorrow 2026-06-11', 'nextWeek 2026-06-17']);
-    expect(keys('2026-06-10')).toEqual(['tomorrow 2026-06-11', 'nextWeek 2026-06-17']);
-    expect(keys('2026-06-12')).toEqual(['nextWeek 2026-06-17']);
-    expect(keys('2026-06-30')).toEqual([]);
+  it('T88 오늘부터 1~7일 뒤, 지금 마감일보다 뒤인 날만 고를 수 있다', () => {
+    const days = (endsOn: string) => postponeOptions(endsOn, '2026-06-10').map((d) => d.slice(8));
+    expect(days('2026-06-08')).toEqual(['11', '12', '13', '14', '15', '16', '17']); // 오늘부터 1~7일 뒤
+    expect(days('2026-06-10')).toEqual(['11', '12', '13', '14', '15', '16', '17']);
+    expect(days('2026-06-14')).toEqual(['15', '16', '17']);
+    expect(days('2026-06-17')).toEqual([]);
   });
 });

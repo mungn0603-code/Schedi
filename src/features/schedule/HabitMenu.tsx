@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Sheet } from '../../components/ui';
+import { Fold, Sheet } from '../../components/ui';
 import { addLog, deleteHabit, deleteLogs, duplicateHabit, resetHabitHistory, setArchived, setMark } from '../../db/actions';
 import { logicalDate, timestampFor } from '../../domain/date';
 import { chatGptUrl, CLAUDE_URL, startPrompt } from '../../domain/launch';
@@ -142,7 +142,7 @@ export function HabitMenu({ hd, period, date, onClose }: { hd: HabitData; period
       </div>
       <button className="sheet-item" onClick={go(() => nav.go({ name: 'detail', habitId: id }))}>📈 {t('menu.stats')}</button>
       <button className="sheet-item" onClick={() => setMore(!more)} aria-expanded={more}>⋯ {t('menu.more')}</button>
-      {more && (
+      <Fold open={more}>
         <button
           className="sheet-item"
           disabled={future}
@@ -153,7 +153,7 @@ export function HabitMenu({ hd, period, date, onClose }: { hd: HabitData; period
         >
           {t('menu.enterValue')}
         </button>
-      )}
+      </Fold>
     </Sheet>
   );
 }

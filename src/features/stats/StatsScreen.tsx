@@ -2,7 +2,7 @@ import { useState, type CSSProperties } from 'react';
 import { useTranslation } from 'react-i18next';
 import { RecapSheet } from '../../components/RecapSheet';
 import { Header, MonthCalendar, Sheet } from '../../components/ui';
-import { dayPart, dayRatio, doneOnDay, hourCounts, rangeRate, type DayPart } from '../../domain/stats';
+import { dayPart, dayRatio, doneOnDay, hourCounts, rangeRate, shortfalls, type DayPart } from '../../domain/stats';
 import { addDays } from '../../domain/date';
 import { bestDayStreak, bestStreak, dayStreak, doneDays, periods, streak } from '../../domain/status';
 import { useStore } from '../../store';
@@ -16,6 +16,7 @@ const PARTS: DayPart[] = ['morning', 'afternoon', 'evening', 'night'];
 const PART_COLOR: Record<DayPart, string> = { morning: '#ff9f0a', afternoon: '#0a84ff', evening: '#bf5af2', night: '#5e5ce6' };
 const DONE = '#30c85a';
 const MISSED = '#ff9f0a';
+const MAX_GAP_ROWS = 8; // 한 화면에 들어오게 [가정]
 
 // 통계: 카드뉴스 한 화면 (ADR-0027)
 export function StatsScreen() {
@@ -55,6 +56,7 @@ export function StatsScreen() {
   const byPart = Object.fromEntries(PARTS.map((p) => [p, 0])) as Record<DayPart, number>;
   hours.forEach((n, h) => (byPart[dayPart(h)] += n));
   const maxHour = Math.max(1, ...hours);
+  const gaps = picked ? [] : shortfalls(all, s.vacations, s.ctx, from).slice(0, MAX_GAP_ROWS);
 
   return (
     <>
@@ -102,6 +104,47 @@ export function StatsScreen() {
             <span><i style={{ background: MISSED }} />{t('stats.card.missed', { n: rate.total - rate.done })}</span>
           </div>
         </section>
+
+        {/* 완료·미완료 분석 (ADR-0060): 어디가 모자랐는지 표 하나로. 줄을 누르면 그 항목 통계 */}
+        {!picked && (
+          <>
+            <h2 className="card-label">{t('stats.gap.title')}</h2>
+            <section className="card">
+              {!gaps.length ? (
+                <p className="muted">{t('stats.gap.none')}</p>
+              ) : (
+                <table className="gap-table">
+                  <thead>
+                    <tr>
+                      <th>{t('stats.gap.item')}</th>
+                      <th>{t('stats.gap.done')}</th>
+                      <th>{t('stats.gap.missed')}</th>
+                      <th>{t('stats.gap.lack')}</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {gaps.map((g) => (
+                      <tr key={g.id ?? 'todos'} onClick={() => setSel(g.id ?? 'todos')}>
+                        <td>{g.icon} {g.id ? g.name : t('stats.todos.title')}</td>
+                        <td className="num ok">{g.done}</td>
+                        <td className={g.missed ? 'num bad' : 'num'}>{g.missed}</td>
+                        <td className="lack">
+                          {!g.missed
+                            ? t('stats.gap.fine')
+                            : !g.id
+                              ? t('stats.gap.overdue')
+                              : g.weakDows.length
+                                ? t('stats.gap.dows', { days: g.weakDows.map((d) => t(`dow.${d}`)).join('·') })
+                                : t('stats.gap.short')}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              )}
+            </section>
+          </>
+        )}
 
         <h2 className="card-label">{t('stats.card.streak')}</h2>
         <section className="card big-card">

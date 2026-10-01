@@ -1,4 +1,4 @@
-import { type ReactNode } from 'react';
+import { useLayoutEffect, useRef, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { addDays, dayOfWeek } from '../domain/date';
 
@@ -56,12 +56,44 @@ export function Header({ title, onBack, left, right }: {
   );
 }
 
+const SHEET_CLOSE_MS = 240; // CSS sheet-down보다 조금 길게
+
+// 어느 버튼으로 닫아도 같은 움직임이 되도록, 사라질 때 사본을 남겨 아래로 미끄러뜨린다 (ADR-0061)
 export function Sheet({ onClose, children }: { onClose: () => void; children: ReactNode }) {
+  const ref = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const el = ref.current!;
+    return () => {
+      if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+      const ghost = el.cloneNode(true) as HTMLElement;
+      const scroll = el.querySelector('.sheet')?.scrollTop ?? 0;
+      const texts = [...el.querySelectorAll('textarea')].map((x) => x.value); // 사본은 입력한 글을 따라오지 않는다
+      // 개발 모드의 가짜 재실행에서는 원본이 그대로 남아 있으므로 건너뛴다
+      queueMicrotask(() => {
+        if (el.isConnected) return;
+        ghost.classList.add('closing');
+        ghost.inert = true;
+        ghost.querySelectorAll('textarea').forEach((x, i) => (x.value = texts[i]));
+        document.body.append(ghost);
+        ghost.querySelector('.sheet')!.scrollTop = scroll;
+        setTimeout(() => ghost.remove(), SHEET_CLOSE_MS);
+      });
+    };
+  }, []);
   return (
-    <div className="sheet-backdrop" onClick={onClose}>
+    <div className="sheet-backdrop" ref={ref} onClick={onClose}>
       <div className="sheet" onClick={(e) => e.stopPropagation()} role="dialog">
         {children}
       </div>
+    </div>
+  );
+}
+
+// 접었다 펴기: 높이가 부드럽게 변한다. 접힌 동안 안쪽은 누를 수 없다 (ADR-0061)
+export function Fold({ open, children }: { open: boolean; children: ReactNode }) {
+  return (
+    <div className={open ? 'fold open' : 'fold'} inert={!open}>
+      <div>{children}</div>
     </div>
   );
 }

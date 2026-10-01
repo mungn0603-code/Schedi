@@ -147,7 +147,7 @@ h3 { font-size: 13px; color: var(--muted); margin: 12px 0 6px; }
 .swatches { display: flex; flex-wrap: wrap; gap: 10px; }
 .swatches button { width: 32px; height: 32px; border-radius: 50%; }
 .swatches button.on { outline: 3px solid var(--text); outline-offset: 2px; }
-.swatches.pop { background: var(--card); border-radius: 12px; padding: 12px; margin: -2px 0 12px; animation: pop-in 0.18s ease-out; }
+.swatches.pop { background: var(--card); border-radius: 12px; padding: 12px; margin: -2px 0 12px; }
 @keyframes pop-in { from { opacity: 0; transform: scale(0.96); } }
 .swatch-now { width: 30px; height: 30px; border-radius: 50%; flex: none; box-shadow: 0 0 0 2px var(--card), 0 0 0 3px var(--card2); }
 /* 버튼 여러 개는 한 줄에 간격을 두고 나눈다 (ADR-0042) */
@@ -233,10 +233,29 @@ button.cal-day:disabled { opacity: 1; }
 .habit-row.pressing { transform: scale(0.96); transition: transform 0.5s ease-in; }
 .habit-row.todo { touch-action: pan-x pan-y; }
 .sheet-backdrop { animation: fade-in 0.2s ease-out; }
-.sheet { animation: sheet-up 0.28s cubic-bezier(0.2, 0.9, 0.3, 1.1); }
+.sheet { animation: sheet-up 0.34s cubic-bezier(0.2, 0.9, 0.25, 1.06); }
+/* 닫힐 때 (ADR-0061): 사본이 아래로 미끄러지며 흐려진다. 일정 탭 ☰ 메뉴와 같은 결 */
+.sheet-backdrop.closing { animation: fade-out 0.22s ease-in both; pointer-events: none; }
+.sheet-backdrop.closing .sheet { animation: sheet-down 0.22s ease-in both; }
+@keyframes fade-out { to { opacity: 0; } }
+@keyframes sheet-down { to { transform: translateY(100%); } }
+
+/* 접었다 펴기 (ADR-0061): 높이는 grid 행으로, 내용은 살짝 내려오며 나타난다 */
+.fold { display: grid; grid-template-rows: 0fr; opacity: 0; transition: grid-template-rows 0.32s cubic-bezier(0.2, 0.9, 0.3, 1), opacity 0.22s ease-out; }
+.fold > div { overflow: hidden; min-height: 0; transform: translateY(-6px); transition: transform 0.32s cubic-bezier(0.2, 0.9, 0.3, 1); }
+.fold.open { grid-template-rows: 1fr; opacity: 1; }
+.fold.open > div { transform: none; }
+.chev { display: inline-block; transition: transform 0.28s cubic-bezier(0.2, 0.9, 0.3, 1.2); }
+.chev.open, .fold-btn.open .chev { transform: rotate(90deg); }
+
+/* 화면·탭이 바뀔 때 살짝 떠오르듯 나타난다 */
+.screen { animation: fade-in 0.22s ease-out; }
+.btn, .chip, .text-btn, .icon-btn, .pick, .sheet-item { transition: transform 0.12s ease-out, background 0.15s, opacity 0.2s; }
+.btn:active, .pick:active { transform: scale(0.97); }
+.chip:active, .icon-btn:active { transform: scale(0.94); }
 @keyframes fade-in { from { opacity: 0; } }
 @keyframes sheet-up { from { transform: translateY(100%); } }
-@media (prefers-reduced-motion: reduce) { .habit-row, .group-row, .sheet, .sheet-backdrop { animation: none; transition: none; } }
+@media (prefers-reduced-motion: reduce) { .habit-row, .group-row, .sheet, .sheet-backdrop, .screen { animation: none; transition: none; } .fold, .fold > div, .chev, .btn, .chip, .text-btn, .icon-btn, .pick, .sheet-item { transition: none; } }
 
 /* 통계 기간 전환, 에이전트 키 입력칸 */
 .content > .segmented { margin-bottom: 12px; }
@@ -306,6 +325,19 @@ body.kb-open .composer { padding-bottom: 8px; }
 .big-head > div { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .big-head b { font-size: 30px; line-height: 1.1; }
 .big-icon { width: 52px; height: 52px; flex: none; display: grid; place-items: center; border-radius: 14px; background: var(--card2); font-size: 24px; }
+/* 완료·미완료 분석 표 (ADR-0060) */
+.gap-table { width: 100%; border-collapse: collapse; font-size: 14px; }
+.gap-table th { font-size: 12px; font-weight: 600; color: var(--muted); text-align: left; padding: 0 4px 8px; white-space: nowrap; }
+.gap-table td { padding: 10px 4px; border-top: 1px solid var(--card2); vertical-align: middle; }
+.gap-table td:first-child { max-width: 0; width: 46%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.gap-table th:nth-child(2), .gap-table th:nth-child(3), .gap-table .num { text-align: right; font-variant-numeric: tabular-nums; }
+.gap-table .ok { color: var(--st-done); font-weight: 700; }
+.gap-table .bad { color: var(--st-fail); font-weight: 700; }
+.gap-table .lack { color: var(--muted); font-size: 13px; padding-left: 12px; white-space: nowrap; }
+.gap-table th:last-child { padding-left: 12px; }
+.gap-table tbody tr { cursor: pointer; transition: background 0.15s; }
+.gap-table tbody tr:active { background: var(--card2); }
+.recap-ai h3 { margin: 14px 0 6px; }
 .split-bar { display: flex; height: 10px; border-radius: 5px; overflow: hidden; background: var(--card2); gap: 2px; }
 .legend { display: flex; flex-wrap: wrap; gap: 4px 14px; margin-top: 10px; font-size: 13px; color: var(--muted); }
 .legend span { display: inline-flex; align-items: center; gap: 6px; }
@@ -355,6 +387,14 @@ body.kb-open .composer { padding-bottom: 8px; }
 .memo-step span { overflow-wrap: anywhere; transition: color 0.2s; }
 .memo-step.done span { color: var(--muted); text-decoration: line-through; }
 .memo-tools { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 12px; }
+.fold-btn.open { background: color-mix(in srgb, var(--accent) 22%, var(--card2)) !important; }
+/* 미루기 날짜 (ADR-0061): 1~7일 뒤를 한 줄로 */
+.day-pick { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; padding: 2px 0 12px; }
+.day-pick button { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 8px 0; border-radius: 12px; background: var(--card2); transition: transform 0.12s ease-out, background 0.15s; }
+.day-pick button:active { transform: scale(0.94); background: var(--accent); color: #000; }
+.day-pick b { font-size: 17px; }
+.day-pick small { font-size: 11px; color: var(--muted); }
+.day-pick button:active small { color: inherit; }
 .memo-tools .chip { background: var(--card2); padding: 9px 14px; transition: transform 0.12s, opacity 0.2s; }
 .memo-tools .chip:active { transform: scale(0.96); }
 .memo-draft { margin-bottom: 10px; animation: pop-in 0.2s ease-out; }

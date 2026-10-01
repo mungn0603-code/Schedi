@@ -11,17 +11,18 @@ import { aiOf, recapWeek, type AgentError } from '../services/gemini';
 import { useStore } from '../store';
 
 // 바꿀 내용은 AI 문장이 아니라 코드가 만든다 (적용될 값과 같게)
-function changeText(t: TFunction, c: Change, h: RecapHabit) {
+function changeText(t: TFunction, c: Change, h?: RecapHabit) {
   return [
     c.days && t('recap.days', { days: ruleText(t, c.days.length === 7 ? { kind: 'daily' } : { kind: 'weekdays', days: c.days }) }),
     c.time && t('recap.time', { time: c.time }),
-    c.goal && t('recap.goal', { from: h.goal, to: c.goal, unit: unitLabel(t, { value: c.goal, unit: h.unit, interval: 'day' }) }),
+    c.goal && h && t('recap.goal', { from: h.goal, to: c.goal, unit: unitLabel(t, { value: c.goal, unit: h.unit, interval: 'day' }) }),
+    c.due && t('recap.due', { date: md(c.due) }),
   ]
     .filter(Boolean)
     .join(' · ');
 }
 
-// 주간 리캡 (ADR-0039): 지난주 루틴별 달성률·건너뜀(코드 계산) + AI 요약·변경 제안 [적용/무시]
+// 회고 (ADR-0039, ADR-0059): 지난주~오늘 루틴별 달성률·건너뜀과 일정 완료·놓침(코드 계산) + AI 분석·활동 방향·제안 [적용/무시]
 export function RecapSheet({ onClose }: { onClose: () => void }) {
   const { t, i18n } = useTranslation();
   const s = useStore();
@@ -63,10 +64,12 @@ export function RecapSheet({ onClose }: { onClose: () => void }) {
   };
 
   const byId = new Map(recap.habits.map((h) => [h.id, h]));
+  const total = recap.todos.done + recap.todos.missed + recap.todos.upcoming;
+  const nameOf = (id: string) => s.byId.get(id)?.habit.name ?? '';
   return (
     <Sheet onClose={onClose}>
       <div className="sheet-title">{t('recap.title')} <span className="muted">· {md(recap.start)}~{md(recap.end)}</span></div>
-      {!recap.habits.length && <p className="empty">{t('recap.empty')}</p>}
+      {!recap.habits.length && !total && <p className="empty">{t('recap.empty')}</p>}
       <ul className="stat-list">
         {recap.habits.map((h) => {
           const skips = h.skipsByDow.flatMap((n, d) => (n ? [`${t(`dow.${d}`)} ${n}`] : [])).join(' · ');
@@ -82,9 +85,21 @@ export function RecapSheet({ onClose }: { onClose: () => void }) {
             </li>
           );
         })}
+        {total > 0 && (
+          <li>
+            <span>
+              {t('recap.todos')}
+              <small className="agent-memo">{t('recap.todosDetail', recap.todos)}</small>
+            </span>
+            <b>
+              {recap.todos.done + recap.todos.missed ? `${Math.round((recap.todos.done / (recap.todos.done + recap.todos.missed)) * 100)}%` : '–'}{' '}
+              <small className="muted">{recap.todos.done}/{recap.todos.done + recap.todos.missed}</small>
+            </b>
+          </li>
+        )}
       </ul>
 
-      {recap.habits.length > 0 && (
+      {(recap.habits.length > 0 || total > 0) && (
         <>
           <button className="btn primary" disabled={!ai || busy} onClick={ask}>
             {busy ? t('agent.working') : res ? t('recap.again') : t('recap.ask')}
@@ -101,15 +116,25 @@ export function RecapSheet({ onClose }: { onClose: () => void }) {
 
       {res && (
         <>
-          <div className="card recap-summary">{res.summary.map((l, i) => <p key={i}>{l}</p>)}</div>
+          <div className="recap-ai">
+            <h3>{t('recap.analysis')}</h3>
+            <div className="card recap-summary">{res.summary.map((l, i) => <p key={i}>{l}</p>)}</div>
+            {res.directions.length > 0 && (
+              <>
+                <h3>{t('recap.directions')}</h3>
+                <div className="card recap-summary">{res.directions.map((l, i) => <p key={i}>→ {l}</p>)}</div>
+              </>
+            )}
+            <h3>{t('recap.suggestions')}</h3>
+          </div>
           {!res.suggestions.length && <p className="muted">{t('recap.noSuggestions')}</p>}
           <ul className="stat-list">
             {res.suggestions.map((sg, i) => {
-              const h = byId.get(sg.habitId)!;
+              const h = byId.get(sg.habitId);
               return (
                 <li key={i} className="recap-suggestion">
                   <span>
-                    <b>{h.name}</b>: {changeText(t, sg.change, h)}
+                    <b>{h?.name ?? nameOf(sg.habitId)}</b>: {changeText(t, sg.change, h)}
                     <small className="agent-memo">{sg.reason}</small>
                   </span>
                   {state[i] ? (

@@ -240,27 +240,30 @@ export async function breakDown(ai: Ai, name: string, memo: string, lang: string
   return steps;
 }
 
-// AI C: 주간 리캡 (ADR-0039). 숫자는 코드가 계산한 값만 주고 AI는 요약·제안만 한다
+// 회고 (ADR-0039, ADR-0059). 숫자는 코드가 계산한 값만 주고 AI는 분석·활동 방향·제안만 한다. 루틴·놓친 할 일의 이름이 간다
 const RECAP_SCHEMA = {
   type: 'object',
   properties: {
-    summary: { type: 'array', items: { type: 'string' }, description: '지난주 요약. 3줄 이내, 한 줄에 한 문장' },
+    summary: { type: 'array', items: { type: 'string' }, description: '기록 분석. 3줄 이내, 한 줄에 한 문장' },
+    directions: { type: 'array', items: { type: 'string' }, description: '앞으로 한 주의 활동 방향. 3줄 이내, 한 줄에 한 가지 행동' },
     suggestions: {
       type: 'array',
       items: {
         type: 'object',
         properties: {
-          h: { type: 'integer', description: '대상 루틴 번호' },
+          h: { type: 'integer', description: '대상 루틴 번호. 루틴을 바꿀 때만' },
+          t: { type: 'integer', description: '대상 놓친 할 일 번호. 할 일을 미룰 때만 (h와 함께 쓰지 않는다)' },
+          in: { type: 'integer', description: 't와 함께: 오늘부터 며칠 뒤로 마감을 미룰지 (1~7)' },
           days: { type: 'array', items: { type: 'integer' }, description: '바꿀 요일 전체 (0=일 … 6=토). 요일을 바꿀 때만' },
           time: { type: 'string', description: '바꿀 알림 시각 HH:MM. 시각을 바꿀 때만' },
           goal: { type: 'integer', description: '바꿀 하루 목표값. 목표를 바꿀 때만' },
           reason: { type: 'string', description: '근거 한 문장. 주어진 숫자·사유를 인용' },
         },
-        required: ['h', 'reason'],
+        required: ['reason'],
       },
     },
   },
-  required: ['summary', 'suggestions'],
+  required: ['summary', 'directions', 'suggestions'],
 };
 
 const UNIT_KO: Record<WeekRecap['habits'][number]['unit'], string> = { check: '회(체크)', count: '회', minutes: '분', hours: '시간', custom: '' };
@@ -278,13 +281,20 @@ export async function recapWeek(ai: Ai, recap: WeekRecap, lang: string): Promise
       h.notes.length && `건너뛴 사유: ${h.notes.join(' / ')}`,
     ].filter(Boolean).join(' | ');
   });
+  const say = lang === 'ko' ? '한국어' : 'English';
   const prompt = [
-    `지난주(${recap.start} ~ ${recap.end}) 루틴 기록이다. 숫자는 이미 계산되어 있으니 새로 계산하지 말고 그대로 인용하라.`,
-    `- summary: ${lang === 'ko' ? '한국어' : 'English'}로 3줄 이내. 잘한 점과 흔들린 점.`,
-    '- suggestions: 기록에 근거가 있을 때만 일정 변경을 제안한다. 특정 요일에 자주 건너뛰면 그 요일 빼기, 달성률이 낮으면 목표 낮추기, 사유가 시간 문제면 시각 옮기기 등. 근거가 없으면 빈 배열.',
-    `- reason도 ${lang === 'ko' ? '한국어' : 'English'}로 한 문장.`,
+    `지난주부터 오늘까지(${recap.start} ~ ${recap.end})의 기록이다. 숫자는 이미 계산되어 있으니 새로 계산하지 말고 그대로 인용하라.`,
+    `- summary: ${say}로 3줄 이내. 잘한 점과 모자랐던 점을 숫자를 들어 분석한다.`,
+    `- directions: ${say}로 3줄 이내. 다음 한 주에 무엇에 집중하고 무엇을 줄일지, 바로 할 수 있는 행동으로.`,
+    '- suggestions: 기록에 근거가 있을 때만. 루틴은 h와 함께 요일·시각·목표 변경(특정 요일에 자주 건너뛰면 그 요일 빼기, 달성률이 낮으면 목표 낮추기, 사유가 시간 문제면 시각 옮기기). 놓친 할 일은 t와 in으로 마감을 1~7일 뒤로 미루기(급해 보이는 것은 가깝게, 여러 개면 날을 나눠서). 근거가 없으면 빈 배열.',
+    `- reason도 ${say}로 한 문장.`,
     '',
-    ...lines,
+    '[루틴]',
+    ...(lines.length ? lines : ['없음']),
+    '',
+    `[일정] 완료 ${recap.todos.done} · 놓침 ${recap.todos.missed} · 남음 ${recap.todos.upcoming}`,
+    '[놓친 할 일]',
+    ...(recap.overdue.length ? recap.overdue.map((x, i) => `${i}: ${x.name} | 마감 ${x.end}`) : ['없음']),
   ].join('\n');
   const r = cleanRecap(await generate(ai, prompt, RECAP_SCHEMA), recap);
   if (!r) throw 'failed' satisfies AgentError;

@@ -1,4 +1,4 @@
-import { addDays, logicalDate, periodOf } from './date';
+import { addDays, dayOfWeek, logicalDate, periodOf } from './date';
 import { dailyProgress, isDue, lastLogDate, periodAt, periods, progressOf, type Period } from './status';
 import type { Ctx, HabitData, Status, Vacation } from './types';
 
@@ -35,6 +35,57 @@ export function dayRatio(list: HabitData[], vacations: Vacation[], ctx: Ctx, d: 
     if (doneOn) done++;
   }
   return total ? done / total : null;
+}
+
+// 완료·미완료 분석 표 (ADR-0060): 항목별 완료·미완료 수와 놓친 요일. 미완료가 많은 순
+// 반복 항목은 끝난 기간(진행 중·건너뜀 제외), 한 번짜리 할 일은 한 줄로 합친다
+export interface Shortfall {
+  id: string | null; // null = 한 번짜리 할 일 전체
+  name: string;
+  icon: string;
+  done: number;
+  missed: number;
+  weakDows: number[]; // 놓친 횟수가 많은 요일 최대 2개 (하루 단위 목표만)
+}
+const MAX_WEAK_DOWS = 2;
+
+export function shortfalls(list: HabitData[], vacations: Vacation[], ctx: Ctx, from: string): Shortfall[] {
+  const out: Shortfall[] = [];
+  const todos: Shortfall = { id: null, name: '', icon: '📝', done: 0, missed: 0, weakDows: [] };
+  for (const hd of list) {
+    const h = hd.habit;
+    if (h.archived) continue;
+    if (h.type === 'todo') {
+      const p = periodAt(hd, vacations, ctx, h.startsOn);
+      const end = h.endsOn ?? h.startsOn;
+      if (p?.status === 'completed') {
+        const d = lastLogDate(hd, ctx.dayStartsAt) ?? end;
+        if (d >= from && d <= ctx.today) todos.done++;
+      } else if ((p?.status === 'missed' || p?.status === 'failed') && end >= from) todos.missed++;
+      continue;
+    }
+    const row: Shortfall = { id: h.id, name: h.name, icon: h.icon, done: 0, missed: 0, weakDows: [] };
+    const byDow = [0, 0, 0, 0, 0, 0, 0];
+    for (const p of periods(hd, vacations, ctx)) {
+      if (p.end < from || p.end > ctx.today) continue;
+      if (p.status === 'completed') row.done++;
+      else if (p.status === 'missed' || p.status === 'failed') {
+        row.missed++;
+        if (p.start === p.end) byDow[dayOfWeek(p.end)]++;
+      }
+    }
+    row.weakDows = byDow
+      .map((n, d) => ({ n, d }))
+      .filter((x) => x.n > 0)
+      .sort((a, b) => b.n - a.n || a.d - b.d)
+      .slice(0, MAX_WEAK_DOWS)
+      .map((x) => x.d)
+      .sort((a, b) => a - b);
+    if (row.done + row.missed) out.push(row);
+  }
+  if (todos.done + todos.missed) out.push(todos);
+  const rate = (x: Shortfall) => x.done / (x.done + x.missed);
+  return out.sort((a, b) => b.missed - a.missed || rate(a) - rate(b));
 }
 
 // 완료 시간대: [from, to] 논리 날짜의 기록(값 > 0)을 시각(0~23)별로 센다. 나쁜 습관 제외

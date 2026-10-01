@@ -16,6 +16,12 @@ import { Tour } from './features/tutorial/Tour';
 import { NavCtx, type Nav, type Route, type Tab } from './nav';
 import { useStore } from './store';
 
+// 돌아볼 기록(루틴 예정분이나 끝냈거나 놓친 일정)이 있는가 (ADR-0059)
+function hasRecap(s: ReturnType<typeof useStore>) {
+  const r = weekRecap(s.list, s.vacations, s.ctx);
+  return r.habits.length > 0 || r.todos.done + r.todos.missed > 0;
+}
+
 function Screen({ route }: { route: Route }) {
   switch (route.name) {
     case 'edit': return <EditorScreen habitId={route.habitId} routine={route.routine} />;
@@ -50,15 +56,12 @@ export default function App() {
   );
   const onRoot = stack.length === 0;
 
-  // 주간 리캡 (ADR-0039): 이번 주에 아직 안 봤고 지난주에 예정된 루틴이 있으면 한 번 띄운다. 닫으면 이번 주는 끝
+  // 회고 (ADR-0039, ADR-0059): 이번 주에 아직 안 봤고 돌아볼 기록이 있으면 한 번 띄운다. 닫으면 이번 주는 끝
   const week = weekKey(s.ctx);
   // 튜토리얼 (ADR-0044): 처음(기록 없음)이거나 다시 보기. 도중에는 리캡을 띄우지 않는다
   const tour = s.settings.tutorialDone === false || (s.settings.tutorialDone === undefined && !s.habits.length);
   // 루틴이 없어도 백업이 밀렸으면 띄워 백업을 권한다 (ADR-0056)
-  const recapDue =
-    !tour &&
-    s.settings.lastRecapWeek !== week &&
-    (weekRecap(s.list, s.vacations, s.ctx).habits.length > 0 || (s.habits.length > 0 && backupStale(s.settings.lastBackupAt, s.now)));
+  const recapDue = !tour && s.settings.lastRecapWeek !== week && (hasRecap(s) || (s.habits.length > 0 && backupStale(s.settings.lastBackupAt, s.now)));
 
   const { theme, accentColor } = s.settings;
   useEffect(() => {
@@ -82,7 +85,7 @@ export default function App() {
         <TodayScreen />
       </div>
       {tab !== 'today' && (
-        <div className="screen" hidden={!onRoot}>
+        <div className="screen" key={tab} hidden={!onRoot}>
           {tab === 'agent' ? <AgentScreen draft={tour ? t('tour.sample') : undefined} /> : tab === 'recommend' ? <RecommendScreen /> : tab === 'stats' ? <StatsScreen /> : <SettingsScreen />}
         </div>
       )}

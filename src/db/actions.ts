@@ -69,6 +69,7 @@ export const addEvent = (e: Omit<AppEvent, 'id'>) => db.events.add({ id: uid(), 
 
 // 리캡 제안 적용 (ADR-0039): 요일·목표는 오늘부터 새 계획(과거 판정 불변), 시각은 알림 시각
 export async function applyChange(hd: HabitData, change: Change, today: string) {
+  if (change.due) return postponeTodo(hd.habit.id, change.due); // 놓친 할 일 미루기 (ADR-0059)
   const plan = planAt(hd.plans, today);
   const rule: RepeatRule = change.days ? (change.days.length === 7 ? { kind: 'daily' } : { kind: 'weekdays', days: change.days }) : plan.rule;
   const goal = change.goal ? { ...plan.goal, value: change.goal } : plan.goal;

@@ -175,6 +175,18 @@
       "hour": "{{h}}시",
       "calendar": "날짜별 완료도"
     },
+    "gap": {
+      "title": "완료·미완료 분석",
+      "item": "항목",
+      "done": "완료",
+      "missed": "미완료",
+      "lack": "모자란 점",
+      "none": "이 기간에 끝난 일정이 없습니다.",
+      "fine": "잘 지킴",
+      "overdue": "기한 넘김",
+      "dows": "{{days}}에 놓침",
+      "short": "목표에 못 미침"
+    },
     "part": {
       "morning": "아침",
       "afternoon": "오후",
@@ -403,11 +415,9 @@
     "add": "단계 추가",
     "cancel": "취소",
     "steps": "단계 {{done}}/{{total}}",
-    "later": {
-      "today": "오늘로 미루기",
-      "tomorrow": "내일로 미루기",
-      "nextWeek": "다음 주로 미루기"
-    }
+    "postpone": "미루기",
+    "postponeTo": "{{date}}로 미루기",
+    "inDays": "+{{n}}일"
   },
   "list": {
     "title": "목록 메뉴",
@@ -460,11 +470,17 @@
     }
   },
   "recap": {
-    "title": "지난주 리캡",
-    "open": "리캡",
-    "empty": "지난주에 예정된 루틴이 없습니다.",
+    "title": "회고",
+    "open": "회고",
+    "empty": "지난주부터 오늘까지 돌아볼 기록이 없습니다.",
+    "todos": "일정",
+    "todosDetail": "완료 {{done}} · 놓침 {{missed}} · 남음 {{upcoming}}",
+    "analysis": "분석",
+    "directions": "활동 방향",
+    "suggestions": "적용할 제안",
+    "due": "마감 → {{date}}",
     "skips": "건너뜀 {{list}}",
-    "ask": "AI 요약·일정 제안 받기",
+    "ask": "AI 분석·활동 방향 받기",
     "again": "다시 받기",
     "noSuggestions": "바꿀 제안이 없습니다.",
     "days": "요일 → {{days}}",
@@ -554,13 +570,13 @@
         "body": "색이 진할수록 많이 해낸 날이에요."
       },
       "recap": {
-        "title": "주간 리캡",
-        "body": "매주 지난주 루틴을 정리해 드려요.",
-        "action": "리캡을 눌러 보세요."
+        "title": "회고",
+        "body": "매주 지난주부터 오늘까지를 돌아봐요.",
+        "action": "회고를 눌러 보세요."
       },
       "recapSheet": {
-        "title": "주간 리캡",
-        "body": "AI가 요일·시간·목표 조정을 제안해요."
+        "title": "회고",
+        "body": "AI가 기록을 분석하고 바꿀 점을 제안해요."
       },
       "groupAi": {
         "title": "AI 그룹 정리",

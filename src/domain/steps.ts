@@ -56,8 +56,6 @@ export function appendSteps(memo: string, steps: string[]) {
   return out;
 }
 
-// 미루기 (ADR-0058): 오늘·내일·다음 주 중 지금 마감일보다 뒤인 날만
+// 미루기 (ADR-0058, ADR-0061): 오늘부터 1~7일 뒤 가운데 지금 마감일보다 뒤인 날만
 export const postponeOptions = (endsOn: string, today: string) =>
-  (['today', 'tomorrow', 'nextWeek'] as const)
-    .map((key, i) => ({ key, date: addDays(today, [0, 1, 7][i]) }))
-    .filter((o) => o.date > endsOn);
+  [1, 2, 3, 4, 5, 6, 7].map((n) => addDays(today, n)).filter((d) => d > endsOn);

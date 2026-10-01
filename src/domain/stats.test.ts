@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { dayPart, dayRatio, doneOnDay, gridCells, hourCounts, rangeRate, recentDays, todoSummary } from './stats';
+import { dayPart, dayRatio, doneOnDay, gridCells, hourCounts, rangeRate, recentDays, shortfalls, todoSummary } from './stats';
 import type { HabitData, HabitType } from './types';
 
 const ctx = { dayStartsAt: '04:00', weekStartsOn: 1, today: '2026-06-10' };
@@ -82,5 +82,28 @@ describe('행 안 진행률 차트 (ADR-0045, T75)', () => {
     expect(days.map((d) => [d.date.slice(8), d.status, d.frac])).toEqual([
       ['07', null, 0], ['08', 'missed', 0], ['09', 'completed', 1], ['10', 'pending', 0], ['11', null, 0],
     ]);
+  });
+});
+
+describe('완료·미완료 분석 표 (ADR-0060)', () => {
+  const named = (id: string, hd: HabitData): HabitData => ({ ...hd, habit: { ...hd.habit, id, name: id } });
+  it('T91 항목별 완료·미완료와 놓친 요일, 미완료 많은 순. 한 번짜리 할 일은 한 줄', () => {
+    // 6/1(월)~6/9(화), 오늘 6/10(수)은 진행 중이라 제외
+    const a = named('a', item('good', '2026-06-01', undefined, [at('2026-06-01'), at('2026-06-02'), at('2026-06-04'), at('2026-06-05'), at('2026-06-08')]));
+    const b = named('b', item('good', '2026-06-08', undefined, [at('2026-06-08'), at('2026-06-09')]));
+    const list = [
+      b,
+      a, // 놓침: 6/3(수), 6/6(토), 6/7(일), 6/9(화)
+      named('t1', item('todo', '2026-06-01', '2026-06-05', [at('2026-06-04')])),
+      named('t2', item('todo', '2026-06-01', '2026-06-08', [])),
+      named('t3', item('todo', '2026-06-01', '2026-06-30', [])), // 아직 진행 중
+      named('old', item('todo', '2026-05-01', '2026-05-20', [])), // 범위 밖
+    ];
+    expect(shortfalls(list, [], ctx, '2026-06-01')).toEqual([
+      { id: 'a', name: 'a', icon: '', done: 5, missed: 4, weakDows: [0, 2] },
+      { id: null, name: '', icon: '📝', done: 1, missed: 1, weakDows: [] },
+      { id: 'b', name: 'b', icon: '', done: 2, missed: 0, weakDows: [] },
+    ]);
+    expect(shortfalls([named('t3', item('todo', '2026-06-01', '2026-06-30', []))], [], ctx, '2026-06-01')).toEqual([]);
   });
 });

@@ -15,7 +15,7 @@ it('그룹 삭제 → 소속 습관은 그룹 없음, 끌어 옮긴 그룹 순�
   expect((await db.habits.get('a'))?.mainGroupId).toBeUndefined();
 });
 
-it('리캡 제안 적용: 오늘부터 새 계획, 알림 시각 변경, 과거 계획 유지 (ADR-0039)', async () => {
+it('T69 회고 제안 적용: 오늘부터 새 계획, 알림 시각 변경, 과거 계획 유지. 할 일은 마감일만 (ADR-0039, ADR-0059)', async () => {
   const habit: Habit = {
     id: 'x', name: 'x', icon: '', color: '', type: 'good', startsOn: '2026-06-01', streakEnabled: true,
     excludeFromDailyProgress: false, reminder: { enabled: false, mode: 'auto', times: [] }, order: 0, archived: false, createdAt: 0,
@@ -27,6 +27,12 @@ it('리캡 제안 적용: 오늘부터 새 계획, 알림 시각 변경, 과거 
   const plans = (await db.plans.where('habitId').equals('x').sortBy('effectiveFrom')).map((p) => [p.effectiveFrom, p.rule, p.goal.value]);
   expect(plans).toEqual([['2026-06-01', { kind: 'daily' }, 10], ['2026-06-10', { kind: 'weekdays', days: [1, 3, 5] }, 5]]);
   expect((await db.habits.get('x'))?.reminder).toEqual({ enabled: true, mode: 'custom', times: ['07:00'] });
+
+  const todo: Habit = { ...habit, id: 'td', type: 'todo', startsOn: '2026-06-02', endsOn: '2026-06-08', dueTime: '18:00' };
+  await db.habits.put(todo);
+  await applyChange({ habit: todo, plans: [], logs: [], marks: [] }, { due: '2026-06-12' }, '2026-06-10');
+  expect(await db.habits.get('td')).toMatchObject({ startsOn: '2026-06-02', endsOn: '2026-06-12', dueTime: '18:00' });
+  expect(await db.plans.where('habitId').equals('td').count()).toBe(0);
 });
 
 it('AI 그룹안 전체 적용: 기존 그룹 교체, 빠진 루틴은 그룹 없음 (ADR-0039)', async () => {

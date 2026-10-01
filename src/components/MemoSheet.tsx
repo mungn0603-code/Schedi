@@ -2,8 +2,9 @@ import { format } from 'date-fns';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { dueText, md, ruleText } from './format';
-import { Sheet } from './ui';
+import { Fold, Sheet } from './ui';
 import { postponeTodo, setMemo } from '../db/actions';
+import { daysUntil } from '../domain/date';
 import type { Period } from '../domain/status';
 import { appendSteps, MAX_MEMO, memoLines, postponeOptions, toggleStep } from '../domain/steps';
 import type { HabitData } from '../domain/types';
@@ -22,6 +23,7 @@ export function MemoSheet({ hd, period, onClose }: { hd: HabitData; period: Peri
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState('');
   const [draft, setDraft] = useState<string[] | null>(null); // AI가 나눈 단계. 추가를 눌러야 메모에 들어간다
+  const [postpone, setPostpone] = useState(false);
   const ai = aiOf(s.settings);
   const dirty = memo.trim() !== saved;
   const open = period.status !== 'completed' && period.status !== 'skipped';
@@ -102,12 +104,27 @@ export function MemoSheet({ hd, period, onClose }: { hd: HabitData; period: Peri
       <div className="memo-tools">
         {!editing && <button className="chip" onClick={() => setEditing(true)}>{t('menu.edit')}</button>}
         {open && !draft && <button className="chip" disabled={busy} onClick={ask}>{busy ? t('agent.working') : t('memo.breakDown')}</button>}
-        {later.map((o) => (
-          <button key={o.key} className="chip" onClick={async () => { await s.run(() => postponeTodo(habit.id, o.date)); onClose(); }}>
-            {t(`memo.later.${o.key}`)}
+        {later.length > 0 && (
+          <button className={postpone ? 'chip fold-btn open' : 'chip fold-btn'} aria-expanded={postpone} onClick={() => setPostpone(!postpone)}>
+            {t('memo.postpone')} <span className="chev" aria-hidden>›</span>
           </button>
-        ))}
+        )}
       </div>
+      {/* 미루기 (ADR-0061): 펼쳐서 1~7일 뒤 가운데 하루를 고른다 */}
+      <Fold open={postpone}>
+        <div className="day-pick">
+          {later.map((d) => {
+            const date = new Date(`${d}T00:00`);
+            return (
+              <button key={d} onClick={async () => { await s.run(() => postponeTodo(habit.id, d)); onClose(); }} aria-label={t('memo.postponeTo', { date: md(d) })}>
+                <small>{date.toLocaleDateString(i18n.language, { weekday: 'short' })}</small>
+                <b>{date.getDate()}</b>
+                <small>{t('memo.inDays', { n: daysUntil(s.ctx.today, d) })}</small>
+              </button>
+            );
+          })}
+        </div>
+      </Fold>
       {msg && <p className="hint">{msg}</p>}
 
       {notes.length > 0 && (

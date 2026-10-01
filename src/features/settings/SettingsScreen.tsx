@@ -2,7 +2,7 @@ import { format } from 'date-fns';
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { COLORS, colorOf } from '../../components/palette';
-import { Header, Toggle } from '../../components/ui';
+import { Fold, Header, Toggle } from '../../components/ui';
 import { addGroup, deleteGroup, deleteHabit, deleteVacation, resetAll, saveGroup, saveGroupOrder, setArchived } from '../../db/actions';
 import { backupStale, downloadBackup, importData } from '../../db/backup';
 import type { Settings } from '../../domain/types';
@@ -146,13 +146,13 @@ export function SettingsScreen() {
           <span>{t('settings.accent')}</span>
           <button className="swatch-now" style={{ background: colorOf(st.accentColor) }} onClick={() => setColorOpen(!colorOpen)} aria-expanded={colorOpen} aria-label={t('settings.accent')} />
         </div>
-        {colorOpen && (
+        <Fold open={colorOpen}>
           <div className="swatches pop">
             {Object.entries(COLORS).map(([k, c]) => (
               <button key={k} className={st.accentColor === k ? 'on' : ''} style={{ background: c }} onClick={() => { set({ accentColor: k }); setColorOpen(false); }} aria-label={k} />
             ))}
           </div>
-        )}
+        </Fold>
         <label className="field row">
           <span>{t('settings.dayStartsAt')}</span>
           <input type="time" value={st.dayStartsAt} onChange={(e) => e.target.value && set({ dayStartsAt: e.target.value })} />

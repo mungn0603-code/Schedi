@@ -175,6 +175,18 @@
       "hour": "{{h}}h",
       "calendar": "Completion by day"
     },
+    "gap": {
+      "title": "Done vs missed",
+      "item": "Item",
+      "done": "Done",
+      "missed": "Missed",
+      "lack": "What fell short",
+      "none": "Nothing finished in this range.",
+      "fine": "On track",
+      "overdue": "Past due",
+      "dows": "Missed on {{days}}",
+      "short": "Below goal"
+    },
     "part": {
       "morning": "Morning",
       "afternoon": "Afternoon",
@@ -403,11 +415,9 @@
     "add": "Add steps",
     "cancel": "Cancel",
     "steps": "Steps {{done}}/{{total}}",
-    "later": {
-      "today": "Move to today",
-      "tomorrow": "Move to tomorrow",
-      "nextWeek": "Move to next week"
-    }
+    "postpone": "Postpone",
+    "postponeTo": "Postpone to {{date}}",
+    "inDays": "+{{n}}d"
   },
   "list": {
     "title": "List menu",
@@ -460,11 +470,17 @@
     }
   },
   "recap": {
-    "title": "Last week recap",
-    "open": "Recap",
-    "empty": "No routines were scheduled last week.",
+    "title": "Review",
+    "open": "Review",
+    "empty": "Nothing to review from last week to today.",
+    "todos": "Schedule",
+    "todosDetail": "Done {{done}} · Missed {{missed}} · Left {{upcoming}}",
+    "analysis": "Analysis",
+    "directions": "Where to go next",
+    "suggestions": "Suggestions to apply",
+    "due": "Due → {{date}}",
     "skips": "Skipped {{list}}",
-    "ask": "Get AI summary & suggestions",
+    "ask": "Get AI analysis & direction",
     "again": "Ask again",
     "noSuggestions": "No changes suggested.",
     "days": "Days → {{days}}",
@@ -554,13 +570,13 @@
         "body": "Darker days mean more done."
       },
       "recap": {
-        "title": "Weekly recap",
-        "body": "Every week, last week's routines are summed up.",
-        "action": "Tap Recap."
+        "title": "Review",
+        "body": "Every week, look back on last week through today.",
+        "action": "Tap Review."
       },
       "recapSheet": {
-        "title": "Weekly recap",
-        "body": "AI suggests changes to days, times or goals."
+        "title": "Review",
+        "body": "AI analyzes your records and suggests what to change."
       },
       "groupAi": {
         "title": "AI grouping",

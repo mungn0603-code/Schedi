@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { Fold } from '../../components/ui';
 import { saveGroup } from '../../db/actions';
 import type { RoutineSection, Row } from '../../domain/schedule';
 import { useStore } from '../../store';
@@ -30,11 +31,11 @@ export function RoutineList({ secs, date, onMenu }: { secs: RoutineSection[]; da
         return (
           <section key={group.id} className="group">
             <button className="group-head" onClick={toggle} aria-expanded={!shut}>
-              <span aria-hidden>{shut ? '▸' : '▾'}</span>
+              <span className={shut ? 'chev' : 'chev open'} aria-hidden>▸</span>
               <span className="group-name">{group.name}</span>
               <span className="muted">{left ? t('today.left', { count: left }) : '✓'}</span>
             </button>
-            {!shut && rows(xs)}
+            <Fold open={!shut}>{rows(xs)}</Fold>
           </section>
         );
       })}
