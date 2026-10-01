@@ -115,7 +115,9 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     const id = setTimeout(() => {
       const t = Date.now();
       // 그룹 화면을 없애 그룹별 알림 끄기는 적용하지 않는다 (ADR-0026)
-      const rows = computeReminders([...index(data).values()], [], data.vacations, makeCtx(data.settings, t), t, i18n.t('push.body'));
+      const rows = computeReminders([...index(data).values()], [], data.vacations, makeCtx(data.settings, t), t, i18n.t('push.body'), (h) =>
+        h.dueTime ? i18n.t(h.meeting ? 'push.meeting' : 'push.deadline', { time: h.dueTime }) : i18n.t('push.midnight'),
+      );
       syncPush(deviceId, rows).catch((e) => console.warn('push sync', e));
     }, 1500);
     return () => clearTimeout(id);

@@ -50,8 +50,10 @@ const SCHEMA = {
           start: { type: 'string', description: '시작일 YYYY-MM-DD. 글에 시작 시점이 있을 때만' },
           days: { type: 'array', items: { type: 'integer' }, description: '반복 요일 (0=일, 1=월 … 6=토). 매일이면 0~6 전부. 반복이 아니면 넣지 않는다' },
           until: { type: 'string', description: '반복 종료일 YYYY-MM-DD. "~까지"가 있을 때만' },
-          time: { type: 'string', description: '반복 일정의 시작 시각 HH:MM (24시간). 시각이 있을 때만' },
-          memo: { type: 'string', description: '이름에 못 담은 세부 내용 요약 1~3문장 (시간·장소·준비물·하기로 한 것). 없으면 넣지 않는다' },
+          time: { type: 'string', description: '시각 HH:MM (24시간). 반복이면 시작 시각, 한 번이면 약속 시각 또는 마감 시각. 시각이 있을 때만' },
+          meeting: { type: 'boolean', description: '반복이 아니고 time이 있을 때: 그 시각에 시작하는 약속·미팅·수업이면 true, "~까지" 끝내야 하는 마감이면 false' },
+          summary: { type: 'string', description: '한 문장 요약. 세부 내용이 없으면 넣지 않는다' },
+          details: { type: 'array', items: { type: 'string' }, description: '원문 세부 정보를 한 줄에 하나씩 빠짐없이. 날짜가 있는 줄을 먼저 날짜순으로. 없으면 넣지 않는다' },
           routine: { type: 'boolean', description: '반복일 때: 스스로 하려는 습관·다짐이면 true, 수업·교육·출근처럼 정해진 주기 일정이면 false' },
         },
         required: ['name', 'date'],
@@ -78,6 +80,7 @@ export async function organizeTodos(
   today: string,
   fallback: string,
   weekStartsOn: number,
+  summaryLabel: string,
 ): Promise<ParsedTodo[]> {
   const day = format(parseISO(today), 'EEEE');
   const prompt = [
@@ -90,14 +93,16 @@ export async function organizeTodos(
     `- 날짜가 없으면 ${fallback}.`,
     `- "매일", "매주 화, 목", "토요일마다"처럼 반복하는 일이면 days에 요일 번호를 넣고 이름에서 반복 표현은 뺀다. "~까지"는 until, 시작 시점은 start, 시각은 time(시작 시각). date에는 until(없으면 오늘)을 넣는다.`,
     `- 반복이면 routine을 판단한다. 운동·물 마시기·일찍 자기처럼 스스로 하려는 습관이나 다짐이면 true, 수업·교육·강의·출근처럼 밖에서 정해진 주기 일정이면 false.`,
+    `- 반복이 아닌 일에 시각이 있으면 time에 넣고 meeting을 판단한다. "3시 미팅", "저녁 7시 약속"처럼 그 시각에 시작하는 일이면 true, "6시까지 제출"처럼 그때까지 끝내야 하면 false.`,
     `- "7~10시"처럼 오전·오후가 없는 시각은 일의 성격으로 판단한다 (예: 퇴근 후 교육은 19:00).`,
-    `- name은 행에 보일 짧은 제목. 원문의 세부 내용(시간, 장소, 준비물, 누구와, 하기로 한 것)은 memo에 1~3문장으로 요약한다. 제목만으로 충분하면 memo를 넣지 않는다.`,
+    `- name은 행에 보일 짧은 제목. summary는 그 일의 한 문장 요약. details에는 원문의 세부 정보(날짜별 할 일, 시간, 장소, 준비물, 누구와, 하기로 한 것)를 요약하지 말고 한 줄에 하나씩 빠짐없이 적는다. 제목만으로 충분하면 summary와 details를 넣지 않는다.`,
+    `- summary·details 안의 날짜는 실제 날짜로 바꿔 "M/D(요일)" 형식으로 쓴다 (예: 10/7(수), 10/7(수) 18:00, 10/7(수) 19:00–21:00, 10/7(수) ~ 10/9(금)). 요일은 입력한 언어로. 올해가 아니면 연도를 앞에 붙인다 (예: 2027/1/5(화)).`,
     `- 할 일이 아닌 말(감정, 인사)은 빼고, 같은 일은 한 번만.`,
     '',
     text.slice(0, MAX_INPUT),
   ].join('\n');
 
-  return cleanTodos(((await generate(ai, prompt, SCHEMA)) as { todos?: unknown })?.todos, fallback);
+  return cleanTodos(((await generate(ai, prompt, SCHEMA)) as { todos?: unknown })?.todos, fallback, summaryLabel);
 }
 
 // 한 일 분류 (ADR-0028). 이름만 보낸다. 이미 쓰던 카테고리 이름을 주어 같은 이름을 다시 쓰게 한다

@@ -230,6 +230,25 @@ export function EditorScreen({ habitId, routine }: { habitId?: string; routine?:
           </label>
         </div>
 
+        {isTodo && (
+          <div className="field">
+            <label className="field row">
+              <span>{t('editor.dueTime')}</span>
+              <input type="time" value={h.dueTime ?? ''} onChange={(e) => set({ dueTime: e.target.value || undefined })} />
+            </label>
+            {h.dueTime && (
+              <div className="segmented">
+                {([false, true] as const).map((m) => (
+                  <button key={String(m)} className={!!h.meeting === m ? 'on' : ''} onClick={() => set({ meeting: m || undefined })}>
+                    {t(m ? 'editor.meeting' : 'editor.dueKind')}
+                  </button>
+                ))}
+              </div>
+            )}
+            <small className="hint">{t(!h.dueTime ? 'editor.dueHintNone' : h.meeting ? 'editor.dueHintMeeting' : 'editor.dueHintDeadline')}</small>
+          </div>
+        )}
+
         {!isTodo && (
           <>
             {s.groups.length > 0 && !h.inSchedule && (

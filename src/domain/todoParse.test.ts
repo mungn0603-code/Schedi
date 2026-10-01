@@ -42,6 +42,15 @@ describe('parseTodos', () => {
     expect(r[0].days).toEqual([2, 4]);
   });
 
+  it('T81 규칙 정리: 한 번짜리 시각은 "까지"면 마감, 아니면 미팅', () => {
+    const r = parseTodos('내일 밤 11시까지 과제 제출\n오전 9시 30분 회의\n매주 화 저녁 6시 스터디', T, T);
+    expect(Object.fromEntries(r.map((x) => [x.name, [x.time, x.meeting]]))).toEqual({
+      스터디: ['18:00', undefined],
+      회의: ['09:30', true],
+      '과제 제출': ['23:00', undefined],
+    });
+  });
+
   it('단어 일부는 날짜로 보지 않음', () => {
     expect(parseTodos('일요일마다', T, T)).toEqual([{ name: '일요일마다', date: T }]);
   });
@@ -165,17 +174,40 @@ describe('반복 (ADR-0026, ADR-0033)', () => {
   });
 });
 
-describe('메모 (ADR-0034)', () => {
-  it('AI 메모는 문자열만, 앞뒤 공백 제거, 300자까지', () => {
+describe('메모 (ADR-0034, ADR-0051)', () => {
+  it('요약 한 줄 + 세부 줄, 문자열만, 글머리표 정리, 600자까지', () => {
     const out = cleanTodos(
       [
-        { name: '교육', date: '2026-09-30', memo: '  천안 ax, 19~22시 ' },
-        { name: '운동', date: '2026-09-30', days: [1], routine: true, memo: 'x'.repeat(400) },
-        { name: '청소', date: '2026-09-30', memo: 3 },
+        { name: '보고서 제출', date: '2026-10-09', summary: '  팀장님께 분기 보고서 제출 ', details: ['10/7(수) 초안 공유', '· 10/9(금) 최종 제출', 3, ' '] },
+        { name: '운동', date: '2026-09-30', days: [1], routine: true, details: ['x'.repeat(700)] },
+        { name: '청소', date: '2026-09-30', summary: 3, memo: '옛 필드' },
+        { name: '교육', date: '2026-09-30', summary: '천안 ax' },
       ],
       '2026-09-30',
+      '요약',
     );
-    expect(out.map((x) => x.memo?.length ?? 0)).toEqual([13, 300, 0]);
-    expect(out[0].memo).toBe('천안 ax, 19~22시');
+    const by = Object.fromEntries(out.map((x) => [x.name, x.memo]));
+    expect(by['보고서 제출']).toBe('요약: 팀장님께 분기 보고서 제출\n· 10/7(수) 초안 공유\n· 10/9(금) 최종 제출');
+    expect(by['운동']?.length).toBe(600);
+    expect(by['청소']).toBeUndefined();
+    expect(by['교육']).toBe('요약: 천안 ax');
+  });
+});
+
+describe('한 번짜리 시각 (ADR-0052)', () => {
+  it('T82 AI 응답: 시각은 형식이 맞을 때만, meeting은 시각이 있고 true일 때만', () => {
+    const out = cleanTodos(
+      [
+        { name: '미팅', date: '2026-10-02', time: '15:00', meeting: true },
+        { name: '보고서', date: '2026-10-03', time: '18:00', meeting: false },
+        { name: '은행', date: '2026-10-04', time: '25:00', meeting: true },
+      ],
+      '2026-10-01',
+    );
+    expect(out).toEqual([
+      { name: '미팅', date: '2026-10-02', time: '15:00', meeting: true },
+      { name: '보고서', date: '2026-10-03', time: '18:00' },
+      { name: '은행', date: '2026-10-04' },
+    ]);
   });
 });

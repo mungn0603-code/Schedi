@@ -29,7 +29,7 @@ export function AgentScreen({ draft = '' }: { draft?: string }) {
     }
     setBusy(true);
     try {
-      setItems(await organizeTodos(key, text, today, today, s.ctx.weekStartsOn));
+      setItems(await organizeTodos(key, text, today, today, s.ctx.weekStartsOn, t('agent.summaryLabel')));
     } catch (e) {
       // AI 실패 시 기기 안 규칙으로 대신 정리
       setItems(parseTodos(text, today, today));

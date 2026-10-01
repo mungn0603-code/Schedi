@@ -4,9 +4,10 @@ import { addDays, dayOfWeek } from './date';
 // date = 마감일, start = 시작일(없으면 추가할 때 오늘) (ADR-0015)
 // 한 번짜리: date = 마감일, start = 시작일(없으면 추가할 때 오늘) (ADR-0015)
 // 반복 (ADR-0033): days = 요일(0=일, 7개면 매일), until = 종료일, time = 시작 시각(알림).
+// 한 번 (ADR-0052): time = 약속·마감 시각, meeting = 약속 시작 시각이면 true ("~까지"면 마감)
 // routine = 스스로 하려는 습관이면 루틴, 아니면 정해진 주기 일정. 반복의 date는 정렬용(종료일 또는 fallback)
-// memo = 이름에 못 담은 세부 내용 요약 (ADR-0034, AI만)
-export type ParsedTodo = { name: string; date: string; start?: string; days?: number[]; until?: string; time?: string; routine?: true; memo?: string };
+// memo = 요약 한 줄 + 세부 정보 줄 (ADR-0034, ADR-0051, AI만)
+export type ParsedTodo = { name: string; date: string; start?: string; days?: number[]; until?: string; time?: string; meeting?: true; routine?: true; memo?: string };
 
 const REL: Record<string, number> = { 오늘: 0, today: 0, 내일: 1, tomorrow: 1, 모레: 2 };
 const KO_DAYS = '일월화수목금토';
@@ -124,7 +125,8 @@ export function parseTodos(text: string, today: string, fallback: string): Parse
     seen.add(key);
     // 반복에 붙은 날짜는 종료일 ("11/26까지 매주 화")
     const at = time ? { time } : {};
-    out.push(days ? { name, date, days, ...(found ? { until: date } : {}), ...at, ...(routine ? { routine: true as const } : {}) } : { name, date, ...at });
+    const meeting = time && !days && !/까지/.test(c![0]) ? { meeting: true as const } : {};
+    out.push(days ? { name, date, days, ...(found ? { until: date } : {}), ...at, ...(routine ? { routine: true as const } : {}) } : { name, date, ...at, ...meeting });
   }
   // 날짜순, 같은 날짜는 입력 순서 (sort는 안정 정렬)
   return out.sort((a, b) => a.date.localeCompare(b.date));
@@ -135,11 +137,20 @@ export const MAX_TODOS = 50;
 // 2026-02-31 같은 넘치는 날짜 거부
 const realDate = (d: string) => isValid(parseISO(d)) && format(parseISO(d), 'yyyy-MM-dd') === d;
 const MAX_NAME = 80;
-const MAX_MEMO = 300;
+const MAX_MEMO = 600;
 const TIME = /^([01]\d|2[0-3]):[0-5]\d$/;
 
+const str = (v: unknown) => (typeof v === 'string' ? v.replace(/\s+/g, ' ').trim() : '');
+// "요약: …" 한 줄 + "· …" 세부 줄 (ADR-0051)
+function memoOf(x: { summary?: unknown; details?: unknown }, label: string): { memo?: string } {
+  const summary = str(x?.summary);
+  const details = Array.isArray(x?.details) ? x.details.map((d) => str(d).replace(/^[·•\-*]\s*/, '')).filter(Boolean) : [];
+  const text = [summary && (label ? `${label}: ${summary}` : summary), ...details.map((d) => `· ${d}`)].filter(Boolean).join('\n');
+  return text ? { memo: text.slice(0, MAX_MEMO) } : {};
+}
+
 // 신뢰 경계: AI 응답을 검사해 형식이 맞는 항목만 남긴다. 날짜가 없거나 잘못되면 fallback (ADR-0014)
-export function cleanTodos(raw: unknown, fallback: string): ParsedTodo[] {
+export function cleanTodos(raw: unknown, fallback: string, summaryLabel = ''): ParsedTodo[] {
   if (!Array.isArray(raw)) return [];
   const seen = new Set<string>();
   const out: ParsedTodo[] = [];
@@ -153,14 +164,21 @@ export function cleanTodos(raw: unknown, fallback: string): ParsedTodo[] {
     const key = `${days.length ? days.join('') : d}|${name.toLowerCase()}`;
     if (!name || seen.has(key)) continue;
     seen.add(key);
-    const memo = typeof x?.memo === 'string' && x.memo.trim() ? { memo: x.memo.trim().slice(0, MAX_MEMO) } : {};
+    const memo = memoOf(x, summaryLabel);
+    const time = typeof x?.time === 'string' && TIME.test(x.time) ? x.time : undefined;
     if (!days.length) {
-      out.push({ name, date: d, ...(ok(x?.start) && x.start < d ? { start: x.start } : {}), ...memo });
+      out.push({
+        name,
+        date: d,
+        ...(ok(x?.start) && x.start < d ? { start: x.start } : {}),
+        ...(time ? { time } : {}),
+        ...(time && x?.meeting === true ? { meeting: true as const } : {}),
+        ...memo,
+      });
       continue;
     }
     const start = ok(x?.start) ? x.start : undefined;
     const until = ok(x?.until) && (!start || x.until >= start) ? x.until : undefined;
-    const time = typeof x?.time === 'string' && TIME.test(x.time) ? x.time : undefined;
     out.push({
       name,
       date: until ?? fallback,

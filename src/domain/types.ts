@@ -44,6 +44,8 @@ export interface Habit {
   fromTodo?: { on: string; startsOn: string; endsOn?: string }; // 할 일에서 매일 루틴으로 바꾼 날과 원래 기간 (ADR-0022)
   category?: string; // 한 일 AI 분류 결과 (ADR-0028). 색인 없는 선택 필드
   memo?: string; // 일정 메모·요약. 행을 누르면 보인다 (ADR-0034)
+  dueTime?: string; // 할 일의 약속·마감 시각 HH:mm. 없으면 마감일 자정까지 (ADR-0052)
+  meeting?: true; // dueTime이 약속(미팅) 시작 시각이면 true, 마감 시각이면 없음 (ADR-0052)
   inSchedule?: boolean; // 반복이지만 루틴이 아닌 주기 일정. 일정 쪽에 표시 (ADR-0030)
 }
 

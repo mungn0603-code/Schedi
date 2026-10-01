@@ -170,9 +170,9 @@ export async function stopTimer(t: TimerState, now: number, goal: Goal, value?: 
 export const markAlerted = (t: TimerState, now: number) => db.timers.put({ ...t, lastAlertAt: elapsedMs(t, now) });
 
 // 할 일 여러 개를 한 번에 추가. date = 마감일, 시작일 기본은 오늘 (마감일이 과거면 마감일) (ADR-0015)
-// 반복(days)이면 루틴 또는 주기 일정, 시각이 있으면 그 시각 알림 (ADR-0033)
+// 반복(days)이면 루틴 또는 주기 일정, 시각이 있으면 그 시각 알림 (ADR-0033). 한 번이면 시각은 약속·마감 시각 (ADR-0052)
 export async function addTodos(list: ParsedTodo[], order: number, now: number, today: string) {
-  for (const [i, { name, date, start, days, until, time, routine, memo }] of list.entries()) {
+  for (const [i, { name, date, start, days, until, time, meeting, routine, memo }] of list.entries()) {
     const rep = !!days?.length;
     await saveHabit(
       {
@@ -183,11 +183,11 @@ export async function addTodos(list: ParsedTodo[], order: number, now: number, t
         color: rep && routine ? 'green' : 'blue',
         ...(rep
           ? { type: 'good' as const, startsOn: start ?? today, ...(until ? { endsOn: until } : {}), ...(routine ? {} : { inSchedule: true }) }
-          : { type: 'todo' as const, startsOn: start ?? (date < today ? date : today), endsOn: date }),
+          : { type: 'todo' as const, startsOn: start ?? (date < today ? date : today), endsOn: date, ...(time ? { dueTime: time } : {}), ...(meeting ? { meeting } : {}) }),
         secondaryGroupIds: [],
         streakEnabled: rep && !!routine,
         excludeFromDailyProgress: false,
-        reminder: time ? { enabled: true, mode: 'custom', times: [time] } : { enabled: false, mode: 'auto', times: [] },
+        reminder: rep && time ? { enabled: true, mode: 'custom', times: [time] } : { enabled: false, mode: 'auto', times: [] },
         order: order + i,
         archived: false,
         createdAt: now,

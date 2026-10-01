@@ -335,7 +335,7 @@ body.kb-open .composer { padding-bottom: 8px; }
 /* 일정 메모 (ADR-0034) */
 .memo-when { text-align: center; margin: 0 0 10px; font-size: 13px; }
 .memo-input { width: 100%; box-sizing: border-box; resize: vertical; margin-bottom: 10px; }
-.agent-list li span small.agent-memo, .stat-list li span small.agent-memo { display: block; margin-top: 2px; font-size: 12px; color: var(--muted); }
+.agent-list li span small.agent-memo, .stat-list li span small.agent-memo { display: block; margin-top: 2px; white-space: pre-line; font-size: 12px; color: var(--muted); }
 .memo-save { width: 100%; }
 
 /* 튜토리얼 (ADR-0044): 어두운 막 네 조각 + 밝힌 곳 테두리, 말풍선, 예시 통계 */

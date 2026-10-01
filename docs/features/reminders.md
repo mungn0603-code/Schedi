@@ -12,6 +12,7 @@
 
 ## 핵심 규칙
 
+- 할 일 시각 알림(ADR-0052): 미팅은 시작 1시간 전, 마감은 2시간 전, 시각이 없으면 마감일 자정 마감으로 22:00. 리마인더 켜기와 무관, 완료하면 생략
 - 이미 완료·건너뜀·놓침·실패이거나 예정일이 아니면 그날 알림 생략 (휴가는 건너뜀)
 - `dayStartsAt` 이전 시각(예: 04:00 설정에서 01:00)은 다음 달력 날짜에 발송
 - 원본: [SPEC.md](../../SPEC.md) 4.11절
@@ -50,7 +51,7 @@
 
 | 파일 | 내용 |
 |---|---|
-| `src/domain/reminders.ts` | `computeReminders`, `autoTime`, `fireTime`, `HORIZON_DAYS` |
+| `src/domain/reminders.ts` | `computeReminders`, `autoTime`, `fireTime`, `dueFireTime`, `HORIZON_DAYS` |
 | `src/services/push.ts` | 구독(`enablePush`), 해지(`disablePush`), 동기화(`syncPush`) |
 | `src/store.tsx` | 데이터 변경 시 알림 목록 계산·동기화 호출 |
 | `public/push-sw.js` | 푸시 수신·알림 표시·알림 탭 처리 |
@@ -61,11 +62,12 @@
 ## 관련 ADR
 
 - [ADR-0012](../adr/0012-supabase-푸시-알림-서버-도입.md) 리마인더용 푸시 알림 서버로 Supabase 무료 플랜 도입
+- [ADR-0052](../adr/0052-할-일-시각과-미팅-마감-알림.md) 할 일 미팅 1시간 전·마감 2시간 전 알림
 - [ADR-0004](../adr/0004-web-push-알림-제외.md) Web Push 알림 제외 (ADR-0012로 대체됨)
 
 ## 테스트
 
-`src/domain/reminders.test.ts`: T25~T28
+`src/domain/reminders.test.ts`: T25~T28, T80
 
 ## 실기기 검증 기록
 
