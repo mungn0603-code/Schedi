@@ -328,6 +328,18 @@
     "alcohol": "Alcohol",
     "smoking": "Smoking"
   },
+  "calendar": {
+    "title": "Calendar subscription",
+    "on": "Turn on calendar subscription",
+    "subscribe": "Add to iPhone Calendar",
+    "copy": "Copy URL",
+    "copied": "URL copied.",
+    "off": "Turn off",
+    "offConfirm": "Turn off the calendar subscription? The copy on the server will be deleted. Remove the subscription on iPhone in Settings → Calendar → Accounts.",
+    "howTo": "Then long-press the Lock Screen → Customize → Widgets → Calendar. If the button does nothing, copy the URL and paste it in Settings → Calendar → Accounts → Add Account → Other → Add Subscribed Calendar.",
+    "hint": "Uploads names, dates and times of Schedule items (to-dos and recurring events) for the next 14 days. Memos and logs are not sent. Updated when the app is opened and items change; iOS decides how often it re-reads the calendar.",
+    "deadline": "{{name}} due"
+  },
   "push": {
     "title": "Notifications",
     "meeting": "Starts at {{time}} · in 1 hour",

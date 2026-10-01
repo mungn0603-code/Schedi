@@ -9,6 +9,7 @@ import type { Settings } from '../../domain/types';
 import type { GroupDraft } from '../../domain/groupPlan';
 import { isRoutine } from '../../domain/schedule';
 import { planAt } from '../../domain/status';
+import { deleteCalendar, feedHttpsUrl, feedUrl } from '../../services/calendar';
 import { aiOf, DEFAULT_MODEL, MODEL_CHOICES, suggestGroups, type AgentError } from '../../services/gemini';
 import { disablePush, enablePush, pushSupported } from '../../services/push';
 import { useStore } from '../../store';
@@ -239,6 +240,27 @@ export function SettingsScreen() {
             <p className="hint">{t('push.hint')}</p>
           </>
         )}
+
+        <h2>{t('calendar.title')}</h2>
+        {st.calendarToken ? (
+          <>
+            <div className="btn-row">
+              <a className="btn primary" href={feedUrl(st.calendarToken)}>{t('calendar.subscribe')}</a>
+              <button className="btn" onClick={() => navigator.clipboard?.writeText(feedHttpsUrl(st.calendarToken!)).then(() => setMsg(t('calendar.copied')), () => {})}>
+                {t('calendar.copy')}
+              </button>
+              <button className="text-btn danger" onClick={async () => {
+                if (!confirm(t('calendar.offConfirm'))) return;
+                await deleteCalendar(st.calendarToken!).catch(() => {});
+                await set({ calendarToken: undefined });
+              }}>{t('calendar.off')}</button>
+            </div>
+            <p className="hint">{t('calendar.howTo')}</p>
+          </>
+        ) : (
+          <button className="btn wide" onClick={() => set({ calendarToken: crypto.randomUUID() })}>{t('calendar.on')}</button>
+        )}
+        <p className="hint">{t('calendar.hint')}</p>
 
         <h2>{t('settings.groups')}</h2>
         {!s.groups.length && <p className="muted">{t('settings.noGroups')}</p>}

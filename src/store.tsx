@@ -2,7 +2,9 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState, t
 import i18n from './i18n';
 import { db, DEFAULT_SETTINGS } from './db/db';
 import { logicalDate } from './domain/date';
+import { calendarIcs } from './domain/calendar';
 import { computeReminders } from './domain/reminders';
+import { syncCalendar } from './services/calendar';
 import { syncPush } from './services/push';
 import type {
   Achievement,
@@ -119,6 +121,18 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         h.dueTime ? i18n.t(h.meeting ? 'push.meeting' : 'push.deadline', { time: h.dueTime }) : i18n.t('push.midnight'),
       );
       syncPush(deviceId, rows).catch((e) => console.warn('push sync', e));
+    }, 1500);
+    return () => clearTimeout(id);
+  }, [data]);
+
+  // 캘린더 구독을 켰으면 데이터가 바뀔 때마다 .ics를 서버에 올린다 (ADR-0053)
+  useEffect(() => {
+    const token = data?.settings.calendarToken;
+    if (!data || !token) return;
+    const id = setTimeout(() => {
+      const t = Date.now();
+      const ics = calendarIcs([...index(data).values()], data.vacations, makeCtx(data.settings, t), t, (name) => i18n.t('calendar.deadline', { name }));
+      syncCalendar(token, ics).catch((e) => console.warn('calendar sync', e));
     }, 1500);
     return () => clearTimeout(id);
   }, [data]);

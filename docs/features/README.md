@@ -16,3 +16,4 @@
 | [timer](timer.md) | 시간 목표 루틴의 타이머 | 4.9, 5.5 |
 | [settings-data](settings-data.md) | 설정, 보관, 백업 | 5.7, 6 |
 | [reminders](reminders.md) | 푸시 리마인더 규칙과 서버 구조, 실기기 검증 기록 | 4.11 |
+| [calendar](calendar.md) | 캘린더 구독 피드(.ics), 잠금화면 캘린더 위젯 | – |

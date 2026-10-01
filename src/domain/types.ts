@@ -116,6 +116,7 @@ export interface Settings {
   progressDisplay: ProgressDisplay;
   recommendPrefs: RecommendPrefs;
   pushDeviceId?: string; // 알림을 켠 기기 (ADR-0012)
+  calendarToken?: string; // 캘린더 구독 피드 주소의 비밀 토큰 (ADR-0053)
   lastBackupAt?: number;
   geminiApiKey?: string; // AI 기능 공통. 기기에만 저장, 백업 제외 (ADR-0014, ADR-0038)
   aiModel?: string; // 비우면 기본 모델 (ADR-0038)
