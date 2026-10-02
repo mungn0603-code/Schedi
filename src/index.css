@@ -266,12 +266,10 @@ button.cal-day:disabled { opacity: 1; }
 .agent-screen { position: fixed; left: 0; right: 0; top: 0; height: 100dvh; display: flex; flex-direction: column; background: var(--bg); }
 .agent-screen .content { flex: 1; min-height: 0; width: 100%; overflow-y: auto; padding-bottom: 12px; }
 .agent-top {
-  display: grid; grid-template-columns: 1fr auto 1fr; align-items: start;
+  display: grid; grid-template-columns: 1fr auto 1fr; align-items: center;
   padding: calc(env(safe-area-inset-top) + 8px) 8px 8px;
 }
-.agent-id { display: flex; flex-direction: column; align-items: center; }
-.agent-name { margin-top: -6px; padding: 6px 16px; border-radius: 999px; background: var(--card); border: 1px solid var(--card2); font-weight: 700; font-size: 15px; }
-:root[data-theme='light'] .mascot { filter: drop-shadow(0 1px 3px rgba(0, 0, 0, 0.25)); }
+.agent-name { align-self: center; font-weight: 700; font-size: 17px; }
 .agent-empty { text-align: center; padding-top: 14vh; }
 .agent-empty p:first-child { font-size: 17px; font-weight: 600; margin: 0 0 6px; }
 .composer {
@@ -289,6 +287,25 @@ body.kb-open .composer { padding-bottom: 8px; }
 .agent-list li { display: flex; align-items: center; gap: 8px; padding: 8px 2px; border-bottom: 1px solid var(--card2); }
 .agent-list li span { flex: 1; min-width: 0; }
 .agent-list small { color: var(--muted); }
+/* 대화 (ADR-0062): 내 말은 오른쪽 말풍선, AI 답은 왼쪽 글. 새 말은 아래에서 살짝 떠오른다 */
+.msg { display: flex; flex-direction: column; gap: 8px; animation: msg-in 0.25s cubic-bezier(0.2, 0.9, 0.3, 1.2); }
+@keyframes msg-in { from { opacity: 0; transform: translateY(8px); } }
+.msg.user { align-items: flex-end; }
+.bubble { margin: 0; white-space: pre-wrap; line-height: 1.5; word-break: keep-all; overflow-wrap: anywhere; }
+.msg.user .bubble { max-width: 85%; padding: 10px 14px; border-radius: 18px 18px 4px 18px; background: var(--card2); }
+.agent-card { display: flex; flex-direction: column; gap: 8px; }
+.agent-card p { margin: 0; }
+.agent-card-actions { display: flex; justify-content: flex-end; align-items: center; gap: 8px; }
+.agent-steps { margin: 0; padding-left: 18px; }
+.agent-chips { width: 100%; max-width: 640px; margin: 0 auto; padding: 0 16px; display: flex; flex-direction: column; align-items: flex-start; gap: 8px; }
+.agent-chip {
+  display: inline-flex; align-items: center; gap: 10px; padding: 12px 18px; border-radius: 999px;
+  background: var(--card); border: 1px solid var(--card2); color: var(--text); font-size: 15px;
+  transition: transform 0.15s cubic-bezier(0.2, 0.9, 0.3, 1.2), background 0.15s;
+}
+.agent-chip:active { transform: scale(0.96); background: var(--card2); }
+.agent-chip svg { color: var(--muted); flex: none; }
+@media (prefers-reduced-motion: reduce) { .msg, .agent-chip { animation: none; transition: none; } }
 
 
 
@@ -416,8 +433,6 @@ body.kb-open .composer { padding-bottom: 8px; }
 .tour-title { display: block; margin-bottom: 2px; }
 .tour-do { color: var(--accent); font-weight: 600; }
 .tour-bubble > div { flex: 1; min-width: 0; }
-.tour-bubble .mascot { flex: none; }
-:root[data-theme='light'] .tour-bubble .mascot, :root[data-theme='light'] .tour-card .mascot { filter: drop-shadow(0 0 1.5px rgba(0, 0, 0, 0.55)); }
 .tour-actions { display: flex; align-items: center; gap: 8px; }
 .tour-actions .muted { font-size: 12px; margin-right: auto; }
 .tour-actions .btn { padding: 8px 16px; }

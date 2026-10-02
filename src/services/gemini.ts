@@ -4,11 +4,10 @@ import { cleanGroupPlan, type GroupDraft } from '../domain/groupPlan';
 import { cleanHabitDraft, type HabitDraft } from '../domain/habitDraft';
 import { cleanRecap, type RecapAi, type WeekRecap } from '../domain/recap';
 import { cleanSteps } from '../domain/steps';
-import { cleanTodos, type ParsedTodo } from '../domain/todoParse';
 import { cleanVacation, type VacationDraft } from '../domain/vacationDraft';
 import type { Settings } from '../domain/types';
 
-// 에이전트 탭: 자유 문장을 할 일 목록으로 정리 (ADR-0014). 키는 사용자가 기기에 넣은 본인 키
+// AI 기능 공통 (ADR-0014). 에이전트 탭은 대화형 함수 호출 (ADR-0062). 키는 사용자가 기기에 넣은 본인 키
 // 과부하(503)·사용량 초과·시간 초과면 다음 모델로, 다 실패하면 잠시 뒤 한 바퀴 더 (ADR-0020). 모두 무료 등급 Stable 모델
 // 설정의 모델(ADR-0038)을 먼저 쓰고 나머지는 대체용
 const MODELS = ['gemini-3.5-flash-lite', 'gemini-3.1-flash-lite', 'gemini-3.8-flash'];
@@ -75,35 +74,107 @@ function calendar(today: string, weekStartsOn: number) {
   ].join('\n');
 }
 
-export async function organizeTodos(
-  ai: Ai,
-  text: string,
-  today: string,
-  fallback: string,
-  weekStartsOn: number,
-  summaryLabel: string,
-): Promise<ParsedTodo[]> {
-  const day = format(parseISO(today), 'EEEE');
-  const prompt = [
-    `오늘은 ${today} (${day})이다. 아래 글에서 사용자가 할 일을 모두 뽑아 목록으로 만들어라.`,
-    calendar(today, weekStartsOn),
-    `- "다음 주 X요일"은 반드시 다음 주 범위 안의 X요일. 날짜는 위 달력에서 고른다.`,
-    `- 이름은 입력한 언어 그대로, 짧은 명사형으로 정돈한다 (예: "내일 은행 가야 해" → "은행 가기").`,
-    `- date는 마감일(그날까지 할 일, 또는 그날 하는 일). 날짜 표현(내일, 금요일까지, 다음 주 화요일, 3일 뒤, 10/3 등)은 오늘 기준 실제 날짜로 바꾼다. 요일만 있으면 오늘 포함 가장 가까운 그 요일.`,
-    `- "~부터 ~까지"처럼 시작 시점이 있으면 start에 시작일. 없으면 start를 넣지 않는다.`,
-    `- 날짜가 없으면 ${fallback}.`,
-    `- "매일", "매주 화, 목", "토요일마다"처럼 반복하는 일이면 days에 요일 번호를 넣고 이름에서 반복 표현은 뺀다. "~까지"는 until, 시작 시점은 start, 시각은 time(시작 시각). date에는 until(없으면 오늘)을 넣는다.`,
-    `- 반복이면 routine을 판단한다. 운동·물 마시기·일찍 자기처럼 스스로 하려는 습관이나 다짐이면 true, 수업·교육·강의·출근처럼 밖에서 정해진 주기 일정이면 false.`,
-    `- 반복이 아닌 일에 시각이 있으면 time에 넣고 meeting을 판단한다. "3시 미팅", "저녁 7시 약속"처럼 그 시각에 시작하는 일이면 true, "6시까지 제출"처럼 그때까지 끝내야 하면 false.`,
-    `- "7~10시"처럼 오전·오후가 없는 시각은 일의 성격으로 판단한다 (예: 퇴근 후 교육은 19:00).`,
-    `- name은 행에 보일 짧은 제목. summary는 그 일의 한 문장 요약. details에는 원문의 세부 정보(날짜별 할 일, 시간, 장소, 준비물, 누구와, 하기로 한 것)를 요약하지 말고 한 줄에 하나씩 빠짐없이 적는다. 제목만으로 충분하면 summary와 details를 넣지 않는다.`,
-    `- summary·details 안의 날짜는 실제 날짜로 바꿔 "M/D(요일)" 형식으로 쓴다 (예: 10/7(수), 10/7(수) 18:00, 10/7(수) 19:00–21:00, 10/7(수) ~ 10/9(금)). 요일은 입력한 언어로. 올해가 아니면 연도를 앞에 붙인다 (예: 2027/1/5(화)).`,
-    `- 할 일이 아닌 말(감정, 인사)은 빼고, 같은 일은 한 번만.`,
-    '',
-    text.slice(0, MAX_INPUT),
-  ].join('\n');
+// 할 일 정리 규칙 (ADR-0015, ADR-0033, ADR-0051, ADR-0052). 대화형 에이전트의 add_todos에 쓴다 (ADR-0062)
+const todoRules = (fallback: string) => [
+  `- "다음 주 X요일"은 반드시 다음 주 범위 안의 X요일. 날짜는 위 달력에서 고른다.`,
+  `- 이름은 입력한 언어 그대로, 짧은 명사형으로 정돈한다 (예: "내일 은행 가야 해" → "은행 가기").`,
+  `- date는 마감일(그날까지 할 일, 또는 그날 하는 일). 날짜 표현(내일, 금요일까지, 다음 주 화요일, 3일 뒤, 10/3 등)은 오늘 기준 실제 날짜로 바꾼다. 요일만 있으면 오늘 포함 가장 가까운 그 요일.`,
+  `- "~부터 ~까지"처럼 시작 시점이 있으면 start에 시작일. 없으면 start를 넣지 않는다.`,
+  `- 날짜가 없으면 ${fallback}.`,
+  `- "매일", "매주 화, 목", "토요일마다"처럼 반복하는 일이면 days에 요일 번호를 넣고 이름에서 반복 표현은 뺀다. "~까지"는 until, 시작 시점은 start, 시각은 time(시작 시각). date에는 until(없으면 오늘)을 넣는다.`,
+  `- 반복이면 routine을 판단한다. 운동·물 마시기·일찍 자기처럼 스스로 하려는 습관이나 다짐이면 true, 수업·교육·강의·출근처럼 밖에서 정해진 주기 일정이면 false.`,
+  `- 반복이 아닌 일에 시각이 있으면 time에 넣고 meeting을 판단한다. "3시 미팅", "저녁 7시 약속"처럼 그 시각에 시작하는 일이면 true, "6시까지 제출"처럼 그때까지 끝내야 하면 false.`,
+  `- "7~10시"처럼 오전·오후가 없는 시각은 일의 성격으로 판단한다 (예: 퇴근 후 교육은 19:00).`,
+  `- name은 행에 보일 짧은 제목. summary는 그 일의 한 문장 요약. details에는 원문의 세부 정보(날짜별 할 일, 시간, 장소, 준비물, 누구와, 하기로 한 것)를 요약하지 말고 한 줄에 하나씩 빠짐없이 적는다. 제목만으로 충분하면 summary와 details를 넣지 않는다.`,
+  `- summary·details 안의 날짜는 실제 날짜로 바꿔 "M/D(요일)" 형식으로 쓴다 (예: 10/7(수), 10/7(수) 18:00, 10/7(수) 19:00–21:00, 10/7(수) ~ 10/9(금)). 요일은 입력한 언어로. 올해가 아니면 연도를 앞에 붙인다 (예: 2027/1/5(화)).`,
+  `- 할 일이 아닌 말(감정, 인사)은 빼고, 같은 일은 한 번만.`,
+];
 
-  return cleanTodos(((await generate(ai, prompt, SCHEMA)) as { todos?: unknown })?.todos, fallback, summaryLabel);
+// 대화형 에이전트 (ADR-0062): 앱 기능을 함수로 알려 주고 모델이 고르게 한다. 조회는 앱이 바로 계산, 바꾸기는 확인 카드
+const ID = { type: 'string', description: 'get_schedule·get_routines 결과의 id' };
+const DATE = { type: 'string', description: 'YYYY-MM-DD' };
+const NONE = { type: 'object', properties: {} };
+const TOOLS = [
+  {
+    functionDeclarations: [
+      {
+        name: 'get_schedule',
+        description: '기간 안의 일정(한 번짜리 할 일·주기 일정)과 상태를 본다. 시작이 오늘 이하이면 못 끝낸 지난 할 일도 온다. 최대 31일',
+        parameters: { type: 'object', properties: { start: DATE, end: DATE }, required: ['start', 'end'] },
+      },
+      { name: 'get_routines', description: '루틴 목록: 요일, 시각, 목표, 오늘 상태, 연속 횟수, 달성률(%)', parameters: NONE },
+      { name: 'get_recap', description: '지난주 시작일부터 오늘까지의 회고 숫자: 루틴별 달성, 요일별 건너뜀, 일정 완료·놓침·남음, 놓친 할 일', parameters: NONE },
+      {
+        name: 'add_todos',
+        description: '할 일·주기 일정·루틴(체크형)을 추가한다. 사용자가 확인 카드에서 눌러야 저장된다',
+        parameters: { type: 'object', properties: { todos: SCHEMA.properties.todos }, required: ['todos'] },
+      },
+      {
+        name: 'complete',
+        description: '할 일이나 오늘 루틴을 완료로 체크한다. 사용자 확인 후 저장',
+        parameters: { type: 'object', properties: { ids: { type: 'array', items: ID } }, required: ['ids'] },
+      },
+      {
+        name: 'postpone',
+        description: '한 번짜리 할 일의 마감일을 옮긴다. 사용자 확인 후 저장',
+        parameters: { type: 'object', properties: { id: ID, date: { ...DATE, description: '새 마감일 YYYY-MM-DD (오늘 이후)' } }, required: ['id', 'date'] },
+      },
+      {
+        name: 'break_down',
+        description: '일정 하나를 바로 시작할 수 있는 작은 단계 3~6개로 나눠 메모에 붙인다. 사용자 확인 후 저장',
+        parameters: {
+          type: 'object',
+          properties: { id: ID, steps: { type: 'array', items: { type: 'string' }, description: '하는 순서대로, 한 단계는 20자 안팎. 번호·글머리표 없이' } },
+          required: ['id', 'steps'],
+        },
+      },
+      {
+        name: 'add_vacation',
+        description: '쉬는 기간(휴가·여행·방학)을 추가한다. 그 기간 루틴은 건너뜀으로 처리된다. 사용자 확인 후 저장',
+        parameters: { type: 'object', properties: { start: DATE, end: { ...DATE, description: '마지막 날 YYYY-MM-DD (포함)' } }, required: ['start', 'end'] },
+      },
+    ],
+  },
+];
+
+function agentSystem(today: string, weekStartsOn: number, lang: string, nickname?: string) {
+  const say = lang === 'ko' ? '한국어' : 'English';
+  return [
+    `너는 일정·루틴 앱 Schedi의 비서다. ${say}로 짧고 다정하게 답한다.${nickname ? ` 사용자를 "${nickname}"(으)로 부른다.` : ''}`,
+    `오늘은 ${today} (${format(parseISO(today), 'EEEE')})이다.`,
+    calendar(today, weekStartsOn),
+    '- 사용자의 일정·루틴은 매번 get_schedule·get_routines·get_recap으로 확인한다. 추측해서 말하지 않는다.',
+    '- 요약·계획 요청은 조회 결과를 보고 답한다. 계획은 시각이 정해진 일을 먼저 놓고, 마감이 가까운 일과 남은 루틴을 그 사이에 배치한다.',
+    '- 추가·완료·미루기·단계 나누기·휴가는 해당 함수를 부른다. 앱이 확인 카드를 보여 주므로 "저장했다"고 말하지 말고 카드에서 확인해 달라고 한다.',
+    '- id는 조회 결과에 나온 것만 쓴다. 이름만 들었으면 먼저 조회해 id를 찾는다. 같은 이름이 여럿이면 물어본다.',
+    '- 마크다운(**, #, 표)을 쓰지 않는다. 목록은 줄마다 "· "로 시작한다. 날짜는 "M/D(요일)" 형식.',
+    '- 앱 밖의 일(검색, 날씨, 메일)은 할 수 없다고 짧게 말한다.',
+    '',
+    '[add_todos 규칙]',
+    ...todoRules(today),
+  ].join('\n');
+}
+
+export interface ChatInput {
+  contents: unknown[];
+  today: string;
+  weekStartsOn: number;
+  lang: string;
+  nickname?: string;
+  force?: string; // 이 함수를 반드시 부르게 한다 (튜토리얼)
+}
+
+// 응답 parts를 그대로 돌려준다 (thoughtSignature를 지켜 다음 요청에 다시 보낸다). 비면 'failed'
+export async function chat(ai: Ai, x: ChatInput): Promise<Record<string, unknown>[]> {
+  const json = await post(ai, {
+    systemInstruction: { parts: [{ text: agentSystem(x.today, x.weekStartsOn, x.lang, x.nickname) }] },
+    contents: x.contents,
+    tools: TOOLS,
+    ...(x.force ? { toolConfig: { functionCallingConfig: { mode: 'ANY', allowedFunctionNames: [x.force] } } } : {}),
+  });
+  const parts = json?.candidates?.[0]?.content?.parts;
+  if (!Array.isArray(parts) || !parts.length) throw 'failed' satisfies AgentError;
+  return parts;
 }
 
 // 한 일 분류 (ADR-0028). 이름만 보낸다. 이미 쓰던 카테고리 이름을 주어 같은 이름을 다시 쓰게 한다
@@ -339,13 +410,23 @@ export async function suggestGroups(ai: Ai, routines: GroupInput[], lang: string
   return plan;
 }
 
-// 과부하·사용량 초과·시간 초과면 다음 모델로, 다 실패하면 잠시 뒤 한 바퀴 더 (ADR-0020). 응답 JSON을 돌려준다
-async function generate({ key: apiKey, model: first }: Ai, prompt: string, schema: object): Promise<unknown> {
-  const models = [first ?? DEFAULT_MODEL, ...MODELS.filter((m) => m !== (first ?? DEFAULT_MODEL))];
-  const body = JSON.stringify({
+// 구조화 응답: 답 글을 JSON으로 읽는다
+async function generate(ai: Ai, prompt: string, schema: object): Promise<unknown> {
+  const json = await post(ai, {
     contents: [{ parts: [{ text: prompt }] }],
     generationConfig: { responseMimeType: 'application/json', responseJsonSchema: schema },
   });
+  try {
+    return JSON.parse(json.candidates[0].content.parts[0].text);
+  } catch {
+    throw 'failed' satisfies AgentError;
+  }
+}
+
+// 과부하·사용량 초과·시간 초과면 다음 모델로, 다 실패하면 잠시 뒤 한 바퀴 더 (ADR-0020). 응답 JSON 전체를 돌려준다
+async function post({ key: apiKey, model: first }: Ai, request: object): Promise<any> {
+  const models = [first ?? DEFAULT_MODEL, ...MODELS.filter((m) => m !== (first ?? DEFAULT_MODEL))];
+  const body = JSON.stringify(request);
   let err: AgentError = 'failed';
   const tries = Array.from({ length: ROUNDS }, () => models).flat();
   for (const [i, model] of tries.entries()) {
@@ -371,8 +452,7 @@ async function generate({ key: apiKey, model: first }: Ai, prompt: string, schem
     }
     if (!res.ok) throw 'failed' satisfies AgentError;
     try {
-      const json = await res.json();
-      return JSON.parse(json.candidates[0].content.parts[0].text);
+      return await res.json();
     } catch {
       throw 'failed' satisfies AgentError;
     }

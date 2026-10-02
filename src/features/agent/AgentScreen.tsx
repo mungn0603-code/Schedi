@@ -1,71 +1,168 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { aiOf, MAX_INPUT, organizeTodos, type AgentError } from '../../services/gemini';
+import { aiOf, chat, MAX_INPUT, type AgentError } from '../../services/gemini';
 import { md } from '../../components/format';
-import { addTodos } from '../../db/actions';
-import { parseTodos, type ParsedTodo } from '../../domain/todoParse';
+import { db, uid } from '../../db/db';
+import { addLog, addTodos, addVacation, clearChats, postponeTodo, saveChat, setMemo, trimChats } from '../../db/actions';
+import { resolveCall, textOf, toContents, type AgentData, type Call, type Card, type ChatMsg, type Part } from '../../domain/agent';
+import { timestampFor } from '../../domain/date';
+import { periodAt } from '../../domain/status';
+import { appendSteps } from '../../domain/steps';
+import { parseTodos } from '../../domain/todoParse';
 import { useNav } from '../../nav';
 import { useStore } from '../../store';
-import { Mascot } from '../../components/Mascot';
 
-// 에이전트 탭: 자유롭게 쓴 글을 할 일로 정리해 한 번에 추가 (SPEC 5.11, ADR-0014)
+const MAX_ROUNDS = 4; // 조회 → 답까지 한 질문에 부르는 최대 요청 수
+
+// 에이전트 탭 (ADR-0062): 대화로 조회·요약·계획하고, 추가·완료·미루기는 확인 카드로 (SPEC 5.11)
+// 키가 없으면 기기 안 규칙으로 할 일만 정리한다 (ADR-0013)
 export function AgentScreen({ draft = '' }: { draft?: string }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const s = useStore();
   const nav = useNav();
   const key = aiOf(s.settings);
   const today = s.ctx.today;
+  const tour = !!draft;
   const [text, setText] = useState(draft); // 튜토리얼은 예시 문장을 채워 둔다 (ADR-0044)
-  const [items, setItems] = useState<ParsedTodo[] | null>(null);
+  const [msgs, setMsgs] = useState<ChatMsg[]>([]);
   const [busy, setBusy] = useState(false);
-  const [msg, setMsg] = useState('');
   const vp = useViewport();
+  const end = useRef<HTMLDivElement>(null);
+  const input = useRef<HTMLTextAreaElement>(null);
+  const lastTs = useRef(0); // 같은 분에 쓴 말도 순서가 유지되게 1씩 늘린다
 
-  const organize = async () => {
-    setMsg('');
+  // 튜토리얼은 이번에 쓴 것만 보여 준다 (밝힐 카드가 예전 대화와 섞이지 않게)
+  useEffect(() => {
+    if (!tour)
+      db.chats.orderBy('ts').toArray().then((xs) => {
+        lastTs.current = Math.max(lastTs.current, xs[xs.length - 1]?.ts ?? 0);
+        setMsgs(xs);
+      });
+  }, [tour]);
+  useEffect(() => {
+    end.current?.scrollIntoView({ block: 'end', behavior: 'smooth' });
+  }, [msgs, busy]);
+
+  const data: AgentData = { list: s.list, vacations: s.vacations, ctx: s.ctx, byId: s.byId };
+  const mk = (role: ChatMsg['role'], parts: Part[], extra?: Partial<ChatMsg>): ChatMsg => ({
+    id: uid(),
+    ts: (lastTs.current = Math.max(s.now, lastTs.current + 1)),
+    role,
+    parts,
+    ...extra,
+  });
+
+  const send = async (said: string) => {
+    if (!said.trim() || busy) return;
+    let list = [...msgs, mk('user', [{ text: said.slice(0, MAX_INPUT) }])];
+    const save = async (m: ChatMsg) => {
+      list = [...list.filter((x) => x.id !== m.id), m];
+      setMsgs(list);
+      await saveChat(m);
+    };
+    await save(list[list.length - 1]);
+    setText('');
+    // 기기 안 규칙으로 할 일만 정리 (키가 없을 때, 튜토리얼에서 AI가 실패했을 때)
+    const byRules = (note?: string) => {
+      const items = parseTodos(said, today, today);
+      return save(
+        mk('model', note || !items.length ? [{ text: note ?? t('agent.none') }] : [], {
+          local: true,
+          ...(items.length ? { calls: [{ name: 'add_todos', card: { kind: 'todos', items }, state: 'pending' }] } : {}),
+        }),
+      );
+    };
     if (!key) {
-      setItems(parseTodos(text, today, today));
+      await byRules();
+      await trimChats();
       return;
     }
     setBusy(true);
     try {
-      setItems(await organizeTodos(key, text, today, today, s.ctx.weekStartsOn, t('agent.summaryLabel')));
+      for (let round = 0; round < MAX_ROUNDS; round++) {
+        const parts = await chat(key, {
+          contents: toContents(list),
+          today,
+          weekStartsOn: s.ctx.weekStartsOn,
+          lang: i18n.language,
+          nickname: s.settings.nickname,
+          force: tour && round === 0 ? 'add_todos' : undefined,
+        });
+        const calls = parts
+          .flatMap((p) => (p.functionCall ? [p.functionCall as Record<string, unknown>] : []))
+          .map((fc) => resolveCall(fc, data, t('agent.summaryLabel')));
+        await save(mk('model', parts, calls.length ? { calls } : {}));
+        // 확인 카드가 나오면 사용자가 누를 때까지 멈춘다. 결과는 다음 질문과 함께 보낸다
+        if (!calls.length || calls.some((c) => c.card)) break;
+      }
     } catch (e) {
-      // AI 실패 시 기기 안 규칙으로 대신 정리
-      setItems(parseTodos(text, today, today));
-      setMsg(t(`agent.error.${e as AgentError}`));
+      const note = t(`agent.fail.${e as AgentError}`);
+      await (tour ? byRules(note) : save(mk('model', [{ text: note }], { local: true })));
     } finally {
       setBusy(false);
+      await trimChats();
     }
   };
 
-  const add = async () => {
-    if (!items?.length) return;
-    const order = s.habits.length ? Math.max(...s.habits.map((h) => h.order)) + 1 : 0;
-    await s.run(() => addTodos(items, order, s.now, today));
-    setMsg(t('agent.added', { count: items.length }));
-    setItems(null);
-    setText('');
+  const setCall = async (m: ChatMsg, i: number, c: Call) => {
+    const next = { ...m, calls: m.calls!.map((x, j) => (j === i ? c : x)) };
+    setMsgs((xs) => xs.map((x) => (x.id === m.id ? next : x)));
+    await saveChat(next);
   };
 
-  const reset = () => {
-    setText('');
-    setItems(null);
-    setMsg('');
+  const confirm = async (m: ChatMsg, i: number) => {
+    const c = m.calls![i];
+    await s.run(() => apply(c.card!));
+    await setCall(m, i, { ...c, state: 'done' });
   };
 
-  // 노션 AI처럼: 위 가운데 마스코트, 가운데 결과, 입력창은 아래 (ADR-0040).
-  // 화면 전체를 보이는 영역에 맞춰 키보드가 올라와도 입력창이 키보드 바로 위에 붙는다 (ADR-0043)
+  const apply = async (card: Card) => {
+    if (card.kind === 'todos') {
+      const order = s.habits.length ? Math.max(...s.habits.map((h) => h.order)) + 1 : 0;
+      return addTodos(card.items, order, s.now, today);
+    }
+    if (card.kind === 'complete') {
+      for (const { id } of card.items) {
+        const hd = s.byId.get(id);
+        if (!hd) continue;
+        const p = periodAt(hd, s.vacations, s.ctx, hd.habit.type === 'todo' ? hd.habit.startsOn : today);
+        if (p && p.status !== 'completed') await addLog(id, timestampFor(today, s.ctx.dayStartsAt, today, s.now), p.plan.goal.value - p.sum);
+      }
+      return;
+    }
+    if (card.kind === 'postpone') return postponeTodo(card.id, card.date);
+    if (card.kind === 'steps') return setMemo(card.id, appendSteps(s.byId.get(card.id)?.habit.memo ?? '', card.steps));
+    return addVacation(card.start, card.end);
+  };
+
+  const reset = async () => {
+    setMsgs([]);
+    setText('');
+    if (!tour) await clearChats();
+  };
+
+  // 칩: 묻는 칩은 바로 보내고, 추가 칩은 예시 문장을 채워 고칠 수 있게 둔다
+  const fill = () => {
+    setText(t('agent.chip.addText'));
+    input.current?.focus();
+  };
+  const chips = key
+    ? [
+        { icon: <IconSearch />, label: t('agent.chip.today') },
+        { icon: <IconPlus />, label: t('agent.chip.add'), fill: true },
+        { icon: <IconNote />, label: t('agent.chip.summary') },
+        { icon: <IconPlan />, label: t('agent.chip.plan') },
+      ]
+    : [];
+
+  // 위 이름, 가운데 대화, 입력창은 아래 (ADR-0040). 키보드가 올라와도 입력창이 키보드 바로 위에 붙는다 (ADR-0043)
   return (
     <div className="agent-screen" style={vp ?? undefined}>
       <header className="agent-top">
         <span />
-        <div className="agent-id">
-          <Mascot />
-          <span className="agent-name">{t('agent.name')}</span>
-        </div>
+        <span className="agent-name">{t('agent.name')}</span>
         <div className="topbar-side right">
-          {(text || items) && <button className="text-btn" onClick={reset}>{t('agent.new')}</button>}
+          {(text || msgs.length > 0) && <button className="text-btn" onClick={reset}>{t('agent.new')}</button>}
         </div>
       </header>
       <main className="content agent">
@@ -78,73 +175,148 @@ export function AgentScreen({ draft = '' }: { draft?: string }) {
             <p className="hint">{t('agent.noKey')}</p>
           </section>
         )}
-        {!items && !msg && !busy && (
+        {!msgs.length && !busy && (
           <div className="agent-empty">
             <p>{t('agent.greet', { name: s.settings.nickname, context: s.settings.nickname ? 'name' : undefined })}</p>
-            <p className="hint">{t('agent.example')}</p>
+            {!key && <p className="hint">{t('agent.example')}</p>}
           </div>
         )}
-        {busy && <p className="hint agent-empty">{t('agent.working')}</p>}
-        {msg && <p className="hint">{msg}</p>}
-        {items && (
-          items.length ? (
-            <>
-              <ul className="agent-list">
-                {items.map((x, i) => (
-                  <li key={`${x.date}|${x.name}`}>
-                    <span>
-                      {x.name}
-                      {x.memo && <small className="agent-memo">{x.memo}</small>}
-                    </span>
-                    <small>
-                      {x.days
-                        ? [
-                            t(x.routine ? 'agent.routine' : 'agent.recurring'),
-                            x.days.length === 7 ? t('rule.daily') : x.days.map((d) => t(`dow.${d}`)).join('·'),
-                            x.until && `~${md(x.until)}`,
-                            x.time,
-                          ].filter(Boolean).join(' ')
-                        : [x.start ? `${md(x.start)}~${md(x.date)}` : md(x.date), x.time].filter(Boolean).join(' ')}
-                    </small>
-                    <button
-                      className="icon-btn"
-                      aria-label={t('menu.delete')}
-                      onClick={() => setItems(items.filter((_, j) => j !== i))}
-                    >
-                      ✕
-                    </button>
-                  </li>
-                ))}
-              </ul>
-              <button className="btn primary" data-tour="agent-add" onClick={add}>{t('todo.bulkAdd', { count: items.length })}</button>
-            </>
-          ) : (
-            <p className="empty">{t('agent.none')}</p>
-          )
-        )}
+        {msgs.filter((m) => textOf(m.parts) || m.calls?.some((c) => c.card)).map((m) => (
+          <div key={m.id} className={`msg ${m.role}`}>
+            {textOf(m.parts) && <p className="bubble">{textOf(m.parts)}</p>}
+            {m.calls?.map((c, i) =>
+              c.card ? (
+                <CardView
+                  key={i}
+                  card={c.card}
+                  state={c.state ?? 'pending'}
+                  onEdit={(card) => setCall(m, i, { ...c, card })}
+                  onOk={() => confirm(m, i)}
+                  onCancel={() => setCall(m, i, { ...c, state: 'cancelled' })}
+                />
+              ) : null,
+            )}
+          </div>
+        ))}
+        {busy && <p className="hint msg model">{t('agent.thinking')}</p>}
+        <div ref={end} />
       </main>
+      {!msgs.length && !busy && !text && chips.length > 0 && (
+        <div className="agent-chips">
+          {chips.map((c) => (
+            <button key={c.label} className="agent-chip" onClick={() => (c.fill ? fill() : send(c.label))}>
+              {c.icon}
+              {c.label}
+            </button>
+          ))}
+        </div>
+      )}
       <form
         className="composer"
         onSubmit={(e) => {
           e.preventDefault();
-          if (text.trim() && !busy) organize();
+          send(text);
         }}
       >
         <textarea
+          ref={input}
           rows={2}
           maxLength={MAX_INPUT}
           placeholder={t('agent.placeholder')}
           value={text}
-          onChange={(e) => {
-            setText(e.target.value);
-            setItems(null);
-          }}
+          onChange={(e) => setText(e.target.value)}
         />
-        <button className="send-btn" data-tour="agent-send" disabled={!text.trim() || busy} aria-label={t('agent.organize')}>↑</button>
+        <button className="send-btn" data-tour="agent-send" disabled={!text.trim() || busy} aria-label={t('agent.send')}>↑</button>
       </form>
     </div>
   );
 }
+
+// 확인 카드. 할 일 추가는 항목별 ✕로 고칠 수 있다
+function CardView({ card, state, onEdit, onOk, onCancel }: {
+  card: Card;
+  state: NonNullable<Call['state']>;
+  onEdit: (c: Card) => void;
+  onOk: () => void;
+  onCancel: () => void;
+}) {
+  const { t } = useTranslation();
+  const open = state === 'pending';
+  const range = (a: string, b: string) => (a === b ? md(a) : `${md(a)}~${md(b)}`);
+  const body =
+    card.kind === 'todos' ? (
+      <ul className="agent-list">
+        {card.items.map((x, i) => (
+          <li key={`${x.date}|${x.name}`}>
+            <span>
+              {x.name}
+              {x.memo && <small className="agent-memo">{x.memo}</small>}
+            </span>
+            <small>
+              {x.days
+                ? [
+                    t(x.routine ? 'agent.routine' : 'agent.recurring'),
+                    x.days.length === 7 ? t('rule.daily') : x.days.map((d) => t(`dow.${d}`)).join('·'),
+                    x.until && `~${md(x.until)}`,
+                    x.time,
+                  ].filter(Boolean).join(' ')
+                : [x.start ? range(x.start, x.date) : md(x.date), x.time].filter(Boolean).join(' ')}
+            </small>
+            {open && (
+              <button
+                className="icon-btn"
+                aria-label={t('menu.delete')}
+                onClick={() => {
+                  const items = card.items.filter((_, j) => j !== i);
+                  if (items.length) onEdit({ ...card, items });
+                  else onCancel();
+                }}
+              >
+                ✕
+              </button>
+            )}
+          </li>
+        ))}
+      </ul>
+    ) : card.kind === 'complete' ? (
+      <p>{t('agent.card.complete', { names: card.items.map((x) => x.name).join(', ') })}</p>
+    ) : card.kind === 'postpone' ? (
+      <p>{t('agent.card.postpone', { name: card.name, date: md(card.date) })}</p>
+    ) : card.kind === 'steps' ? (
+      <>
+        <p>{t('agent.card.steps', { name: card.name })}</p>
+        <ul className="agent-steps">{card.steps.map((x) => <li key={x}>{x}</li>)}</ul>
+      </>
+    ) : (
+      <p>{t('agent.card.vacation', { range: range(card.start, card.end) })}</p>
+    );
+  return (
+    <section className="card agent-card">
+      {body}
+      {open ? (
+        <div className="agent-card-actions">
+          <button className="text-btn muted" onClick={onCancel}>{t('agent.card.cancel')}</button>
+          <button className="btn primary" data-tour={card.kind === 'todos' ? 'agent-add' : undefined} onClick={onOk}>
+            {card.kind === 'todos' ? t('todo.bulkAdd', { count: card.items.length }) : t('agent.card.ok')}
+          </button>
+        </div>
+      ) : (
+        <p className="hint">{t(state === 'done' ? 'agent.card.done' : 'agent.card.cancelled')}</p>
+      )}
+    </section>
+  );
+}
+
+// 칩 아이콘: 직접 그린 선 아이콘
+const Icon = ({ d }: { d: string }) => (
+  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+    <path d={d} />
+  </svg>
+);
+const IconSearch = () => <Icon d="M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM20 20l-4-4" />;
+const IconPlus = () => <Icon d="M12 5v14M5 12h14" />;
+const IconNote = () => <Icon d="M6 4h12a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2zM8 9h8M8 13h8M8 17h4" />;
+const IconPlan = () => <Icon d="M12 3a9 9 0 1 0 9 9M12 7v5l3 2M17 3l4 4-4 4" />;
 
 // iOS는 키보드가 열리면 보이는 영역(visualViewport)만 줄고 fixed 요소는 따라오지 않는다
 function useViewport() {

@@ -1,4 +1,5 @@
 import Dexie, { type EntityTable, type Table } from 'dexie';
+import type { ChatMsg } from '../domain/agent';
 import type {
   AppEvent,
   DayMark,
@@ -21,6 +22,7 @@ export const db = new Dexie('habits') as Dexie & {
   settings: EntityTable<Settings & { id: 'app' }, 'id'>;
   timers: EntityTable<TimerState, 'habitId'>;
   events: EntityTable<AppEvent, 'id'>;
+  chats: EntityTable<ChatMsg, 'id'>;
 };
 
 db.version(1).stores({
@@ -48,6 +50,10 @@ db.version(3)
     await tx.table('settings').toCollection().modify(drop(['statsSectionOrder', 'progressDisplay', 'recommendPrefs']));
   });
 
+// v4: 에이전트 대화 (ADR-0062). 새 테이블만 추가라 옮길 데이터 없음
+db.version(4).stores({ chats: 'id, ts' });
+
+// 백업·가져오기 대상. timers와 chats(에이전트 대화, ADR-0062)는 기기에만 둔다
 export const TABLES = [
   'habits',
   'plans',

@@ -1,6 +1,5 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Mascot } from '../../components/Mascot';
 import { RecapSheet } from '../../components/RecapSheet';
 import { COLORS } from '../../components/palette';
 import type { Settings } from '../../domain/types';
@@ -71,7 +70,6 @@ export function Tour({ stats }: { stats: ReactNode }) {
       <>
         <div className="tour-dim" style={{ inset: 0 }} />
         <div className="tour-card" role="dialog">
-          <Mascot size={64} />
           {i === 0 ? <Welcome onStart={() => setI(1)} onSkip={finish} /> : (
             <>
               <h2>{t('tour.doneTitle', { name, context: name ? 'name' : undefined })}</h2>
@@ -101,7 +99,6 @@ export function Tour({ stats }: { stats: ReactNode }) {
       )}
       {dim && (box ? <Hole b={box} /> : <div className="tour-dim" style={{ inset: 0 }} />)}
       <div className={`tour-bubble${step.top ? ' top' : ''}`} style={box ? nextTo(box) : undefined} role="dialog">
-        <Mascot size={36} />
         <div>
           <b className="tour-title">{t(`${k}.title`)}</b>
           <p>{t(`${k}.body`, { sample: t('tour.sample') })}</p>

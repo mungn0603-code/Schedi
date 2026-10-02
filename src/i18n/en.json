@@ -372,10 +372,9 @@
     "body": "You haven't logged this yet."
   },
   "agent": {
-    "noKey": "Without a key, text is organized by on-device rules (lines/commas, today·tomorrow·weekdays·10/3).",
-    "placeholder": "Write your to-dos freely",
+    "noKey": "Without a key, only to-dos are organized by on-device rules (lines/commas, today·tomorrow·weekdays·10/3).",
+    "placeholder": "Ask anything or write your to-dos",
     "summaryLabel": "Summary",
-    "organize": "Organize",
     "working": "Organizing…",
     "none": "No to-dos found.",
     "added": "Added {{count}} to-dos.",
@@ -389,10 +388,36 @@
     "routine": "Routine",
     "recurring": "Recurring",
     "name": "Schedi AI",
-    "new": "New",
-    "greet": "What should I organize?",
+    "new": "New chat",
+    "greet": "How can I help?",
     "example": "e.g. Bank tomorrow, report due Friday, dentist next Tuesday",
-    "greet_name": "What should I organize, {{name}}?"
+    "greet_name": "How can I help, {{name}}?",
+    "send": "Send",
+    "thinking": "Thinking…",
+    "fail": {
+      "key": "Invalid API key. Check Settings → AI.",
+      "network": "No internet connection.",
+      "quota": "Free quota exceeded. Try again later.",
+      "busy": "The AI server is busy. Try again shortly.",
+      "failed": "Couldn't get an answer. Try again."
+    },
+    "chip": {
+      "today": "What's on today?",
+      "add": "Add a to-do",
+      "addText": "Add a dentist appointment tomorrow at 3pm",
+      "summary": "Summarize today",
+      "plan": "Plan my day"
+    },
+    "card": {
+      "ok": "Confirm",
+      "cancel": "Cancel",
+      "done": "Applied.",
+      "cancelled": "Cancelled.",
+      "complete": "Mark done: {{names}}",
+      "postpone": "Move {{name}} due date to {{date}}",
+      "steps": "Add steps to {{name}} notes",
+      "vacation": "Add break {{range}} (routines skipped)"
+    }
   },
   "launch": {
     "title": "Start",
