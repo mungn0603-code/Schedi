@@ -416,7 +416,30 @@
       "complete": "Mark done: {{names}}",
       "postpone": "Move {{name}} due date to {{date}}",
       "steps": "Add steps to {{name}} notes",
-      "vacation": "Add break {{range}} (routines skipped)"
+      "vacation": "Add break {{range}} (routines skipped)",
+      "deleteVacation": "Delete break {{range}}",
+      "skip": "Skip {{name}} on {{date}}",
+      "unskip": "Unskip {{name}} on {{date}}",
+      "undo": "Clear {{name}} record on {{date}} (undo done)",
+      "log": "Log {{value}} for {{name}} on {{date}}",
+      "edit": "Edit {{name}}",
+      "memo": "Add to {{name}} notes: {{text}}",
+      "step": "Toggle step in {{name}}: {{step}}",
+      "delete": "Delete {{name}} (records too, cannot be undone)",
+      "duplicate": "Duplicate {{name}}",
+      "archive": "Archive {{name}} (hidden, records kept)",
+      "unarchive": "Unarchive {{name}}",
+      "routine": "Change routine {{name}} (from today)"
+    },
+    "field": {
+      "name": "Name → {{v}}",
+      "start": "Start → {{v}}",
+      "date": "Due → {{v}}",
+      "time": "Time → {{v}}",
+      "noTime": "Remove time",
+      "meeting": "Starts at that time",
+      "deadline": "Due by that time",
+      "goal": "Goal → {{v}}"
     }
   },
   "launch": {

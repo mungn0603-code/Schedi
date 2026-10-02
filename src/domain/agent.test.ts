@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { recapView, resolveCall, scheduleView, toCard, toContents, type AgentData, type ChatMsg } from './agent';
+import { recapView, resolveCall, scheduleView, snapshot, toCard, toContents, type AgentData, type ChatMsg } from './agent';
 import type { DayMark, HabitData, RepeatRule } from './types';
 
 // 2026-06-10 수요일, 주 시작 월요일
@@ -95,5 +95,50 @@ describe('대화형 에이전트 (ADR-0062)', () => {
       { functionResponse: { id: 'c2', name: 'postpone', response: { status: 'confirmed and applied by user' } } },
       { text: '고마워' },
     ]);
+  });
+
+  it('T96 함께 보내는 기록: 오늘~6일 뒤, 할 일 dday, 보관 목록', () => {
+    const d = dataOf([
+      r('a', { todo: true, start: '2026-06-01', end: '2026-06-12' }),
+      r('b', { todo: true, start: '2026-06-01', end: '2026-06-17' }),
+      r('old', { archived: true }),
+    ]);
+    const s = snapshot(d);
+    expect(s.schedule.end).toBe('2026-06-16');
+    expect(s.schedule.items.map((x) => [x.id, x.dday])).toEqual([['a', 2]]);
+    expect(s.routines).toEqual([]);
+    expect(scheduleView(d, '2026-06-10', '2026-06-10').items).toEqual([]);
+    expect(resolveCall({ name: 'get_routines' }, d, '').result).toMatchObject({ archived: [{ id: 'old', name: 'old' }] });
+  });
+
+  it('T97 기록·편집·정리·루틴 값 검사', () => {
+    const memo = '요약: x\n· 자료 찾기\n✓ 목차 잡기\n· 자료 정리';
+    const water = r('water', {});
+    water.plans[0].goal = { value: 8, unit: 'count', interval: 'day' };
+    const d = { ...dataOf([r('t', { todo: true, start: '2026-06-01', end: '2026-06-12', memo }), r('run'), water]), vacations: [{ id: 'v', start: '2026-06-20', end: '2026-06-22', habitIds: 'all' as const }] };
+    // 기록: 날짜 없으면 오늘, 앞날은 오류. 체크형에 양 기록은 오류
+    expect(toCard('skip', { id: 'run', note: ' 아픔 ' }, d, '')).toEqual({ kind: 'skip', id: 'run', name: 'run', date: '2026-06-10', note: '아픔' });
+    expect(toCard('undo', { id: 'run', date: '2026-06-11' }, d, '')).toHaveProperty('error');
+    expect(toCard('log_value', { id: 'water', value: 3 }, d, '')).toMatchObject({ kind: 'log', value: 3 });
+    expect(toCard('log_value', { id: 'run', value: 3 }, d, '')).toHaveProperty('error');
+    expect(toCard('log_value', { id: 'water', value: -1 }, d, '')).toHaveProperty('error');
+    // 편집: 마감을 시작보다 앞으로 당기면 시작도 당긴다, 빈 시각 = 빼기, 바뀌는 게 없으면 오류, 루틴은 이름만
+    expect(toCard('edit', { id: 't', date: '2026-05-30', time: '' }, d, '')).toEqual({ kind: 'edit', id: 't', name: 't', patch: { date: '2026-05-30', start: '2026-05-30', time: null } });
+    expect(toCard('edit', { id: 't', name: 't' }, d, '')).toHaveProperty('error');
+    expect(toCard('edit', { id: 'run', time: '07:00' }, d, '')).toHaveProperty('error');
+    // 단계: 정확히 같은 이름 먼저, 부분 일치가 여럿이면 오류, 없으면 오류
+    expect(toCard('check_step', { id: 't', step: '목차' }, d, '')).toMatchObject({ kind: 'step', step: '목차 잡기', index: 2 });
+    expect(toCard('check_step', { id: 't', step: '자료' }, d, '')).toHaveProperty('error');
+    expect(toCard('check_step', { id: 't', step: '발표' }, d, '')).toHaveProperty('error');
+    // 정리
+    expect(toCard('archive', { id: 'run' }, d, '')).toMatchObject({ kind: 'archive', archived: true });
+    expect(toCard('delete', { id: 'nope' }, d, '')).toHaveProperty('error');
+    // 루틴: 할 일은 오류, 체크형 목표는 못 바꿈, 같은 목표는 버림
+    expect(toCard('change_routine', { id: 't', days: [1] }, d, '')).toHaveProperty('error');
+    expect(toCard('change_routine', { id: 'run', days: [5, 1, 1, 9], goal: 3 }, d, '')).toMatchObject({ change: { days: [1, 5] } });
+    expect(toCard('change_routine', { id: 'water', goal: 8 }, d, '')).toHaveProperty('error');
+    // 휴가
+    expect(toCard('delete_vacation', { id: 'v' }, d, '')).toEqual({ kind: 'deleteVacation', id: 'v', start: '2026-06-20', end: '2026-06-22' });
+    expect(toCard('delete_vacation', { id: 'x' }, d, '')).toHaveProperty('error');
   });
 });

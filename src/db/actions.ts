@@ -1,6 +1,6 @@
 import { planAt } from '../domain/status';
 import { msToUnit, elapsedMs } from '../domain/timer';
-import type { ChatMsg } from '../domain/agent';
+import type { ChatMsg, EditPatch } from '../domain/agent';
 import type { GroupDraft } from '../domain/groupPlan';
 import type { Change } from '../domain/recap';
 import type { AppEvent, DayMark, Goal, Group, Habit, HabitData, Log, RepeatRule, TimerState } from '../domain/types';
@@ -87,6 +87,16 @@ export const setMemo = (id: string, memo: string) => db.habits.update(id, { memo
 
 // 일정 미루기 (ADR-0058): 마감일만 뒤로 옮긴다
 export const postponeTodo = (id: string, endsOn: string) => db.habits.update(id, { endsOn });
+
+// 에이전트의 할 일 편집 (ADR-0063). time null = 시각 빼기(미팅 표시도 함께)
+export const editTodo = (id: string, p: EditPatch) =>
+  db.habits.update(id, {
+    ...(p.name ? { name: p.name } : {}),
+    ...(p.date ? { endsOn: p.date } : {}),
+    ...(p.start ? { startsOn: p.start } : {}),
+    ...(p.time === null ? { dueTime: undefined, meeting: undefined } : p.time ? { dueTime: p.time } : {}),
+    ...(p.meeting !== undefined && p.time !== null ? { meeting: p.meeting ? (true as const) : undefined } : {}),
+  });
 
 export const addVacation = (start: string, end: string) => db.vacations.add({ id: uid(), start, end, habitIds: 'all' });
 export const deleteVacation = (id: string) => db.vacations.delete(id);

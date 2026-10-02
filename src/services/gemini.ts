@@ -133,25 +133,102 @@ const TOOLS = [
         description: '쉬는 기간(휴가·여행·방학)을 추가한다. 그 기간 루틴은 건너뜀으로 처리된다. 사용자 확인 후 저장',
         parameters: { type: 'object', properties: { start: DATE, end: { ...DATE, description: '마지막 날 YYYY-MM-DD (포함)' } }, required: ['start', 'end'] },
       },
+      // 기록·편집·정리·루틴 (ADR-0063). 전부 사용자 확인 후 저장
+      { name: 'get_vacations', description: '등록된 휴가 목록(id, 시작, 끝)', parameters: NONE },
+      {
+        name: 'delete_vacation',
+        description: '휴가 하나를 지운다. 사용자 확인 후 저장',
+        parameters: { type: 'object', properties: { id: { type: 'string', description: 'get_vacations 결과의 id' } }, required: ['id'] },
+      },
+      {
+        name: 'skip',
+        description: '아픔 등 사정으로 그날 루틴·일정을 건너뛴다(실패로 치지 않음). 사용자 확인 후 저장',
+        parameters: { type: 'object', properties: { id: ID, date: { ...DATE, description: 'YYYY-MM-DD. 없으면 오늘. 앞날은 안 됨' }, note: { type: 'string', description: '건너뛴 사유. 말했을 때만' } }, required: ['id'] },
+      },
+      {
+        name: 'unskip',
+        description: '건너뛰기를 취소한다. 사용자 확인 후 저장',
+        parameters: { type: 'object', properties: { id: ID, date: { ...DATE, description: 'YYYY-MM-DD. 없으면 오늘' } }, required: ['id'] },
+      },
+      {
+        name: 'undo',
+        description: '완료를 취소한다: 그날 기록과 건너뛰기 표시를 지운다(할 일은 기록 전부). 사용자 확인 후 저장',
+        parameters: { type: 'object', properties: { id: ID, date: { ...DATE, description: 'YYYY-MM-DD. 없으면 오늘' } }, required: ['id'] },
+      },
+      {
+        name: 'log_value',
+        description: '횟수·분 같은 양을 기록에 더한다(예: 물 3잔, 독서 20분). 체크형은 complete를 쓴다. 사용자 확인 후 저장',
+        parameters: { type: 'object', properties: { id: ID, value: { type: 'number', description: '더할 양. 목표 단위로' }, date: { ...DATE, description: 'YYYY-MM-DD. 없으면 오늘' } }, required: ['id', 'value'] },
+      },
+      {
+        name: 'edit',
+        description: '이름을 바꾼다. 한 번짜리 할 일은 마감일·시작일·시각·미팅 여부도. 루틴 요일·시각·목표는 change_routine. 바꿀 값만 넣는다. 사용자 확인 후 저장',
+        parameters: {
+          type: 'object',
+          properties: {
+            id: ID,
+            name: { type: 'string' },
+            date: { ...DATE, description: '새 마감일 YYYY-MM-DD' },
+            start: { ...DATE, description: '새 시작일 YYYY-MM-DD' },
+            time: { type: 'string', description: '새 시각 HH:MM. 빈 문자열이면 시각 빼기' },
+            meeting: { type: 'boolean', description: '그 시각에 시작하는 약속이면 true, 그때까지 끝낼 마감이면 false' },
+          },
+          required: ['id'],
+        },
+      },
+      {
+        name: 'add_memo',
+        description: '메모 끝에 한 줄을 덧붙인다(메모 내용은 볼 수 없다). 사용자 확인 후 저장',
+        parameters: { type: 'object', properties: { id: ID, text: { type: 'string' } }, required: ['id', 'text'] },
+      },
+      {
+        name: 'check_step',
+        description: '메모 안 단계의 체크를 켜거나 끈다. 사용자가 말한 단계 이름을 그대로 넣으면 앱이 찾는다. 사용자 확인 후 저장',
+        parameters: { type: 'object', properties: { id: ID, step: { type: 'string', description: '단계 이름' } }, required: ['id', 'step'] },
+      },
+      { name: 'delete', description: '일정·루틴을 기록째 지운다. 되돌릴 수 없다. 사용자 확인 후 저장', parameters: { type: 'object', properties: { id: ID }, required: ['id'] } },
+      {
+        name: 'archive',
+        description: '목록에서 숨긴다(기록은 남음). archived false면 보관을 푼다(get_routines의 archived 목록 id). 사용자 확인 후 저장',
+        parameters: { type: 'object', properties: { id: ID, archived: { type: 'boolean' } }, required: ['id'] },
+      },
+      { name: 'duplicate', description: '일정·루틴을 복제한다. 사용자 확인 후 저장', parameters: { type: 'object', properties: { id: ID }, required: ['id'] } },
+      {
+        name: 'change_routine',
+        description: '반복 항목의 요일·알림 시각·하루 목표를 오늘부터 바꾼다(지난 기록 판정은 그대로). 바꿀 값만 넣는다. 사용자 확인 후 저장',
+        parameters: {
+          type: 'object',
+          properties: {
+            id: ID,
+            days: { type: 'array', items: { type: 'integer' }, description: '새 요일 전체 (0=일 … 6=토). 매일이면 0~6' },
+            time: { type: 'string', description: '새 알림 시각 HH:MM' },
+            goal: { type: 'integer', description: '새 하루 목표값 (체크형은 바꿀 수 없음)' },
+          },
+          required: ['id'],
+        },
+      },
     ],
   },
 ];
 
-function agentSystem(today: string, weekStartsOn: number, lang: string, nickname?: string) {
+function agentSystem({ today, weekStartsOn, lang, nickname, context }: ChatInput) {
   const say = lang === 'ko' ? '한국어' : 'English';
   return [
     `너는 일정·루틴 앱 Schedi의 비서다. ${say}로 짧고 다정하게 답한다.${nickname ? ` 사용자를 "${nickname}"(으)로 부른다.` : ''}`,
     `오늘은 ${today} (${format(parseISO(today), 'EEEE')})이다.`,
     calendar(today, weekStartsOn),
-    '- 사용자의 일정·루틴은 매번 get_schedule·get_routines·get_recap으로 확인한다. 추측해서 말하지 않는다.',
-    '- 요약·계획 요청은 조회 결과를 보고 답한다. 계획은 시각이 정해진 일을 먼저 놓고, 마감이 가까운 일과 남은 루틴을 그 사이에 배치한다.',
-    '- 추가·완료·미루기·단계 나누기·휴가는 해당 함수를 부른다. 앱이 확인 카드를 보여 주므로 "저장했다"고 말하지 말고 카드에서 확인해 달라고 한다.',
-    '- id는 조회 결과에 나온 것만 쓴다. 이름만 들었으면 먼저 조회해 id를 찾는다. 같은 이름이 여럿이면 물어본다.',
+    '- 아래 [지금 기록]에 오늘부터 6일 뒤까지의 일정과 루틴이 있다. 이 범위의 질문(오늘 할 일, 요약, 계획)은 함수를 부르지 말고 바로 답한다. 다른 기간은 get_schedule, 회고는 get_recap으로 확인한다. 추측해서 말하지 않는다.',
+    '- 요약·계획 요청은 기록을 보고 답한다. 계획은 시각이 정해진 일을 먼저 놓고, 마감이 가까운 일과 남은 루틴을 그 사이에 배치한다.',
+    '- D-day·남은 날은 기록의 dday(0 = 오늘 마감, 음수 = 지남)를 그대로 쓴다.',
+    '- 추가·완료·미루기·단계 나누기·휴가·건너뛰기·완료 취소·양 기록·편집·메모 덧붙이기·단계 체크·삭제·보관·복제·루틴 바꾸기는 해당 함수를 부른다. 여러 개면 함수를 여러 번 부른다. 앱이 확인 카드를 보여 주므로 "저장했다"고 말하지 말고 카드에서 확인해 달라고 한다.',
+    '- id는 [지금 기록]이나 조회 결과에 나온 것만 쓴다. 이름만 들었으면 먼저 조회해 id를 찾는다. 같은 이름이 여럿이면 물어본다.',
     '- 마크다운(**, #, 표)을 쓰지 않는다. 목록은 줄마다 "· "로 시작한다. 날짜는 "M/D(요일)" 형식.',
     '- 앱 밖의 일(검색, 날씨, 메일)은 할 수 없다고 짧게 말한다.',
     '',
     '[add_todos 규칙]',
     ...todoRules(today),
+    '',
+    `[지금 기록] ${JSON.stringify(context)}`,
   ].join('\n');
 }
 
@@ -162,16 +239,17 @@ export interface ChatInput {
   lang: string;
   nickname?: string;
   force?: string; // 이 함수를 반드시 부르게 한다 (튜토리얼)
+  context: unknown; // 오늘~6일 뒤 일정·루틴. 조회 요청 한 번을 줄인다 (ADR-0063)
 }
 
 // 응답 parts를 그대로 돌려준다 (thoughtSignature를 지켜 다음 요청에 다시 보낸다). 비면 'failed'
 export async function chat(ai: Ai, x: ChatInput): Promise<Record<string, unknown>[]> {
   const json = await post(ai, {
-    systemInstruction: { parts: [{ text: agentSystem(x.today, x.weekStartsOn, x.lang, x.nickname) }] },
+    systemInstruction: { parts: [{ text: agentSystem(x) }] },
     contents: x.contents,
     tools: TOOLS,
     ...(x.force ? { toolConfig: { functionCallingConfig: { mode: 'ANY', allowedFunctionNames: [x.force] } } } : {}),
-  });
+  }, true);
   const parts = json?.candidates?.[0]?.content?.parts;
   if (!Array.isArray(parts) || !parts.length) throw 'failed' satisfies AgentError;
   return parts;
@@ -424,9 +502,12 @@ async function generate(ai: Ai, prompt: string, schema: object): Promise<unknown
 }
 
 // 과부하·사용량 초과·시간 초과면 다음 모델로, 다 실패하면 잠시 뒤 한 바퀴 더 (ADR-0020). 응답 JSON 전체를 돌려준다
-async function post({ key: apiKey, model: first }: Ai, request: object): Promise<any> {
+// fast: 생각 단계를 low로 (ADR-0063). Flash·Pro는 기본이 medium~high라 느리고, Flash-Lite는 기본 minimal이라 그대로 둔다
+// ponytail: 3.8 Flash의 minimal 지원이 문서로 확인되지 않아 low. 확인되면 Flash만 minimal로
+async function post({ key: apiKey, model: first }: Ai, request: object, fast = false): Promise<any> {
   const models = [first ?? DEFAULT_MODEL, ...MODELS.filter((m) => m !== (first ?? DEFAULT_MODEL))];
-  const body = JSON.stringify(request);
+  const bodyFor = (model: string) =>
+    JSON.stringify(fast && !model.includes('lite') ? { ...request, generationConfig: { thinkingConfig: { thinkingLevel: 'low' } } } : request);
   let err: AgentError = 'failed';
   const tries = Array.from({ length: ROUNDS }, () => models).flat();
   for (const [i, model] of tries.entries()) {
@@ -436,7 +517,7 @@ async function post({ key: apiKey, model: first }: Ai, request: object): Promise
       res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`, {
         method: 'POST',
         headers: { 'content-type': 'application/json', 'x-goog-api-key': apiKey },
-        body,
+        body: bodyFor(model),
         signal: AbortSignal.timeout(TIMEOUT_MS),
       });
     } catch (e) {

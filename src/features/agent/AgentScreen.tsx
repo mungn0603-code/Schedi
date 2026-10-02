@@ -3,11 +3,14 @@ import { useTranslation } from 'react-i18next';
 import { aiOf, chat, MAX_INPUT, type AgentError } from '../../services/gemini';
 import { md } from '../../components/format';
 import { db, uid } from '../../db/db';
-import { addLog, addTodos, addVacation, clearChats, postponeTodo, saveChat, setMemo, trimChats } from '../../db/actions';
-import { resolveCall, textOf, toContents, type AgentData, type Call, type Card, type ChatMsg, type Part } from '../../domain/agent';
-import { timestampFor } from '../../domain/date';
+import {
+  addLog, addTodos, addVacation, applyChange, clearChats, deleteHabit, deleteLogs, deleteVacation, duplicateHabit, editTodo,
+  postponeTodo, saveChat, setArchived, setMark, setMemo, trimChats,
+} from '../../db/actions';
+import { resolveCall, snapshot, textOf, toContents, type AgentData, type Call, type Card, type ChatMsg, type Part } from '../../domain/agent';
+import { logicalDate, timestampFor } from '../../domain/date';
 import { periodAt } from '../../domain/status';
-import { appendSteps } from '../../domain/steps';
+import { appendSteps, toggleStep } from '../../domain/steps';
 import { parseTodos } from '../../domain/todoParse';
 import { useNav } from '../../nav';
 import { useStore } from '../../store';
@@ -87,6 +90,7 @@ export function AgentScreen({ draft = '' }: { draft?: string }) {
           lang: i18n.language,
           nickname: s.settings.nickname,
           force: tour && round === 0 ? 'add_todos' : undefined,
+          context: snapshot(data),
         });
         const calls = parts
           .flatMap((p) => (p.functionCall ? [p.functionCall as Record<string, unknown>] : []))
@@ -130,9 +134,35 @@ export function AgentScreen({ draft = '' }: { draft?: string }) {
       }
       return;
     }
-    if (card.kind === 'postpone') return postponeTodo(card.id, card.date);
-    if (card.kind === 'steps') return setMemo(card.id, appendSteps(s.byId.get(card.id)?.habit.memo ?? '', card.steps));
-    return addVacation(card.start, card.end);
+    const memo = 'id' in card ? (s.byId.get(card.id)?.habit.memo ?? '') : '';
+    const ts = 'date' in card ? timestampFor(card.date, s.ctx.dayStartsAt, today, s.now) : s.now;
+    switch (card.kind) {
+      case 'postpone': return postponeTodo(card.id, card.date);
+      case 'steps': return setMemo(card.id, appendSteps(memo, card.steps));
+      case 'vacation': return addVacation(card.start, card.end);
+      case 'deleteVacation': return deleteVacation(card.id);
+      case 'skip': return setMark(card.id, card.date, 'skipped', card.note);
+      case 'unskip': return setMark(card.id, card.date, null);
+      case 'undo': {
+        // 그날 기록과 표시를 지운다. 할 일은 어느 날 기록이든 전부 (길게 누르기 메뉴의 초기화와 같음, ADR-0015)
+        const hd = s.byId.get(card.id);
+        if (!hd) return;
+        const logs = hd.habit.type === 'todo' ? hd.logs : hd.logs.filter((l) => logicalDate(l.timestamp, s.ctx.dayStartsAt) === card.date);
+        await deleteLogs(logs.map((l) => l.id));
+        return setMark(card.id, card.date, null);
+      }
+      case 'log': return addLog(card.id, ts, card.value);
+      case 'edit': return editTodo(card.id, card.patch);
+      case 'memo': return setMemo(card.id, `${memo}\n${card.text}`.trim());
+      case 'step': return setMemo(card.id, toggleStep(memo, card.index));
+      case 'delete': return deleteHabit(card.id);
+      case 'duplicate': return duplicateHabit(card.id, t('menu.copySuffix'));
+      case 'archive': return setArchived(card.id, card.archived);
+      case 'routine': {
+        const hd = s.byId.get(card.id);
+        return hd && applyChange(hd, card.change, today);
+      }
+    }
   };
 
   const reset = async () => {
@@ -287,8 +317,36 @@ function CardView({ card, state, onEdit, onOk, onCancel }: {
         <p>{t('agent.card.steps', { name: card.name })}</p>
         <ul className="agent-steps">{card.steps.map((x) => <li key={x}>{x}</li>)}</ul>
       </>
+    ) : card.kind === 'vacation' || card.kind === 'deleteVacation' ? (
+      <p>{t(`agent.card.${card.kind}`, { range: range(card.start, card.end) })}</p>
+    ) : card.kind === 'edit' ? (
+      <>
+        <p>{t('agent.card.edit', { name: card.name })}</p>
+        <ul className="agent-steps">
+          {card.patch.name && <li>{t('agent.field.name', { v: card.patch.name })}</li>}
+          {card.patch.start && <li>{t('agent.field.start', { v: md(card.patch.start) })}</li>}
+          {card.patch.date && <li>{t('agent.field.date', { v: md(card.patch.date) })}</li>}
+          {card.patch.time !== undefined && <li>{card.patch.time ? t('agent.field.time', { v: card.patch.time }) : t('agent.field.noTime')}</li>}
+          {card.patch.meeting !== undefined && <li>{t(card.patch.meeting ? 'agent.field.meeting' : 'agent.field.deadline')}</li>}
+        </ul>
+      </>
+    ) : card.kind === 'routine' ? (
+      <>
+        <p>{t('agent.card.routine', { name: card.name })}</p>
+        <ul className="agent-steps">
+          {card.change.days && <li>{card.change.days.length === 7 ? t('rule.daily') : card.change.days.map((d) => t(`dow.${d}`)).join('·')}</li>}
+          {card.change.time && <li>{t('agent.field.time', { v: card.change.time })}</li>}
+          {card.change.goal && <li>{t('agent.field.goal', { v: card.change.goal })}</li>}
+        </ul>
+      </>
     ) : (
-      <p>{t('agent.card.vacation', { range: range(card.start, card.end) })}</p>
+      // skip·unskip·undo·log·memo·step·delete·duplicate·archive: 한 줄
+      <p>
+        {t(`agent.card.${card.kind === 'archive' && !card.archived ? 'unarchive' : card.kind}`, {
+          ...card,
+          date: 'date' in card ? md(card.date) : '',
+        })}
+      </p>
     );
   return (
     <section className="card agent-card">
@@ -296,7 +354,7 @@ function CardView({ card, state, onEdit, onOk, onCancel }: {
       {open ? (
         <div className="agent-card-actions">
           <button className="text-btn muted" onClick={onCancel}>{t('agent.card.cancel')}</button>
-          <button className="btn primary" data-tour={card.kind === 'todos' ? 'agent-add' : undefined} onClick={onOk}>
+          <button className={`btn ${card.kind === 'delete' ? 'danger' : 'primary'}`} data-tour={card.kind === 'todos' ? 'agent-add' : undefined} onClick={onOk}>
             {card.kind === 'todos' ? t('todo.bulkAdd', { count: card.items.length }) : t('agent.card.ok')}
           </button>
         </div>
