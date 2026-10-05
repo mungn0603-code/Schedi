@@ -32,9 +32,11 @@ export function McpSection() {
         <p className="hint">{t('mcp.needSignIn')}</p>
       ) : (
         <>
-          <div className="field row">
-            <span className="mcp-url">{MCP_URL}</span>
-            <button className="text-btn" onClick={() => navigator.clipboard?.writeText(MCP_URL).then(() => setMsg(t('mcp.copied')), () => {})}>
+          {/* 주소는 공백 없이 길어 행 안에 두면 넘친다. 상자에서 줄바꿈하고 복사 버튼은 아래에 */}
+          <p className="hint">{t('mcp.url')}</p>
+          <code className="mcp-url">{MCP_URL}</code>
+          <div className="btn-row">
+            <button className="btn" onClick={() => navigator.clipboard?.writeText(MCP_URL).then(() => setMsg(t('mcp.copied')), () => {})}>
               {t('mcp.copy')}
             </button>
           </div>

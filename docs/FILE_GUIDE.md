@@ -109,7 +109,8 @@ grit/
 | `ui.tsx` | Header, Sheet, Fold, Toggle 등 기본 UI(여닫는 움직임 포함) |
 | `MemoSheet.tsx` | 메모 시트(단계, AI로 나누기, 미루기) |
 | `RecapSheet.tsx` | 회고 시트 |
-| `GoogleButton.tsx` | Google 로그인 버튼(GIS, nonce) |
+| `GoogleButton.tsx` | Google 로그인 버튼(GIS, nonce, 화면 폭에 맞춰 다시 그림) |
+| `useSignedIn.ts` | 로그인했는가(계정·데이터 구역·회고가 같은 기준) |
 | `format.ts`, `palette.ts` | 표시 형식, 색 |
 
 ## supabase/: 서버

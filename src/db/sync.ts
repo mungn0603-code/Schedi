@@ -1,6 +1,6 @@
 // 기기 쪽 동기화 (ADR-0066): 쓰기를 가로채 outbox에 적고, 받은 행을 기기에 쓴다
 import type { DBCore, DBCoreMutateRequest, DBCoreTable, Middleware } from 'dexie';
-import { diffFields, formatHlc, idToKey, keyToId, localValue, maxHlc, observe, SYNC_TABLES, tick, type Change, type Clock, type RemoteRow } from '../domain/sync';
+import { diffFields, formatHlc, idToKey, keyToId, localValue, maxHlc, observe, SYNC_TABLES, tick, unsyncedFields, type Change, type Clock, type RemoteRow } from '../domain/sync';
 
 export type Pending = Change & { seq?: number };
 
@@ -133,6 +133,11 @@ export async function applyRemote(db: Db, rows: RemoteRow[]) {
       const key = idToKey(r.tbl, r.id);
       const cur = await db.table(r.tbl).get(key);
       const v = localValue(r, pending.filter((c) => c.tbl === r.tbl && c.id === r.id), cur);
+      const keep = v ? unsyncedFields(r, cur) : null;
+      if (v && keep) {
+        Object.assign(v, keep);
+        await db.outbox.add({ tbl: r.tbl, id: r.id, hlc: nextHlc(), set: keep });
+      }
       if (v) await db.table(r.tbl).put(v);
       else if (cur) await db.table(r.tbl).delete(key);
     }

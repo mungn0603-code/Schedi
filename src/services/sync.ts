@@ -71,11 +71,13 @@ export async function syncNow() {
   try {
     const { data } = await sb.auth.getSession();
     if (data.session?.user.id !== syncUser()) throw new Error('signed out');
-    do {
+    // 받은 행을 쓰다 새로 올릴 것이 생기면(계정에 없던 키 등) 바로 한 번 더 올린다. 최대 3바퀴
+    for (let round = 0; round < 3; round++) {
       again = false;
       await pushAll();
       await pullAll();
-    } while (again);
+      if (!again && !(await db.outbox.count())) break;
+    }
     emit({ lastAt: Date.now(), error: null });
   } catch (e) {
     emit({ error: e instanceof Error ? e.message : String(e) });

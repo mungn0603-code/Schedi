@@ -5,7 +5,7 @@ import { md, ruleText, unitLabel } from './format';
 import { Sheet } from './ui';
 import { applyChange } from '../db/actions';
 import { backupStale, downloadBackup } from '../db/backup';
-import { syncUser } from '../db/sync';
+import { useSignedIn } from './useSignedIn';
 import { weekRecap, type Change, type RecapAi, type RecapHabit } from '../domain/recap';
 import { useNav } from '../nav';
 import { aiOf, recapWeek, type AgentError } from '../services/gemini';
@@ -28,6 +28,7 @@ export function RecapSheet({ onClose }: { onClose: () => void }) {
   const { t, i18n } = useTranslation();
   const s = useStore();
   const nav = useNav();
+  const signedIn = useSignedIn();
   const recap = weekRecap(s.list, s.vacations, s.ctx);
   const ai = aiOf(s.settings);
   const [res, setRes] = useState<RecapAi | null>(null);
@@ -152,7 +153,7 @@ export function RecapSheet({ onClose }: { onClose: () => void }) {
           </ul>
         </>
       )}
-      {!syncUser() && backupStale(s.settings.lastBackupAt, s.now) && (
+      {!signedIn && backupStale(s.settings.lastBackupAt, s.now) && (
         <div className="card recap-backup">
           <p className="warn">{t(s.settings.lastBackupAt ? 'settings.backupWarn' : 'settings.backupNever')}</p>
           <button className="btn" onClick={backup}>{t('settings.export')}</button>

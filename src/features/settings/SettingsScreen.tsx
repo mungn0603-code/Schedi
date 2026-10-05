@@ -13,7 +13,7 @@ import { deleteCalendar, feedHttpsUrl, feedUrl } from '../../services/calendar';
 import { aiOf, DEFAULT_MODEL, MODEL_CHOICES, suggestGroups, type AgentError } from '../../services/gemini';
 import { disablePush, enablePush, pushSupported } from '../../services/push';
 import { deleteAccount } from '../../services/sync';
-import { syncUser } from '../../db/sync';
+import { useSignedIn } from '../../components/useSignedIn';
 import { useStore } from '../../store';
 import { AccountSection } from './AccountSection';
 import { GroupSuggest } from './GroupSuggest';
@@ -113,7 +113,7 @@ export function SettingsScreen() {
   };
 
   // 로그인했으면 계정에 저장되므로 백업 파일이 필요 없다 (ADR-0069)
-  const account = !!syncUser();
+  const account = useSignedIn();
   const stale = !account && backupStale(st.lastBackupAt, s.now);
 
   const doDeleteAccount = async () => {

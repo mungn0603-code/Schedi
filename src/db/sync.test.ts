@@ -61,3 +61,26 @@ it('첫 로그인은 기기 데이터 전체를 적는다 (T104)', async () => {
   await enqueueAll(db);
   expect((await outbox()).map((c) => `${c.tbl}:${c.id}`).sort()).toEqual(['dayMarks:a|2026-06-10', 'habits:a', 'habits:b']);
 });
+
+it('설정의 Gemini 키 저장·삭제는 기록하고, 알림 기기 id는 기록하지 않는다 (T106, ADR-0069)', async () => {
+  setSyncUser('u1');
+  await db.settings.put({ id: 'app', theme: 'dark' } as never);
+  await db.outbox.clear();
+  await db.settings.put({ id: 'app', theme: 'dark', geminiApiKey: 'k1', pushDeviceId: 'd1' } as never);
+  await db.settings.put({ id: 'app', theme: 'dark', pushDeviceId: 'd1' } as never);
+  expect((await outbox()).map((c) => c.set)).toEqual([{ geminiApiKey: 'k1' }, { geminiApiKey: null }]);
+});
+
+it('계정이 한 번도 갖지 않은 Gemini 키는 받은 설정이 지우지 않고 올린다, 계정에서 지운 키는 지운다 (T106, ADR-0069)', async () => {
+  setSyncUser('u1');
+  await db.settings.put({ id: 'app', theme: 'dark', geminiApiKey: 'old' } as never);
+  await db.outbox.clear();
+  const row = (field_ts: Record<string, string>) => ({ tbl: 'settings' as const, id: 'app', data: { id: 'app', theme: 'light' }, field_ts, deleted_ts: null, seq: 2 });
+  await applyRemote(db, [row({ theme: '0000000000002-0000-z' })]);
+  expect(await db.settings.get('app')).toMatchObject({ theme: 'light', geminiApiKey: 'old' });
+  expect((await outbox()).map((c) => c.set)).toEqual([{ geminiApiKey: 'old' }]);
+  await db.outbox.clear();
+  await applyRemote(db, [row({ theme: '0000000000003-0000-z', geminiApiKey: '0000000000003-0000-z' })]);
+  expect((await db.settings.get('app'))?.geminiApiKey).toBeUndefined();
+  expect(await db.outbox.count()).toBe(0);
+});

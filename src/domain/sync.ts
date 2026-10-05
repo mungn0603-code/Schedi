@@ -118,6 +118,16 @@ export function localValue(
   return v;
 }
 
+// 계정이 한 번도 가진 적 없는 필드를 기기가 갖고 있으면 지우지 않고 올린다 (ADR-0069).
+// ADR-0069 이전에 기기에만 저장한 Gemini 키가, 키 없는 계정 설정을 받을 때 지워지지 않게 한다
+const KEEP_IF_NEW: Partial<Record<SyncTable, readonly string[]>> = { settings: ['geminiApiKey'] };
+export function unsyncedFields(row: Pick<RemoteRow, 'tbl' | 'field_ts' | 'deleted_ts'>, current: Record<string, unknown> | undefined) {
+  if (row.deleted_ts !== null || !current) return null;
+  const set: Record<string, unknown> = {};
+  for (const k of KEEP_IF_NEW[row.tbl] ?? []) if (row.field_ts[k] === undefined && current[k] !== undefined) set[k] = current[k];
+  return Object.keys(set).length ? set : null;
+}
+
 // 받은 행들에서 가장 늦은 HLC
 export function maxHlc(rows: Pick<RemoteRow, 'field_ts' | 'deleted_ts'>[]): string | null {
   let m: string | null = null;

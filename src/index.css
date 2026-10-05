@@ -510,3 +510,11 @@ body.kb-open .composer { padding-bottom: 8px; }
 .google-btn { display: flex; justify-content: center; min-height: 44px; }
 .account-email { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .field.row > .muted, .field.row > .warn { font-size: 14px !important; }
+
+.google-btn { width: 100%; overflow: hidden; }
+.hint a { color: var(--accent); }
+/* MCP 서버 주소: 공백 없이 길어 상자 안에서 줄바꿈 (ADR-0067) */
+.mcp-url { display: block; background: var(--card); border-radius: 12px; padding: 10px 12px; margin: 4px 0 8px; font-size: 13px; word-break: break-all; user-select: all; }
+/* 행 안의 글자 버튼은 줄지 않고 한 줄로, 왼쪽 글자가 남는 폭을 쓴다 (계정·MCP 연결 행) */
+.field.row > span:first-child { flex: 1; min-width: 0; }
+.field.row > .text-btn { flex-shrink: 0; white-space: nowrap; padding-block: 4px; }

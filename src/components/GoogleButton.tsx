@@ -39,6 +39,8 @@ export function GoogleButton({ onCredential, onError }: { onCredential: (idToken
   useEffect(() => {
     if (!GOOGLE_CLIENT_ID) return;
     let alive = true;
+    let drawn = 0;
+    let ro: ResizeObserver | undefined;
     (async () => {
       await loadGis();
       const nonce = await makeNonce();
@@ -50,15 +52,24 @@ export function GoogleButton({ onCredential, onError }: { onCredential: (idToken
         use_fedcm_for_prompt: true,
         callback: ({ credential }: { credential: string }) => cb.current.onCredential(credential, nonce.raw),
       });
-      // 앱 색에 맞춰 어두운 버튼, 행 너비에 맞춘다 (GIS 버튼 너비는 최대 400px)
-      const dark = document.documentElement.dataset.theme !== 'light';
-      const width = Math.min(400, Math.max(200, Math.round(el.current.offsetWidth)));
-      g.accounts.id.renderButton(el.current, {
-        theme: dark ? 'filled_black' : 'outline', size: 'large', shape: 'pill', text: 'continue_with', width, locale: i18n.language,
-      });
+      // 앱 색에 맞춰 어두운 버튼, 행 너비에 맞춘다 (GIS 버튼 너비는 200~400px). 화면 폭이 바뀌면 다시 그린다
+      const draw = () => {
+        if (!el.current) return;
+        const dark = document.documentElement.dataset.theme !== 'light';
+        const width = Math.min(400, Math.max(200, Math.floor(el.current.clientWidth)));
+        if (width === drawn) return;
+        drawn = width;
+        g.accounts.id.renderButton(el.current, {
+          theme: dark ? 'filled_black' : 'outline', size: 'large', shape: 'pill', text: 'continue_with', width, locale: i18n.language,
+        });
+      };
+      draw();
+      ro = new ResizeObserver(draw);
+      ro.observe(el.current);
     })().catch(() => cb.current.onError());
     return () => {
       alive = false;
+      ro?.disconnect();
     };
   }, [i18n.language]);
 
