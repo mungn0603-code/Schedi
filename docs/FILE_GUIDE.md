@@ -139,7 +139,7 @@ grit/
 
 | 파일 | 하는 일 |
 |---|---|
-| `vercel.json` | `/oauth/*`를 앱으로 보내기, 캐시 헤더(이름에 해시가 붙은 `/assets/*`는 1년, 아이콘은 7일. `index.html`·`sw.js`는 매번 확인) |
+| `vercel.json` | `/oauth/*`를 앱으로 보내기, 캐시 헤더(이름에 해시가 붙은 `/assets/*`는 1년. 나머지는 매번 확인) |
 | `.env.example` | 로컬 개발 환경 변수 예시. 로그인을 쓰려면 `VITE_GOOGLE_CLIENT_ID`가 필요하다 |
 
 ## docs/
