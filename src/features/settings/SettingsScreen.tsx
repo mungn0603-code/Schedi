@@ -12,6 +12,8 @@ import { planAt } from '../../domain/status';
 import { deleteCalendar, feedHttpsUrl, feedUrl } from '../../services/calendar';
 import { aiOf, DEFAULT_MODEL, MODEL_CHOICES, suggestGroups, type AgentError } from '../../services/gemini';
 import { disablePush, enablePush, pushSupported } from '../../services/push';
+import { deleteAccount } from '../../services/sync';
+import { syncUser } from '../../db/sync';
 import { useStore } from '../../store';
 import { AccountSection } from './AccountSection';
 import { GroupSuggest } from './GroupSuggest';
@@ -110,7 +112,19 @@ export function SettingsScreen() {
     setMsg(t('settings.resetDone'));
   };
 
-  const stale = backupStale(st.lastBackupAt, s.now);
+  // 로그인했으면 계정에 저장되므로 백업 파일이 필요 없다 (ADR-0069)
+  const account = !!syncUser();
+  const stale = !account && backupStale(st.lastBackupAt, s.now);
+
+  const doDeleteAccount = async () => {
+    if (!confirm(t('account.deleteConfirm1')) || !confirm(t('account.deleteConfirm2'))) return;
+    try {
+      await deleteAccount();
+      setMsg(t('account.deleted'));
+    } catch {
+      setMsg(t('account.deleteFail'));
+    }
+  };
 
   return (
     <>
@@ -338,14 +352,20 @@ export function SettingsScreen() {
         </ul>
 
         <h2>{t('settings.data')}</h2>
-        {stale && <p className="warn">{t(st.lastBackupAt ? 'settings.backupWarn' : 'settings.backupNever')}</p>}
-        <p className="muted">
-          {t('settings.lastBackup')}: {st.lastBackupAt ? format(st.lastBackupAt, 'yyyy-MM-dd HH:mm') : t('settings.never')}
-        </p>
-        <div className="btn-row">
-          <button className="btn" onClick={doExport}>{t('settings.export')}</button>
-          <button className="btn" onClick={() => file.current?.click()}>{t('settings.import')}</button>
-        </div>
+        {account ? (
+          <p className="hint">{t('settings.accountBackup')}</p>
+        ) : (
+          <>
+            {stale && <p className="warn">{t(st.lastBackupAt ? 'settings.backupWarn' : 'settings.backupNever')}</p>}
+            <p className="muted">
+              {t('settings.lastBackup')}: {st.lastBackupAt ? format(st.lastBackupAt, 'yyyy-MM-dd HH:mm') : t('settings.never')}
+            </p>
+            <div className="btn-row">
+              <button className="btn" onClick={doExport}>{t('settings.export')}</button>
+              <button className="btn" onClick={() => file.current?.click()}>{t('settings.import')}</button>
+            </div>
+          </>
+        )}
         <input ref={file} type="file" accept="application/json,.json" hidden onChange={(e) => {
           const f = e.target.files?.[0];
           e.target.value = '';
@@ -356,6 +376,7 @@ export function SettingsScreen() {
         {/* 되돌릴 수 없는 동작은 맨 아래 따로 (ADR-0042) */}
         <h2 className="danger-title">{t('settings.danger')}</h2>
         <button className="btn danger wide" onClick={doReset}>{t('settings.reset')}</button>
+        {account && <button className="btn danger wide" onClick={doDeleteAccount}>{t('account.delete')}</button>}
 
       </main>
       {vacSheet && <VacationSheet onClose={() => setVacSheet(false)} />}

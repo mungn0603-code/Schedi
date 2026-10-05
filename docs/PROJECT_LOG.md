@@ -63,4 +63,5 @@ Schedi(처음 이름은 습관 트래커)를 시작한 2026-09-28부터의 기�
 - GitHub 저장소 이름을 habitty에서 Schedi로 바꿨다
 - 문서를 정리했다: `docs/README`·`HANDOFF`·`FILE_GUIDE`·`PROJECT_LOG`, ADR 색인
 - 루트를 정리했다: 도구 설정은 `config/`, 명세는 `docs/SPEC.md`로 옮겼다
+- 로그인을 확인했다(PC 브라우저). 로그인하면 Gemini 키를 계정에 저장하고 JSON 백업을 숨기도록 했다. 계정 구역을 다른 설정 구역 모양으로 맞추고, 로그인 직후 첫 동기화가 두 번 돌던 문제를 고쳤다(ADR-0069)
 - 테스트 187개, 빌드 성공

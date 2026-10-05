@@ -1,7 +1,7 @@
 // 계정과 동기화 (ADR-0065, ADR-0066). 올리기 → 내려받기 순서
 import type { Session } from '@supabase/supabase-js';
 import { db } from '../db/db';
-import { applyRemote, clearLocal, enqueueAll, lastSeq, setLastSeq, setOnChange, setSyncUser, syncUser } from '../db/sync';
+import { applyRemote, clearLocal, enqueueAll, lastSeq, nextHlc, setLastSeq, setOnChange, setSyncUser, syncUser } from '../db/sync';
 import type { RemoteRow } from '../domain/sync';
 import { deleteCalendar } from './calendar';
 import { disablePush } from './push';
@@ -103,13 +103,35 @@ export function initSync() {
   sb.auth.onAuthStateChange((_e, session) => {
     emit({ email: session?.user.email ?? null });
   });
+  uploadKeyOnce().catch(() => {});
   later(0);
+}
+
+// ADR-0069 이전에 로그인한 기기: 기기에만 있던 Gemini 키를 한 번 계정에 올린다
+async function uploadKeyOnce() {
+  const flag = 'schedi.sync.keyUploaded';
+  try {
+    if (!syncUser() || localStorage.getItem(flag)) return;
+    localStorage.setItem(flag, '1');
+  } catch {
+    return;
+  }
+  const key = (await db.settings.get('app'))?.geminiApiKey;
+  if (key) await db.outbox.add({ tbl: 'settings', id: 'app', hlc: nextHlc(), set: { geminiApiKey: key } });
 }
 
 const hasLocalData = async () => (await db.habits.count()) + (await db.logs.count()) > 0;
 
-// 로그인 직후. 기기·서버 둘 다 데이터가 있으면 'ask'를 돌려주고, 사용자가 고르면 startSync(choice)
-export async function afterSignIn(session: Session): Promise<'ok' | 'ask'> {
+// 로그인 직후. 기기·서버 둘 다 데이터가 있으면 'ask'를 돌려주고, 사용자가 고르면 startSync(choice).
+// 로그인 버튼과 계정 구역의 재확인이 동시에 부를 수 있어 한 번만 돌린다
+let signingIn: Promise<'ok' | 'ask'> | undefined;
+export function afterSignIn(session: Session): Promise<'ok' | 'ask'> {
+  return (signingIn ??= firstSync(session).finally(() => {
+    signingIn = undefined;
+  }));
+}
+
+async function firstSync(session: Session): Promise<'ok' | 'ask'> {
   if (syncUser() === session.user.id) return 'ok';
   const { count, error } = await sb.from('records').select('id', { count: 'exact', head: true });
   if (error) throw error;
@@ -122,10 +144,16 @@ export async function afterSignIn(session: Session): Promise<'ok' | 'ask'> {
 // merge = 기기 데이터를 올리고 서버 것과 합친다, server = 기기 데이터를 지우고 서버 것만
 export async function startSync(userId: string, choice: 'merge' | 'server') {
   setLastSeq(0);
+  const key = (await db.settings.get('app'))?.geminiApiKey;
   if (choice === 'server') await clearLocal(db);
   setSyncUser(userId);
   if (choice === 'merge') await enqueueAll(db);
   await syncNow();
+  // 계정에 키가 없고 이 기기에 있었으면 그 키를 계정에 남긴다 (ADR-0069)
+  if (key && !(await db.settings.get('app'))?.geminiApiKey) {
+    const cur = await db.settings.get('app');
+    await db.settings.put({ ...(cur ?? { id: 'app' }), geminiApiKey: key } as never);
+  }
   window.dispatchEvent(new Event(REMOTE_EVENT));
 }
 

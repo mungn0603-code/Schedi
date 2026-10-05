@@ -504,3 +504,9 @@ body.kb-open .composer { padding-bottom: 8px; }
 .group-row { transition: transform 0.26s cubic-bezier(0.2, 0.9, 0.3, 1.1), box-shadow 0.2s; }
 .group-row.dragging, .group-row.still { transition: box-shadow 0.2s; }
 .drag-handle { width: 44px; height: 44px; display: flex; align-items: center; justify-content: center; font-size: 22px; color: var(--muted); touch-action: none; cursor: grab; }
+
+/* 계정 (ADR-0065): Google 버튼은 행 너비에 맞춰 가운데. 이메일은 길면 줄임 */
+.account-signin { margin-bottom: 8px; }
+.google-btn { display: flex; justify-content: center; min-height: 44px; }
+.account-email { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.field.row > .muted, .field.row > .warn { font-size: 14px !important; }

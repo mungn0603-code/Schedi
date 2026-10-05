@@ -4,9 +4,10 @@
 export const SYNC_TABLES = ['habits', 'plans', 'logs', 'dayMarks', 'groups', 'vacations', 'settings', 'events'] as const;
 export type SyncTable = (typeof SYNC_TABLES)[number];
 
-// 기기마다 다른 설정 필드. 올리지도, 받은 값으로 덮지도 않는다
+// 기기마다 다른 설정 필드. 올리지도, 받은 값으로 덮지도 않는다.
+// Gemini 키는 계정에 함께 저장한다 (ADR-0069). 푸시 구독 id는 기기마다 다르다 (ADR-0068)
 export const DEVICE_FIELDS: Partial<Record<SyncTable, readonly string[]>> = {
-  settings: ['geminiApiKey', 'pushDeviceId'],
+  settings: ['pushDeviceId'],
 };
 
 // 기기 → 서버 변경 하나. set의 null = 필드 삭제

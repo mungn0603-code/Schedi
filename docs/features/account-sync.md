@@ -15,7 +15,8 @@
 - 기기의 IndexedDB가 원본이다. 화면은 지금처럼 Dexie만 읽는다
 - 쓰기를 미들웨어가 가로채 바뀐 필드만 `outbox`에 적는다(HLC). 로그인 전에는 적지 않는다
 - 올리기(`push_changes`) → 내려받기(`seq` 이후). 필드마다 늦은 HLC가 이긴다. 삭제는 표시로 남기고, 더 늦은 변경이 오면 되살린다
-- `timers`, Gemini 키, 알림 기기 id는 동기화하지 않는다
+- `timers`, 알림 기기 id는 동기화하지 않는다. Gemini 키는 계정에 함께 저장한다(ADR-0069)
+- 로그인했으면 JSON 백업과 백업 안내를 숨긴다(ADR-0069)
 - MCP 서버는 앱의 Dexie 코드를 메모리 IndexedDB에서 그대로 돌린다. 바꾸는 도구는 부르면 바로 저장된다
 - MCP 날짜는 `settings.timeZone`(앱이 적음) 기준. 런타임 시간대를 바꿀 수 없어서 기록 시각을 옮겨 계산한다
 
@@ -38,14 +39,14 @@
 ## 사용자가 할 설정
 
 1. Google Cloud 콘솔: OAuth 클라이언트(웹) 생성, 승인된 JavaScript 원본에 배포 주소와 `http://localhost:5173`
-2. Vercel 환경 변수 `VITE_GOOGLE_CLIENT_ID`(로컬은 `.env.local`)
+2. (선택) 다른 클라이언트를 쓰려면 환경 변수 `VITE_GOOGLE_CLIENT_ID`. 없으면 코드의 공개값을 쓴다(ADR-0069)
 3. Supabase → Authentication → Providers → Google 켜고 클라이언트 ID 입력
 4. Supabase → Authentication → OAuth Server 켜기, 동적 클라이언트 등록 켜기, 인증 경로 `https://<배포 주소>/oauth/consent`
 5. MCP 함수 재배포: `npm run build:mcp` 후 `npx supabase functions deploy mcp --no-verify-jwt --project-ref srxaxmpiwbivtaoybkib`
 
 ## 관련 ADR
 
-ADR-0065(계정), ADR-0066(동기화), ADR-0067(MCP), ADR-0068(구현 세부)
+ADR-0065(계정), ADR-0066(동기화), ADR-0067(MCP), ADR-0068(구현 세부), ADR-0069(키 저장·백업 숨김)
 
 ## 테스트
 

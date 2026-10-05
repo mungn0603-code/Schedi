@@ -25,11 +25,12 @@ describe('HLC (T98)', () => {
 });
 
 describe('바뀐 필드 (T99)', () => {
-  it('새 레코드는 전체, 수정은 바뀐 필드만, 없어진 필드는 null, 기기 전용 필드 제외', () => {
+  it('새 레코드는 전체, 수정은 바뀐 필드만, 없어진 필드는 null, 기기 전용 필드(알림 id) 제외', () => {
     expect(diffFields('habits', undefined, { id: 'h1', name: 'a' })).toEqual({ id: 'h1', name: 'a' });
     expect(diffFields('habits', { id: 'h1', name: 'a', memo: 'm' }, { id: 'h1', name: 'b' })).toEqual({ name: 'b', memo: null });
     expect(diffFields('habits', { id: 'h1', r: { t: [1] } }, { id: 'h1', r: { t: [1] } })).toBeNull();
-    expect(diffFields('settings', { id: 'app', theme: 'dark' }, { id: 'app', theme: 'dark', geminiApiKey: 'k', pushDeviceId: 'd' })).toBeNull();
+    // 알림 기기 id는 빼고, Gemini 키는 계정에 올린다 (ADR-0069)
+    expect(diffFields('settings', { id: 'app', theme: 'dark' }, { id: 'app', theme: 'dark', geminiApiKey: 'k', pushDeviceId: 'd' })).toEqual({ geminiApiKey: 'k' });
   });
 });
 
@@ -57,8 +58,10 @@ describe('받은 행을 기기에 (T101)', () => {
   const row = { tbl: 'settings' as const, data: { id: 'app', theme: 'light', lang: 'ko' }, deleted_ts: null };
   it('못 올린 변경을 덮고, 기기 전용 필드는 지킨다', () => {
     const pending: Change[] = [{ tbl: 'settings', id: 'app', hlc: h(1), set: { theme: 'dark', lang: null } }];
-    expect(localValue(row, pending, { id: 'app', geminiApiKey: 'k' })).toEqual({ id: 'app', theme: 'dark', geminiApiKey: 'k' });
-    expect(localValue({ ...row, data: { ...row.data, geminiApiKey: 'x' } }, [], undefined)).toEqual({ id: 'app', theme: 'light', lang: 'ko' });
+    expect(localValue(row, pending, { id: 'app', pushDeviceId: 'd' })).toEqual({ id: 'app', theme: 'dark', pushDeviceId: 'd' });
+    expect(localValue({ ...row, data: { ...row.data, pushDeviceId: 'x' } }, [], undefined)).toEqual({ id: 'app', theme: 'light', lang: 'ko' });
+    // 계정의 Gemini 키는 받아 쓴다 (ADR-0069)
+    expect(localValue({ ...row, data: { ...row.data, geminiApiKey: 'k' } }, [], undefined)).toMatchObject({ geminiApiKey: 'k' });
   });
   it('서버 삭제 = 기기 삭제, 못 올린 삭제도 삭제', () => {
     expect(localValue({ ...row, deleted_ts: h(5) }, [], { id: 'app' })).toBeUndefined();

@@ -2,7 +2,8 @@ import { useEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 
 // Google Identity Services (ADR-0065): 리다이렉트 없이 ID 토큰을 받는다. 설정의 계정 구역과 MCP 연결 동의 화면이 쓴다
-export const GOOGLE_CLIENT_ID = import.meta.env.VITE_GOOGLE_CLIENT_ID as string | undefined;
+// 공개값 (Google OAuth 웹 클라이언트 ID는 버튼이 페이지에 그대로 싣는 값이다). 환경 변수가 있으면 그쪽을 쓴다
+export const GOOGLE_CLIENT_ID: string | undefined = import.meta.env.VITE_GOOGLE_CLIENT_ID || '285089963271-e7402useksvo9btlubrobmmnmeo6g9jc.apps.googleusercontent.com';
 
 type Gis = { accounts: { id: { initialize: (o: object) => void; renderButton: (el: HTMLElement, o: object) => void } } };
 
@@ -49,7 +50,12 @@ export function GoogleButton({ onCredential, onError }: { onCredential: (idToken
         use_fedcm_for_prompt: true,
         callback: ({ credential }: { credential: string }) => cb.current.onCredential(credential, nonce.raw),
       });
-      g.accounts.id.renderButton(el.current, { theme: 'outline', size: 'large', shape: 'pill', text: 'continue_with', locale: i18n.language });
+      // 앱 색에 맞춰 어두운 버튼, 행 너비에 맞춘다 (GIS 버튼 너비는 최대 400px)
+      const dark = document.documentElement.dataset.theme !== 'light';
+      const width = Math.min(400, Math.max(200, Math.round(el.current.offsetWidth)));
+      g.accounts.id.renderButton(el.current, {
+        theme: dark ? 'filled_black' : 'outline', size: 'large', shape: 'pill', text: 'continue_with', width, locale: i18n.language,
+      });
     })().catch(() => cb.current.onError());
     return () => {
       alive = false;
