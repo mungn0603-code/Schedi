@@ -3,7 +3,7 @@
 이 문서는 **현재 시점(2026-10-05, 커밋 aae5b3e 이후)의 상태**만 적는다.
 - 어떻게 여기까지 왔는지: [PROJECT_LOG](PROJECT_LOG.md)
 - 왜 그렇게 정했는지: [ADR 색인](adr/README.md)
-- 정확한 동작 규칙: [SPEC.md](../SPEC.md)
+- 정확한 동작 규칙: [SPEC.md](SPEC.md)
 
 ## 1. 이 앱이 하는 일
 
@@ -59,7 +59,7 @@
 
 ## 6. 확인하지 못한 것
 
-[SPEC 9장](../SPEC.md) 미확인 목록이 정본이다. 주요 항목:
+[SPEC 9장](SPEC.md) 미확인 목록이 정본이다. 주요 항목:
 
 - 홈 화면 PWA에서 Google 로그인 버튼·팝업이 뜨는지
 - Claude 커스텀 커넥터의 OAuth 연결 흐름 전체

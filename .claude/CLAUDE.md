@@ -4,7 +4,7 @@
 
 - 일정·루틴 관리 웹앱(PWA), 앱 이름 Schedi. 일정 관리가 중심이고 루틴은 보조 (ADR-0017). 루틴 판정 규칙의 기준은 iOS 앱 Grit(GrittyApps)의 공개 자료
 - 여러 사용자. 로그인하지 않으면 기기에만 저장, Google로 로그인하면 서버와 동기화 (ADR-0065). iPhone Safari에서 "홈 화면에 추가"로 설치해 사용. 천안 AX 개인 프로젝트 제출용
-- 상세 명세: `SPEC.md`. 명세와 코드가 충돌하면 명세 우선, 명세 변경은 사용자 승인 후
+- 상세 명세: `docs/SPEC.md`. 명세와 코드가 충돌하면 명세 우선, 명세 변경은 사용자 승인 후
 
 ## 2. 고정 결정
 
@@ -28,9 +28,9 @@
 
 1. 요구사항 확인 → 설계 → 구현 계획 → 구현 → 검증. 단계 생략 금지
 2. 구현 전 계획 제시 후 사용자 승인
-3. `SPEC.md` 7장의 Phase 순서대로 진행. 한 번에 기능 하나
+3. `docs/SPEC.md` 7장의 Phase 순서대로 진행. 한 번에 기능 하나
 4. 작업마다 변경 파일 목록과 영향 범위 보고
-5. Phase 완료 조건: `SPEC.md` 8장 테스트 케이스 중 해당 Phase 항목 전부 통과 + `npm run build` 성공
+5. Phase 완료 조건: `docs/SPEC.md` 8장 테스트 케이스 중 해당 Phase 항목 전부 통과 + `npm run build` 성공
 
 ## 4. 코드 규칙
 
@@ -39,7 +39,7 @@
 - 기록(Log)은 timestamp만 저장. 날짜 소속은 조회 시점의 로컬 시간대와 `dayStartsAt`으로 매번 계산
 - 사용자에게 보이는 문자열은 전부 i18n 키 사용. 하드코딩 금지
 - IndexedDB 스키마 변경 시 Dexie 버전 올림과 마이그레이션 작성
-- `SPEC.md`의 [미확인]·[가정] 항목은 명세의 가정값으로 구현하고 ADR에 기록
+- `docs/SPEC.md`의 [미확인]·[가정] 항목은 명세의 가정값으로 구현하고 ADR에 기록
 
 ## 5. ADR
 
@@ -65,6 +65,8 @@ src/
   features/      # 탭·화면별: schedule, agent, editor, detail, recommend, stats, timer, settings, tutorial, oauth
   components/    # 두 화면 이상이 쓰는 UI와 표시 형식
   i18n/          # ko.json, en.json
+config/          # 도구 설정 (vite, vite.mcp, tsconfig.app·node, oxlintrc). 루트에는 도구가 루트에서만 찾는 파일만 둔다
+docs/SPEC.md     # 명세 정본
 docs/README.md   # 문서 지도와 읽는 순서
 docs/HANDOFF.md  # 지금 상태의 단일 출처 (Phase가 끝나면 갱신)
 docs/FILE_GUIDE.md  # 파일별 역할 (파일을 추가·이동하면 함께 고친다)

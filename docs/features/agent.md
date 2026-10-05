@@ -26,7 +26,7 @@
 - 튜토리얼: 첫 요청은 `add_todos`만 부르게 하고(`functionCallingConfig` mode `ANY`), AI가 실패하면 규칙 정리 목록을 함께 보여 진행을 잇는다
 - 키는 이 기기 IndexedDB에만 저장, 백업 파일에서 제외
 
-원본: [SPEC.md](../../SPEC.md) 5.11절
+원본: [SPEC.md](../SPEC.md) 5.11절
 
 ## 코드 위치
 

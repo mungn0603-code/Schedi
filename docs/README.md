@@ -8,7 +8,7 @@
 | 2 | [HANDOFF](HANDOFF.md) | 지금 어디까지 됐고 무엇이 남았나 (현재 상태의 단일 출처) |
 | 3 | [FILE_GUIDE](FILE_GUIDE.md) | 어느 파일이 무엇을 하나 |
 | 4 | [features/](features/README.md) | 기능마다 사용법·규칙·코드 위치 |
-| 5 | [../SPEC.md](../SPEC.md) | 정확한 동작 규칙과 테스트 케이스 (명세 정본) |
+| 5 | [SPEC](SPEC.md) | 정확한 동작 규칙과 테스트 케이스 (명세 정본) |
 | 6 | [adr/](adr/README.md) | 왜 그렇게 정했나 (결정 기록 68개) |
 | 7 | [PROJECT_LOG](PROJECT_LOG.md) | 날짜별로 무엇을 했나 |
 | – | [qa/iphone-checklist](qa/iphone-checklist.md) | iPhone 실기기 점검표 |

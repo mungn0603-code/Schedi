@@ -61,5 +61,6 @@ Schedi(처음 이름은 습관 트래커)를 시작한 2026-09-28부터의 기�
   - 앱의 Dexie 코드를 Edge Function 안의 메모리 IndexedDB에서 그대로 돌린다
   - 인증은 Supabase Auth OAuth 2.1, 동의 화면은 `/oauth/consent`
 - GitHub 저장소 이름을 habitty에서 Schedi로 바꿨다
-- 문서를 MSDS 프로젝트 방식으로 재편했다: `docs/README`·`HANDOFF`·`FILE_GUIDE`·`PROJECT_LOG`, ADR 색인
+- 문서를 정리했다: `docs/README`·`HANDOFF`·`FILE_GUIDE`·`PROJECT_LOG`, ADR 색인
+- 루트를 정리했다: 도구 설정은 `config/`, 명세는 `docs/SPEC.md`로 옮겼다
 - 테스트 187개, 빌드 성공

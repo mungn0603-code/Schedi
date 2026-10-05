@@ -12,7 +12,7 @@
 
 - 시작 시각을 저장하고 경과 시간은 `now − startedAt`로 계산 → 앱을 백그라운드로 보냈다 돌아와도 정확
 - 화면 켜짐 유지는 Screen Wake Lock API
-- 원본: [SPEC.md](../../SPEC.md) 4.9·5.5절
+- 원본: [SPEC.md](../SPEC.md) 4.9·5.5절
 
 ## 코드 위치
 

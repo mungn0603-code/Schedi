@@ -6,7 +6,7 @@
 
 iPhone 홈 화면에 설치하는 일정·루틴 관리 PWA · 천안 AX 개인 프로젝트 · 2026-09-28 ~ 진행 중
 
-[지금 상태](docs/HANDOFF.md) · [파일 안내](docs/FILE_GUIDE.md) · [명세](SPEC.md) · [결정 기록](docs/adr/README.md) · [진행 기록](docs/PROJECT_LOG.md)
+[지금 상태](docs/HANDOFF.md) · [파일 안내](docs/FILE_GUIDE.md) · [명세](docs/SPEC.md) · [결정 기록](docs/adr/README.md) · [진행 기록](docs/PROJECT_LOG.md)
 
 </div>
 
@@ -75,6 +75,7 @@ flowchart LR
 
 ```
 grit/
+├─ README.md       처음 볼 곳
 ├─ src/
 │  ├─ domain/      순수 규칙 + 단위 테스트 (UI·DB·네트워크 없음)
 │  ├─ db/          Dexie 저장, 백업, 동기화 미들웨어
@@ -85,7 +86,10 @@ grit/
 │  └─ i18n/        ko, en
 ├─ supabase/       마이그레이션, Edge Function (push-sync, push-send, calendar-feed, mcp)
 ├─ public/         아이콘, 푸시 서비스 워커, 개인정보 처리방침
-└─ docs/           HANDOFF, FILE_GUIDE, PROJECT_LOG, adr/, features/, qa/
+├─ docs/           SPEC(명세), HANDOFF, FILE_GUIDE, PROJECT_LOG, adr/, features/, qa/
+├─ config/         도구 설정 (Vite, TypeScript, oxlint)
+├─ scripts/        아이콘 생성
+└─ 루트 파일       도구가 루트에서만 찾는 것: package.json, index.html, tsconfig.json, vercel.json, .gitignore, .env.example
 ```
 
 파일 하나하나의 역할: [docs/FILE_GUIDE.md](docs/FILE_GUIDE.md) · 문서 읽는 순서: [docs/README.md](docs/README.md)

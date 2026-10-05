@@ -13,8 +13,10 @@
 ```
 grit/
 ├─ README.md          프로젝트 소개 (처음 볼 곳)
-├─ SPEC.md            지금 동작의 정본 명세
-├─ index.html         앱 HTML 진입점
+├─ index.html         앱 HTML 진입점 (Vite가 루트에서 찾는다)
+├─ package.json       의존성과 실행 명령 (npm run dev·test·build·lint·build:mcp)
+├─ tsconfig.json      TypeScript 묶음. 실제 설정은 config/를 가리킨다
+├─ vercel.json        배포 설정 (Vercel이 루트에서 찾는다)
 ├─ src/               앱 코드
 │  ├─ main.tsx        시작점: 동기화 시작, /oauth/consent 분기, 단축어 기록 수신
 │  ├─ App.tsx         탭·화면 전환, 회고·튜토리얼 띄우기, 테마
@@ -29,8 +31,9 @@ grit/
 │  └─ i18n/           ko.json, en.json
 ├─ supabase/          Edge Function 4개, 마이그레이션 3개
 ├─ public/            아이콘, 푸시 서비스 워커, 개인정보 처리방침
+├─ config/            도구 설정 (vite·vite.mcp·tsconfig.app·tsconfig.node·oxlintrc)
 ├─ scripts/           아이콘 생성 스크립트
-├─ docs/              표준 문서, ADR, 기능 문서, iPhone 점검표
+├─ docs/              명세(SPEC), 표준 문서, ADR, 기능 문서, iPhone 점검표
 └─ .github/workflows/ Supabase 일시중지 방지 핑
 ```
 
@@ -121,12 +124,21 @@ grit/
 | `functions/mcp/index.ts` | MCP 진입점: 인증(401 + 메타데이터), 레코드 불러오기, 결과 올리기 |
 | `functions/mcp/core.js` | **생성 파일**. 손으로 고치지 않는다(`npm run build:mcp`) |
 
-## 루트 설정
+## config/: 도구 설정
+
+명령은 package.json이 `--config config/…`로 넘긴다. 루트에는 도구가 루트에서만 찾는 파일만 남긴다.
 
 | 파일 | 하는 일 |
 |---|---|
-| `vite.config.ts` | 앱 빌드, PWA(오프라인·아이콘·푸시 워커) |
-| `vite.mcp.config.ts` | MCP 핵심 묶음 빌드 |
+| `config/vite.config.ts` | 앱 빌드·개발 서버·테스트(Vitest), PWA(오프라인·아이콘·푸시 워커) |
+| `config/vite.mcp.config.ts` | MCP 핵심 묶음 빌드 |
+| `config/tsconfig.app.json`, `tsconfig.node.json` | 앱 코드, 설정 파일의 타입 검사 (루트 `tsconfig.json`이 묶는다) |
+| `config/oxlintrc.json` | 린트 규칙. 생성 파일 `core.js`는 `npm run lint` 명령에서 제외한다 |
+
+## 루트 파일
+
+| 파일 | 하는 일 |
+|---|---|
 | `vercel.json` | `/oauth/*`를 앱으로 보내기 |
 | `.env.example` | 로컬 개발 환경 변수 예시. 로그인을 쓰려면 `VITE_GOOGLE_CLIENT_ID`가 필요하다 |
 
@@ -138,6 +150,7 @@ grit/
 | [HANDOFF](HANDOFF.md) | 지금 상태: 되는 것, 남은 것, 서버 상태 |
 | [PROJECT_LOG](PROJECT_LOG.md) | 날짜별 진행 기록 |
 | [FILE_GUIDE](FILE_GUIDE.md) | 이 문서 |
+| [SPEC](SPEC.md) | 지금 동작의 정본 명세 |
 | [adr/](adr/README.md) | 결정 기록 68개와 색인 |
 | [features/](features/README.md) | 기능별 사용법·규칙·코드 위치 |
 | [qa/iphone-checklist](qa/iphone-checklist.md) | iPhone 실기기 점검표 |
