@@ -109,6 +109,7 @@ export interface Settings {
   lastRecapWeek?: string; // 주간 리캡을 본 주의 시작일 (ADR-0039)
   nickname?: string; // 부를 이름 (ADR-0044)
   tutorialDone?: boolean; // 없으면 기록이 없을 때만 튜토리얼, false = 진행 중·다시 보기 (ADR-0044)
+  timeZone?: string; // 기기 시간대. MCP 서버가 날짜를 이 시간대로 계산한다 (ADR-0067)
 }
 
 // 단축어가 URL로 보낸 기록 (ADR-0025). sleep의 value = 수면 시간(분)

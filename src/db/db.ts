@@ -1,5 +1,5 @@
 import Dexie, { type EntityTable, type Table } from 'dexie';
-import type { ChatMsg } from '../domain/agent';
+import { trackChanges, type Pending } from './sync';
 import type {
   AppEvent,
   DayMark,
@@ -22,7 +22,7 @@ export const db = new Dexie('habits') as Dexie & {
   settings: EntityTable<Settings & { id: 'app' }, 'id'>;
   timers: EntityTable<TimerState, 'habitId'>;
   events: EntityTable<AppEvent, 'id'>;
-  chats: EntityTable<ChatMsg, 'id'>;
+  outbox: Table<Pending, number>;
 };
 
 db.version(1).stores({
@@ -52,8 +52,14 @@ db.version(3)
 
 // v4: 에이전트 대화 (ADR-0062). 새 테이블만 추가라 옮길 데이터 없음
 db.version(4).stores({ chats: 'id, ts' });
+// v5: 에이전트를 지시 → 승인 → 실행으로 바꿔 대화 기록을 지운다 (ADR-0064)
+db.version(5).stores({ chats: null });
+// v6: 동기화 대기열 (ADR-0066). 새 테이블만 추가라 옮길 데이터 없음
+db.version(6).stores({ outbox: '++seq' });
+// 쓰기를 가로채 대기열에 적는다. 로그인 전에는 아무것도 하지 않는다
+db.use(trackChanges);
 
-// 백업·가져오기 대상. timers와 chats(에이전트 대화, ADR-0062)는 기기에만 둔다
+// 백업·가져오기 대상. timers는 기기에만 둔다
 export const TABLES = [
   'habits',
   'plans',

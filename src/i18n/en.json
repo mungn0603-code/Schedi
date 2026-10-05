@@ -373,7 +373,7 @@
   },
   "agent": {
     "noKey": "Without a key, only to-dos are organized by on-device rules (lines/commas, today·tomorrow·weekdays·10/3).",
-    "placeholder": "Ask anything or write your to-dos",
+    "placeholder": "Tell me what to do",
     "summaryLabel": "Summary",
     "working": "Organizing…",
     "none": "No to-dos found.",
@@ -388,12 +388,11 @@
     "routine": "Routine",
     "recurring": "Recurring",
     "name": "Schedi AI",
-    "new": "New chat",
-    "greet": "How can I help?",
-    "example": "e.g. Bank tomorrow, report due Friday, dentist next Tuesday",
-    "greet_name": "How can I help, {{name}}?",
-    "send": "Send",
-    "thinking": "Thinking…",
+    "greet": "What should I do?",
+    "example": "e.g. Add dentist tomorrow 3pm, move the report to Friday, skip workout today",
+    "greet_name": "What should I do, {{name}}?",
+    "send": "Prepare tasks",
+    "thinking": "Preparing tasks…",
     "fail": {
       "key": "Invalid API key. Check Settings → AI.",
       "network": "No internet connection.",
@@ -401,18 +400,8 @@
       "busy": "The AI server is busy. Try again shortly.",
       "failed": "Couldn't get an answer. Try again."
     },
-    "chip": {
-      "today": "What's on today?",
-      "add": "Add a to-do",
-      "addText": "Add a dentist appointment tomorrow at 3pm",
-      "summary": "Summarize today",
-      "plan": "Plan my day"
-    },
     "card": {
-      "ok": "Confirm",
       "cancel": "Cancel",
-      "done": "Applied.",
-      "cancelled": "Cancelled.",
       "complete": "Mark done: {{names}}",
       "postpone": "Move {{name}} due date to {{date}}",
       "steps": "Add steps to {{name}} notes",
@@ -440,7 +429,9 @@
       "meeting": "Starts at that time",
       "deadline": "Due by that time",
       "goal": "Goal → {{v}}"
-    }
+    },
+    "run": "Approve and run ({{count}})",
+    "ran": "Ran {{count}}."
   },
   "launch": {
     "title": "Start",
@@ -637,5 +628,57 @@
         "action": "Log trips or sick days as a vacation."
       }
     }
+  },
+  "account": {
+    "title": "Account",
+    "hint": "Sign in to use the same schedule on several devices and keep it on the server. Without signing in, Schedi keeps working on this device as before.",
+    "notConfigured": "Sign-in isn't set up yet. Data stays on this device.",
+    "signInFail": "Couldn't sign in. Try again in a moment.",
+    "askBoth": "Both this device and your account have records. What should we do?",
+    "merge": "Merge",
+    "serverOnly": "Use account only",
+    "serverConfirm": "This device's records will be erased and only the account's records will be used. Continue?",
+    "signOut": "Sign out",
+    "signOutConfirm": "Sign out? Records on this device will be erased and downloaded again when you sign back in.",
+    "signOutPending": "{{n}} changes haven't been uploaded yet and will be lost. Sign out anyway?",
+    "syncNow": "Sync now",
+    "syncing": "Syncing…",
+    "syncError": "Couldn't sync. Will retry when online.",
+    "pending": "{{n}} changes to upload",
+    "synced": "Synced at {{time}}",
+    "delete": "Delete account",
+    "deleteConfirm1": "This deletes your account and every record on the server. It can't be undone. Continue?",
+    "deleteConfirm2": "Really delete?",
+    "deleted": "Account deleted.",
+    "deleteFail": "Couldn't delete the account. Check your connection.",
+    "privacy": "Privacy policy"
+  },
+  "consent": {
+    "title": "Connect Schedi",
+    "loading": "Loading…",
+    "error": "Couldn't process this connection request. Start connecting again.",
+    "done": "Done. Returning to the app.",
+    "signIn": "Sign in with your Schedi account to connect.",
+    "ask": "{{client}} wants to connect to your Schedi. If you allow it, it can:",
+    "unknownClient": "An external AI app",
+    "read": "See your schedule, routines and records",
+    "write": "Make changes: add, complete, postpone and edit tasks",
+    "account": "Account: {{email}}",
+    "revoke": "You can disconnect apps in Settings → AI → MCP server.",
+    "deny": "Deny",
+    "approve": "Allow"
+  },
+  "mcp": {
+    "title": "MCP server",
+    "hint": "Lets external AI such as Claude see and change your Schedi schedule. Handy when combined with mail, documents and other context.",
+    "needSignIn": "MCP needs a signed-in account. Sign in in the Account section above.",
+    "url": "Server URL",
+    "copy": "Copy URL",
+    "copied": "URL copied.",
+    "howTo": "In Claude on the web (claude.ai), go to Settings → Connectors → Add custom connector, paste the URL and press Connect. You'll see the Schedi sign-in and permission screen. The connector then works in the Claude apps too.",
+    "connected": "Connected apps",
+    "none": "No connected apps.",
+    "revoke": "Disconnect",
+    "revokeConfirm": "Disconnect {{name}}?"
   }
 }

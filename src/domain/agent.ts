@@ -7,7 +7,7 @@ import { cleanTodos, type ParsedTodo } from './todoParse';
 import { cleanVacation } from './vacationDraft';
 import type { Ctx, HabitData, Vacation } from './types';
 
-// 대화형 에이전트 (ADR-0062). AI는 기능 이름과 값만 고르고, 조회 결과 계산과 실행은 앱이 한다
+// 지시형 에이전트 (ADR-0062, ADR-0064). AI는 기능 이름과 값만 고르고, 조회 결과 계산과 실행은 앱이 한다
 // 보내는 것: 일정·루틴의 이름·날짜·시각·완료 여부. 메모 본문과 건너뛴 사유는 보내지 않는다
 
 export type Part = Record<string, unknown>; // Gemini part 그대로 (thoughtSignature를 지켜 다시 보낸다)
@@ -40,22 +40,12 @@ export type Card =
   | ({ kind: 'routine'; change: Change } & One)
   | { kind: 'deleteVacation'; id: string; start: string; end: string };
 
-// 모델이 부른 기능 하나. 조회는 result, 바꾸기는 card + state(확인 전·실행함·취소함)
+// 모델이 부른 기능 하나. 조회·오류는 result, 바꾸기는 card(승인하면 실행)
 export interface Call {
   name: string;
   id?: string;
   result?: unknown;
   card?: Card;
-  state?: 'pending' | 'done' | 'cancelled';
-}
-
-export interface ChatMsg {
-  id: string;
-  ts: number;
-  role: 'user' | 'model';
-  parts: Part[];
-  calls?: Call[];
-  local?: true; // 기기에서 만든 답(키 없음·오류). AI에 보내지 않는다
 }
 
 export interface AgentData {
@@ -70,7 +60,6 @@ const MAX_NAME = 80;
 const MAX_VALUE = 10_000;
 const TIME = /^([01]\d|2[0-3]):[0-5]\d$/;
 const MAX_ITEMS = 60;
-const HISTORY = 20; // 보내는 최근 메시지 수
 
 const isIso = (v: unknown): v is string => typeof v === 'string' && cleanVacation({ start: v, end: v }) !== null;
 
@@ -267,35 +256,13 @@ export function resolveCall(fc: { name?: unknown; id?: unknown; args?: unknown }
   if (name === 'get_recap') return { ...base, result: recapView(d) };
   if (name === 'get_vacations') return { ...base, result: { today: d.ctx.today, vacations: d.vacations.map(({ id, name, start, end }) => ({ id, ...(name ? { name } : {}), start, end })) } };
   const card = toCard(name, args, d, summaryLabel);
-  return 'error' in card ? { ...base, result: card } : { ...base, card, state: 'pending' };
+  return 'error' in card ? { ...base, result: card } : { ...base, card };
 }
 
-const responseOf = (c: Call) => ({
-  functionResponse: {
-    ...(c.id ? { id: c.id } : {}),
-    name: c.name,
-    response:
-      c.result ??
-      { status: c.state === 'done' ? 'confirmed and applied by user' : c.state === 'cancelled' ? 'cancelled by user' : 'shown to user, waiting for confirmation button' },
-  },
+// 조회·오류 결과를 모델에 돌려준다. Gemini 3.x는 호출마다 id·이름이 같은 응답이 1:1로 있어야 한다
+export const responseOf = (c: Call) => ({
+  functionResponse: { ...(c.id ? { id: c.id } : {}), name: c.name, response: c.result ?? {} },
 });
-
-// 저장한 대화 → API contents. 모델이 부른 기능마다 응답을 1:1로 붙이고, 같은 역할이 이어지면 합친다
-export function toContents(msgs: ChatMsg[]) {
-  const sent = msgs.filter((m) => !m.local).slice(-HISTORY);
-  const first = sent.findIndex((m) => m.role === 'user');
-  const out: { role: 'user' | 'model'; parts: Part[] }[] = [];
-  const push = (role: 'user' | 'model', parts: Part[]) => {
-    const last = out[out.length - 1];
-    if (last?.role === role) last.parts.push(...parts);
-    else out.push({ role, parts: [...parts] });
-  };
-  for (const m of first < 0 ? [] : sent.slice(first)) {
-    push(m.role, m.parts);
-    if (m.calls?.length) push('user', m.calls.map(responseOf));
-  }
-  return out;
-}
 
 export const textOf = (parts: Part[]) =>
   parts.filter((p) => typeof p.text === 'string' && !p.thought).map((p) => p.text as string).join('').trim();

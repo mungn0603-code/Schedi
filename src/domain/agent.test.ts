@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { recapView, resolveCall, scheduleView, snapshot, toCard, toContents, type AgentData, type ChatMsg } from './agent';
+import { recapView, resolveCall, responseOf, scheduleView, snapshot, toCard, type AgentData } from './agent';
 import type { DayMark, HabitData, RepeatRule } from './types';
 
 // 2026-06-10 수요일, 주 시작 월요일
@@ -73,28 +73,14 @@ describe('대화형 에이전트 (ADR-0062)', () => {
     expect(toCard('delete_all', {}, d, '')).toHaveProperty('error');
   });
 
-  it('T95 기능 호출마다 응답을 1:1로 붙이고(id 유지), 같은 역할은 합치고, 기기 답은 보내지 않는다', () => {
+  it('T95 조회는 결과를 id·이름 그대로 응답으로 붙이고, 바꾸기는 승인 카드만 만든다', () => {
     const d = dataOf([r('t', { todo: true, start: '2026-06-01', end: '2026-06-10' })]);
     const read = resolveCall({ name: 'get_schedule', id: 'c1', args: { start: '2026-06-10', end: '2026-06-10' } }, d, '');
     const write = resolveCall({ name: 'postpone', id: 'c2', args: { id: 't', date: '2026-06-11' } }, d, '');
-    expect(write).toMatchObject({ card: { kind: 'postpone' }, state: 'pending' });
-    const sig = { functionCall: { name: 'postpone', id: 'c2' }, thoughtSignature: 'abc' };
-    const msgs: ChatMsg[] = [
-      { id: '0', ts: 0, role: 'model', parts: [{ text: '이전 대화 끝' }] }, // 사용자 말이 아닌 것으로 시작하면 버린다
-      { id: '1', ts: 1, role: 'user', parts: [{ text: '오늘 뭐 있어?' }] },
-      { id: '2', ts: 2, role: 'model', parts: [{ functionCall: { name: 'get_schedule', id: 'c1' } }], calls: [read] },
-      { id: '3', ts: 3, role: 'model', parts: [sig], calls: [{ ...write, state: 'done' }] },
-      { id: '4', ts: 4, role: 'model', parts: [{ text: '키 없음' }], local: true },
-      { id: '5', ts: 5, role: 'user', parts: [{ text: '고마워' }] },
-    ];
-    const c = toContents(msgs);
-    expect(c.map((x) => x.role)).toEqual(['user', 'model', 'user', 'model', 'user']);
-    expect(c[2].parts[0]).toMatchObject({ functionResponse: { id: 'c1', name: 'get_schedule', response: { today: '2026-06-10' } } });
-    expect(c[3].parts[0]).toBe(sig); // 생각 서명 그대로
-    expect(c[4].parts).toEqual([
-      { functionResponse: { id: 'c2', name: 'postpone', response: { status: 'confirmed and applied by user' } } },
-      { text: '고마워' },
-    ]);
+    const bad = resolveCall({ name: 'postpone', id: 'c3', args: { id: 'x', date: '2026-06-11' } }, d, '');
+    expect(write).toEqual({ name: 'postpone', id: 'c2', card: { kind: 'postpone', id: 't', name: 't', date: '2026-06-11' } });
+    expect(responseOf(read)).toMatchObject({ functionResponse: { id: 'c1', name: 'get_schedule', response: { today: '2026-06-10' } } });
+    expect(responseOf(bad).functionResponse.response).toHaveProperty('error');
   });
 
   it('T96 함께 보내는 기록: 오늘~6일 뒤, 할 일 dday, 보관 목록', () => {

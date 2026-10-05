@@ -7,7 +7,7 @@ import { cleanSteps } from '../domain/steps';
 import { cleanVacation, type VacationDraft } from '../domain/vacationDraft';
 import type { Settings } from '../domain/types';
 
-// AI 기능 공통 (ADR-0014). 에이전트 탭은 대화형 함수 호출 (ADR-0062). 키는 사용자가 기기에 넣은 본인 키
+// AI 기능 공통 (ADR-0014). 에이전트 탭은 지시 → 승인 → 실행 함수 호출 (ADR-0062, ADR-0064). 키는 사용자가 기기에 넣은 본인 키
 // 과부하(503)·사용량 초과·시간 초과면 다음 모델로, 다 실패하면 잠시 뒤 한 바퀴 더 (ADR-0020). 모두 무료 등급 Stable 모델
 // 설정의 모델(ADR-0038)을 먼저 쓰고 나머지는 대체용
 const MODELS = ['gemini-3.5-flash-lite', 'gemini-3.1-flash-lite', 'gemini-3.8-flash'];
@@ -64,7 +64,7 @@ const SCHEMA = {
 };
 
 // 모델이 요일·주 계산을 틀리지 않게 달력을 직접 준다
-function calendar(today: string, weekStartsOn: number) {
+export function calendar(today: string, weekStartsOn: number) {
   const week = periodOf(today, 'week', weekStartsOn);
   const next = { start: addDays(week.start, 7), end: addDays(week.end, 7) };
   const days = [...eachDay(week.start, addDays(week.end, 14))].map((d) => `${d} ${format(parseISO(d), 'EEE')}`);
@@ -74,8 +74,8 @@ function calendar(today: string, weekStartsOn: number) {
   ].join('\n');
 }
 
-// 할 일 정리 규칙 (ADR-0015, ADR-0033, ADR-0051, ADR-0052). 대화형 에이전트의 add_todos에 쓴다 (ADR-0062)
-const todoRules = (fallback: string) => [
+// 할 일 정리 규칙 (ADR-0015, ADR-0033, ADR-0051, ADR-0052). 에이전트의 add_todos에 쓴다 (ADR-0062)
+export const todoRules = (fallback: string) => [
   `- "다음 주 X요일"은 반드시 다음 주 범위 안의 X요일. 날짜는 위 달력에서 고른다.`,
   `- 이름은 입력한 언어 그대로, 짧은 명사형으로 정돈한다 (예: "내일 은행 가야 해" → "은행 가기").`,
   `- date는 마감일(그날까지 할 일, 또는 그날 하는 일). 날짜 표현(내일, 금요일까지, 다음 주 화요일, 3일 뒤, 10/3 등)은 오늘 기준 실제 날짜로 바꾼다. 요일만 있으면 오늘 포함 가장 가까운 그 요일.`,
@@ -90,11 +90,11 @@ const todoRules = (fallback: string) => [
   `- 할 일이 아닌 말(감정, 인사)은 빼고, 같은 일은 한 번만.`,
 ];
 
-// 대화형 에이전트 (ADR-0062): 앱 기능을 함수로 알려 주고 모델이 고르게 한다. 조회는 앱이 바로 계산, 바꾸기는 확인 카드
+// 에이전트 (ADR-0062, ADR-0064): 앱 기능을 함수로 알려 주고 모델이 고르게 한다. 조회는 앱이 바로 계산, 바꾸기는 승인 목록
 const ID = { type: 'string', description: 'get_schedule·get_routines 결과의 id' };
 const DATE = { type: 'string', description: 'YYYY-MM-DD' };
 const NONE = { type: 'object', properties: {} };
-const TOOLS = [
+export const TOOLS = [
   {
     functionDeclarations: [
       {
@@ -214,16 +214,15 @@ const TOOLS = [
 function agentSystem({ today, weekStartsOn, lang, nickname, context }: ChatInput) {
   const say = lang === 'ko' ? '한국어' : 'English';
   return [
-    `너는 일정·루틴 앱 Schedi의 비서다. ${say}로 짧고 다정하게 답한다.${nickname ? ` 사용자를 "${nickname}"(으)로 부른다.` : ''}`,
+    `너는 일정·루틴 앱 Schedi의 실행 에이전트다. 사용자의 지시를 앱 작업(함수 호출)으로 바꾼다. 대화하지 않는다.${nickname ? ` 사용자 이름은 "${nickname}"이다.` : ''}`,
     `오늘은 ${today} (${format(parseISO(today), 'EEEE')})이다.`,
     calendar(today, weekStartsOn),
-    '- 아래 [지금 기록]에 오늘부터 6일 뒤까지의 일정과 루틴이 있다. 이 범위의 질문(오늘 할 일, 요약, 계획)은 함수를 부르지 말고 바로 답한다. 다른 기간은 get_schedule, 회고는 get_recap으로 확인한다. 추측해서 말하지 않는다.',
-    '- 요약·계획 요청은 기록을 보고 답한다. 계획은 시각이 정해진 일을 먼저 놓고, 마감이 가까운 일과 남은 루틴을 그 사이에 배치한다.',
+    '- 지시 하나에 필요한 바꾸기 함수를 전부 한 번에 부른다. 여러 개면 여러 번 부른다. 앱이 목록으로 보여 주고 사용자가 승인하면 실행한다.',
+    '- 아래 [지금 기록]에 오늘부터 6일 뒤까지의 일정과 루틴이 있다. 다른 기간은 get_schedule, 휴가는 get_vacations, 회고는 get_recap으로 id를 찾는다.',
+    '- id는 [지금 기록]이나 조회 결과에 나온 것만 쓴다. 되묻지 않는다. 같은 이름이 여럿이면 가장 가까운 날짜를 고른다.',
+    `- 바꿀 것이 없는 지시(조회·요약·질문)거나 앱으로 할 수 없는 일이면 함수 없이 ${say} 한두 문장으로 결과만 말한다. 목록은 줄마다 "· ", 날짜는 "M/D(요일)", 마크다운 금지.`,
     '- D-day·남은 날은 기록의 dday(0 = 오늘 마감, 음수 = 지남)를 그대로 쓴다.',
-    '- 추가·완료·미루기·단계 나누기·휴가·건너뛰기·완료 취소·양 기록·편집·메모 덧붙이기·단계 체크·삭제·보관·복제·루틴 바꾸기는 해당 함수를 부른다. 여러 개면 함수를 여러 번 부른다. 앱이 확인 카드를 보여 주므로 "저장했다"고 말하지 말고 카드에서 확인해 달라고 한다.',
-    '- id는 [지금 기록]이나 조회 결과에 나온 것만 쓴다. 이름만 들었으면 먼저 조회해 id를 찾는다. 같은 이름이 여럿이면 물어본다.',
-    '- 마크다운(**, #, 표)을 쓰지 않는다. 목록은 줄마다 "· "로 시작한다. 날짜는 "M/D(요일)" 형식.',
-    '- 앱 밖의 일(검색, 날씨, 메일)은 할 수 없다고 짧게 말한다.',
+    '- 함수를 부를 때는 글을 쓰지 않는다.',
     '',
     '[add_todos 규칙]',
     ...todoRules(today),

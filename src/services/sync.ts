@@ -1,0 +1,156 @@
+// 계정과 동기화 (ADR-0065, ADR-0066). 올리기 → 내려받기 순서
+import type { Session } from '@supabase/supabase-js';
+import { db } from '../db/db';
+import { applyRemote, clearLocal, enqueueAll, lastSeq, setLastSeq, setOnChange, setSyncUser, syncUser } from '../db/sync';
+import type { RemoteRow } from '../domain/sync';
+import { deleteCalendar } from './calendar';
+import { disablePush } from './push';
+import { sb } from './supabase';
+
+export interface SyncStatus {
+  email: string | null; // 로그인한 계정
+  syncing: boolean;
+  lastAt: number | null;
+  error: string | null;
+  pending: number;
+}
+
+let status: SyncStatus = { email: null, syncing: false, lastAt: null, error: null, pending: 0 };
+const listeners = new Set<() => void>();
+const emit = (p: Partial<SyncStatus>) => {
+  status = { ...status, ...p };
+  listeners.forEach((f) => f());
+};
+export const syncStatus = () => status;
+export const subscribeSync = (f: () => void) => {
+  listeners.add(f);
+  return () => listeners.delete(f);
+};
+
+// 받은 행을 기기에 썼으면 화면을 다시 읽게 한다
+export const REMOTE_EVENT = 'schedi-remote';
+
+const PAGE = 1000;
+let running = false;
+let again = false;
+
+async function pushAll() {
+  for (;;) {
+    const batch = await db.outbox.orderBy('seq').limit(500).toArray();
+    if (!batch.length) return;
+    const { error } = await sb.rpc('push_changes', { changes: batch.map(({ seq: _, ...c }) => c) });
+    if (error) throw error;
+    await db.outbox.bulkDelete(batch.map((c) => c.seq!));
+  }
+}
+
+async function pullAll() {
+  let last = lastSeq();
+  let changed = false;
+  for (;;) {
+    const { data, error } = await sb.from('records').select('tbl,id,data,field_ts,deleted_ts,seq').gt('seq', last).order('seq').limit(PAGE);
+    if (error) throw error;
+    if (!data.length) break;
+    await applyRemote(db, data as RemoteRow[]);
+    last = data[data.length - 1].seq;
+    setLastSeq(last);
+    changed = true;
+    if (data.length < PAGE) break;
+  }
+  if (changed) window.dispatchEvent(new Event(REMOTE_EVENT));
+}
+
+export async function syncNow() {
+  if (!syncUser() || !navigator.onLine) return;
+  if (running) {
+    again = true;
+    return;
+  }
+  running = true;
+  emit({ syncing: true });
+  try {
+    const { data } = await sb.auth.getSession();
+    if (data.session?.user.id !== syncUser()) throw new Error('signed out');
+    do {
+      again = false;
+      await pushAll();
+      await pullAll();
+    } while (again);
+    emit({ lastAt: Date.now(), error: null });
+  } catch (e) {
+    emit({ error: e instanceof Error ? e.message : String(e) });
+  } finally {
+    running = false;
+    emit({ syncing: false, pending: await db.outbox.count() });
+  }
+}
+
+let timer: ReturnType<typeof setTimeout> | undefined;
+const later = (ms = 1500) => {
+  clearTimeout(timer);
+  timer = setTimeout(syncNow, ms);
+};
+
+// 앱 시작 때 한 번. 쓰기 1.5초 뒤, 다시 보일 때, 온라인 복귀, 보이는 동안 1분마다
+export function initSync() {
+  setOnChange(() => {
+    db.outbox.count().then((pending) => emit({ pending }));
+    later();
+  });
+  document.addEventListener('visibilitychange', () => document.visibilityState === 'visible' && later(0));
+  window.addEventListener('online', () => later(0));
+  setInterval(() => document.visibilityState === 'visible' && syncNow(), 60_000);
+  sb.auth.onAuthStateChange((_e, session) => {
+    emit({ email: session?.user.email ?? null });
+  });
+  later(0);
+}
+
+const hasLocalData = async () => (await db.habits.count()) + (await db.logs.count()) > 0;
+
+// 로그인 직후. 기기·서버 둘 다 데이터가 있으면 'ask'를 돌려주고, 사용자가 고르면 startSync(choice)
+export async function afterSignIn(session: Session): Promise<'ok' | 'ask'> {
+  if (syncUser() === session.user.id) return 'ok';
+  const { count, error } = await sb.from('records').select('id', { count: 'exact', head: true });
+  if (error) throw error;
+  const local = await hasLocalData();
+  if (local && count) return 'ask';
+  await startSync(session.user.id, local ? 'merge' : 'server');
+  return 'ok';
+}
+
+// merge = 기기 데이터를 올리고 서버 것과 합친다, server = 기기 데이터를 지우고 서버 것만
+export async function startSync(userId: string, choice: 'merge' | 'server') {
+  setLastSeq(0);
+  if (choice === 'server') await clearLocal(db);
+  setSyncUser(userId);
+  if (choice === 'merge') await enqueueAll(db);
+  await syncNow();
+  window.dispatchEvent(new Event(REMOTE_EVENT));
+}
+
+export async function signInWithGoogle(idToken: string, nonce: string) {
+  const { data, error } = await sb.auth.signInWithIdToken({ provider: 'google', token: idToken, nonce });
+  if (error) throw error;
+  return afterSignIn(data.session);
+}
+
+// 로그아웃하면 기기 데이터를 지운다 (다음 사람이 보지 못하게)
+export async function signOut() {
+  // 이 기기의 알림·캘린더 피드도 끈다. 지운 계정의 일정이 계속 오지 않게
+  const s = await db.settings.get('app');
+  if (s?.pushDeviceId) await disablePush(s.pushDeviceId).catch(() => {});
+  if (s?.calendarToken) await deleteCalendar(s.calendarToken).catch(() => {});
+  setSyncUser(null);
+  setLastSeq(null);
+  await clearLocal(db);
+  await sb.auth.signOut({ scope: 'local' });
+  emit({ email: null, pending: 0, lastAt: null, error: null });
+  window.dispatchEvent(new Event(REMOTE_EVENT));
+}
+
+export async function deleteAccount() {
+  const { error } = await sb.rpc('delete_me');
+  if (error) throw error;
+  await signOut();
+}

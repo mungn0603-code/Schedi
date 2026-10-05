@@ -8,9 +8,11 @@
     "build": "tsc -b && vite build",
     "lint": "oxlint",
     "preview": "vite preview",
-    "test": "vitest run"
+    "test": "vitest run",
+    "build:mcp": "vite build --config vite.mcp.config.ts"
   },
   "dependencies": {
+    "@supabase/supabase-js": "^2.117.2",
     "date-fns": "^4.4.0",
     "dexie": "^4.4.6",
     "i18next": "^26.4.2",

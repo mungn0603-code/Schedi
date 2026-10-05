@@ -17,3 +17,4 @@
 | [settings-data](settings-data.md) | 설정, 보관, 백업 | 5.7, 6 |
 | [reminders](reminders.md) | 푸시 리마인더 규칙과 서버 구조, 실기기 검증 기록 | 4.11 |
 | [calendar](calendar.md) | 캘린더 구독 피드(.ics), 잠금화면 캘린더 위젯 | 4.14 |
+| [account-sync](account-sync.md) | Google 로그인, 오프라인 우선 동기화, MCP 서버·동의 화면 | 4.17, 4.18 |

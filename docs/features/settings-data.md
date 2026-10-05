@@ -37,7 +37,8 @@
 | `src/db/db.ts` | Dexie 스키마(v3)와 마이그레이션, 기본 설정값 |
 | `src/db/backup.ts` | `exportData`, `importData`, `downloadBackup`, `backupStale`, `SCHEMA_VERSION` |
 | `src/db/actions.ts` | 보관, 삭제, 휴가 추가·삭제, `resetAll`, 그룹 추가·삭제, `applyGroupPlan` |
-| `src/store.tsx` | 데이터 로드, 데이터 변경 시 알림 동기화 |
+| `src/store.tsx`, `src/db/load.ts` | 데이터 로드(MCP 서버와 공용), 데이터 변경 시 알림 동기화, 기기 시간대 기록 |
+| `src/features/settings/AccountSection.tsx`, `McpSection.tsx` | 계정·MCP 구역 ([account-sync](account-sync.md)) |
 | `src/i18n/ko.json`, `src/i18n/en.json` | 화면 문자열 |
 
 ## 관련 ADR

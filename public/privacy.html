@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Schedi 개인정보 처리방침</title>
+<style>
+  :root { color-scheme: light dark; --bg: #f2f2f7; --fg: #1c1c1e; --muted: #6e6e73; }
+  @media (prefers-color-scheme: dark) { :root { --bg: #000; --fg: #f2f2f7; --muted: #98989d; } }
+  body { margin: 0; background: var(--bg); color: var(--fg); font: 15px/1.6 -apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', sans-serif; }
+  main { max-width: 680px; margin: 0 auto; padding: 24px 16px 48px; }
+  h1 { font-size: 22px; } h2 { font-size: 17px; margin-top: 28px; }
+  p, li { color: var(--fg); } .muted { color: var(--muted); font-size: 13px; }
+</style>
+</head>
+<body>
+<main>
+<h1>Schedi 개인정보 처리방침</h1>
+<p class="muted">시행일 2026-10-05</p>
+
+<h2>1. 로그인하지 않으면</h2>
+<p>일정·루틴·기록·메모는 이 기기(브라우저 저장소)에만 저장되고 서버로 보내지 않습니다.</p>
+
+<h2>2. 로그인하면 저장하는 정보</h2>
+<ul>
+  <li>Google 계정의 이메일 주소와 사용자 식별자(로그인용)</li>
+  <li>일정·루틴·기록·메모·휴가·설정(여러 기기 동기화와 보관용). 기기 시간대도 함께 저장합니다.</li>
+</ul>
+<p>Gemini API 키와 알림 기기 식별자는 서버로 보내지 않습니다.</p>
+
+<h2>3. 기능을 켰을 때 보내는 정보</h2>
+<ul>
+  <li>알림: 앞으로 14일 동안의 알림 시각·제목과 푸시 구독 정보</li>
+  <li>캘린더 구독: 앞으로 14일 동안의 일정 이름·날짜·시각</li>
+  <li>AI 기능: 사용자가 넣은 Gemini API 키로 Google Gemini에 요청 내용을 보냅니다. 무료 등급은 보낸 글이 Google 제품 개선에 쓰일 수 있습니다.</li>
+  <li>MCP 연결: 사용자가 허용한 외부 AI 앱(예: Claude)이 일정을 보고 바꿀 수 있습니다. 설정 → AI 기능 → MCP 서버에서 연결을 끊을 수 있습니다.</li>
+</ul>
+
+<h2>4. 저장 위치와 기간</h2>
+<p>서버 데이터는 Supabase(대한민국 서울 리전)에 저장합니다. 계정을 삭제하면 서버의 기록을 함께 지웁니다. 로그아웃하면 그 기기의 기록을 지웁니다.</p>
+
+<h2>5. 제3자 제공</h2>
+<p>위에 적은 경우 말고는 개인정보를 다른 곳에 제공하거나 판매하지 않습니다. 광고·분석 도구를 쓰지 않습니다.</p>
+
+<h2>6. 삭제 요청</h2>
+<p>앱의 설정 → 계정 → 계정 삭제로 언제든 지울 수 있습니다.</p>
+
+<h2 lang="en">English summary</h2>
+<p lang="en">Without signing in, your data stays on this device. If you sign in with Google, we store your email, user ID and your schedule data on Supabase (Seoul region) to sync your devices. Gemini API keys never leave the device. Optional features (reminders, calendar feed, AI, MCP) send only what is described above. We don't sell data or use ads or analytics. Delete your account anytime in Settings → Account.</p>
+</main>
+</body>
+</html>

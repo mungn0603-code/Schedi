@@ -13,7 +13,9 @@ import { deleteCalendar, feedHttpsUrl, feedUrl } from '../../services/calendar';
 import { aiOf, DEFAULT_MODEL, MODEL_CHOICES, suggestGroups, type AgentError } from '../../services/gemini';
 import { disablePush, enablePush, pushSupported } from '../../services/push';
 import { useStore } from '../../store';
+import { AccountSection } from './AccountSection';
 import { GroupSuggest } from './GroupSuggest';
+import { McpSection } from './McpSection';
 import { VacationSheet } from './VacationSheet';
 
 export function SettingsScreen() {
@@ -114,6 +116,8 @@ export function SettingsScreen() {
     <>
       <Header title={t('settings.title')} />
       <main className="content form">
+        <AccountSection />
+
         <h2>{t('settings.general')}</h2>
         <label className="field row">
           <span>{t('settings.nickname')}</span>
@@ -208,6 +212,8 @@ export function SettingsScreen() {
           </div>
         </div>
         <p className="hint">{t('ai.privacy')}</p>
+
+        <McpSection />
 
         <h2>{t('push.title')}</h2>
         {!pushSupported() ? (

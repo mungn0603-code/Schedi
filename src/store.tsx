@@ -1,36 +1,13 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import i18n from './i18n';
 import { db, DEFAULT_SETTINGS } from './db/db';
-import { logicalDate } from './domain/date';
+import { indexData as index, loadData as load, makeCtx, type Data } from './db/load';
 import { calendarIcs } from './domain/calendar';
 import { computeReminders } from './domain/reminders';
 import { syncCalendar } from './services/calendar';
 import { syncPush } from './services/push';
-import type {
-  AppEvent,
-  Ctx,
-  DayMark,
-  Group,
-  Habit,
-  HabitData,
-  Log,
-  RepeatPlan,
-  Settings,
-  TimerState,
-  Vacation,
-} from './domain/types';
-
-interface Data {
-  habits: Habit[];
-  plans: RepeatPlan[];
-  logs: Log[];
-  dayMarks: DayMark[];
-  groups: Group[];
-  vacations: Vacation[];
-  timers: TimerState[];
-  events: AppEvent[];
-  settings: Settings;
-}
+import { REMOTE_EVENT } from './services/sync';
+import type { Ctx, HabitData, Settings } from './domain/types';
 
 interface Store extends Data {
   now: number;
@@ -43,40 +20,6 @@ interface Store extends Data {
 
 const StoreCtx = createContext<Store | null>(null);
 export const useStore = () => useContext(StoreCtx)!;
-
-async function load(): Promise<Data> {
-  const [habits, plans, logs, dayMarks, groups, vacations, timers, events, s] = await Promise.all([
-    db.habits.orderBy('order').toArray(),
-    db.plans.toArray(),
-    db.logs.orderBy('timestamp').toArray(),
-    db.dayMarks.toArray(),
-    db.groups.orderBy('order').toArray(),
-    db.vacations.toArray(),
-    db.timers.toArray(),
-    db.events.orderBy('ts').toArray(),
-    db.settings.get('app'),
-  ]);
-  return {
-    habits,
-    plans,
-    logs,
-    dayMarks,
-    groups,
-    vacations,
-    timers,
-    events,
-    settings: { ...DEFAULT_SETTINGS, ...s },
-  };
-}
-
-function index(d: Data) {
-  const byId = new Map<string, HabitData>();
-  for (const habit of d.habits) byId.set(habit.id, { habit, plans: [], logs: [], marks: [] });
-  for (const p of d.plans) byId.get(p.habitId)?.plans.push(p);
-  for (const l of d.logs) byId.get(l.habitId)?.logs.push(l);
-  for (const m of d.dayMarks) byId.get(m.habitId)?.marks.push(m);
-  return byId;
-}
 
 // ponytail: 쓰기마다 전체 재로딩. 기록 수만 건 이상에서 느려지면 테이블별 갱신으로
 export function StoreProvider({ children }: { children: ReactNode }) {
@@ -96,15 +39,24 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     const tick = () => setNow(Date.now());
     const id = setInterval(tick, 30_000);
     document.addEventListener('visibilitychange', tick);
+    // 다른 기기·MCP의 변경을 받았으면 다시 읽는다 (ADR-0066)
+    window.addEventListener(REMOTE_EVENT, reload);
     return () => {
       clearInterval(id);
       document.removeEventListener('visibilitychange', tick);
+      window.removeEventListener(REMOTE_EVENT, reload);
     };
   }, [reload]);
 
   useEffect(() => {
     if (data) i18n.changeLanguage(data.settings.language);
   }, [data]);
+
+  // 시간대가 바뀌었으면 적어 둔다. 서버(MCP)는 시간대를 모르므로 동기화된 이 값으로 날짜를 계산한다 (ADR-0067)
+  useEffect(() => {
+    const tz = Intl.DateTimeFormat().resolvedOptions().timeZone;
+    if (data && tz && data.settings.timeZone !== tz) db.settings.put({ ...data.settings, timeZone: tz, id: 'app' }).then(reload);
+  }, [data, reload]);
 
   // 알림을 켰으면 데이터가 바뀔 때마다 향후 알림 목록을 서버에 올린다 (ADR-0012)
   useEffect(() => {
@@ -158,11 +110,6 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   return <StoreCtx.Provider value={store}>{children}</StoreCtx.Provider>;
 }
 
-const makeCtx = (s: Settings, now: number): Ctx => ({
-  dayStartsAt: s.dayStartsAt,
-  weekStartsOn: s.weekStartsOn,
-  today: logicalDate(now, s.dayStartsAt),
-});
 
 
 // 튜토리얼 예시 (ADR-0044): 백업 파일 형식 데이터를 DB에 쓰지 않고 메모리로만 보여준다. 쓰기는 무시

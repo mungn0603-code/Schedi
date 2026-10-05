@@ -287,25 +287,18 @@ body.kb-open .composer { padding-bottom: 8px; }
 .agent-list li { display: flex; align-items: center; gap: 8px; padding: 8px 2px; border-bottom: 1px solid var(--card2); }
 .agent-list li span { flex: 1; min-width: 0; }
 .agent-list small { color: var(--muted); }
-/* 대화 (ADR-0062): 내 말은 오른쪽 말풍선, AI 답은 왼쪽 글. 새 말은 아래에서 살짝 떠오른다 */
-.msg { display: flex; flex-direction: column; gap: 8px; animation: msg-in 0.25s cubic-bezier(0.2, 0.9, 0.3, 1.2); }
+/* 지시 → 작업 목록 → 승인 (ADR-0064). 지시는 오른쪽 말풍선, 작업은 아래에서 살짝 떠오른다 */
+.agent-order, .agent-note, .agent-card { animation: msg-in 0.25s cubic-bezier(0.2, 0.9, 0.3, 1.2); }
 @keyframes msg-in { from { opacity: 0; transform: translateY(8px); } }
-.msg.user { align-items: flex-end; }
-.bubble { margin: 0; white-space: pre-wrap; line-height: 1.5; word-break: keep-all; overflow-wrap: anywhere; }
-.msg.user .bubble { max-width: 85%; padding: 10px 14px; border-radius: 18px 18px 4px 18px; background: var(--card2); }
+.agent-order { align-self: flex-end; max-width: 85%; margin: 0; padding: 10px 14px; border-radius: 18px 18px 4px 18px; background: var(--card2); white-space: pre-wrap; word-break: keep-all; overflow-wrap: anywhere; }
+.agent-note { margin: 0; white-space: pre-wrap; line-height: 1.5; word-break: keep-all; overflow-wrap: anywhere; }
 .agent-card { display: flex; flex-direction: column; gap: 8px; }
 .agent-card p { margin: 0; }
+.agent-card-row { display: flex; align-items: flex-start; gap: 8px; }
+.agent-card-row > div { flex: 1; min-width: 0; }
 .agent-card-actions { display: flex; justify-content: flex-end; align-items: center; gap: 8px; }
 .agent-steps { margin: 0; padding-left: 18px; }
-.agent-chips { width: 100%; max-width: 640px; margin: 0 auto; padding: 0 16px; display: flex; flex-direction: column; align-items: flex-start; gap: 8px; }
-.agent-chip {
-  display: inline-flex; align-items: center; gap: 10px; padding: 12px 18px; border-radius: 999px;
-  background: var(--card); border: 1px solid var(--card2); color: var(--text); font-size: 15px;
-  transition: transform 0.15s cubic-bezier(0.2, 0.9, 0.3, 1.2), background 0.15s;
-}
-.agent-chip:active { transform: scale(0.96); background: var(--card2); }
-.agent-chip svg { color: var(--muted); flex: none; }
-@media (prefers-reduced-motion: reduce) { .msg, .agent-chip { animation: none; transition: none; } }
+@media (prefers-reduced-motion: reduce) { .agent-order, .agent-note, .agent-card { animation: none; } }
 
 
 

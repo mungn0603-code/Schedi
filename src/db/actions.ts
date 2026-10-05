@@ -1,6 +1,6 @@
 import { planAt } from '../domain/status';
 import { msToUnit, elapsedMs } from '../domain/timer';
-import type { ChatMsg, EditPatch } from '../domain/agent';
+import type { EditPatch } from '../domain/agent';
 import type { GroupDraft } from '../domain/groupPlan';
 import type { Change } from '../domain/recap';
 import type { AppEvent, DayMark, Goal, Group, Habit, HabitData, Log, RepeatRule, TimerState } from '../domain/types';
@@ -103,9 +103,9 @@ export const deleteVacation = (id: string) => db.vacations.delete(id);
 
 // 전체 초기화 (ADR-0036): 모든 데이터를 지우고 기기에만 있는 API 키만 남긴다
 export async function resetAll() {
-  await db.transaction('rw', [...TABLES, 'timers', 'chats'], async () => {
+  await db.transaction('rw', [...TABLES, 'timers'], async () => {
     const key = (await db.settings.get('app'))?.geminiApiKey;
-    for (const t of [...TABLES, 'timers', 'chats']) await db.table(t).clear();
+    for (const t of [...TABLES, 'timers']) await db.table(t).clear();
     if (key) await db.settings.put({ id: 'app', geminiApiKey: key } as never);
   });
 }
@@ -211,13 +211,4 @@ export async function addTodos(list: ParsedTodo[], order: number, now: number, t
       today,
     );
   }
-}
-
-// 에이전트 대화 (ADR-0062): 최근 MAX_CHATS개만 남긴다
-const MAX_CHATS = 50;
-export const saveChat = (m: ChatMsg) => db.chats.put(m);
-export const clearChats = () => db.chats.clear();
-export async function trimChats() {
-  const n = await db.chats.count();
-  if (n > MAX_CHATS) await db.chats.bulkDelete(await db.chats.orderBy('ts').limit(n - MAX_CHATS).primaryKeys());
 }

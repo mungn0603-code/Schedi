@@ -2,8 +2,8 @@
 
 ## 1. 프로젝트
 
-- 개인용 일정·루틴 관리 웹앱(PWA), 앱 이름 Schedi. 일정 관리가 중심이고 루틴은 보조 (ADR-0017). 루틴 판정 규칙의 기준은 iOS 앱 Grit(GrittyApps)의 공개 자료
-- 사용자 1명. iPhone Safari에서 "홈 화면에 추가"로 설치해 사용
+- 일정·루틴 관리 웹앱(PWA), 앱 이름 Schedi. 일정 관리가 중심이고 루틴은 보조 (ADR-0017). 루틴 판정 규칙의 기준은 iOS 앱 Grit(GrittyApps)의 공개 자료
+- 여러 사용자. 로그인하지 않으면 기기에만 저장, Google로 로그인하면 서버와 동기화 (ADR-0065). iPhone Safari에서 "홈 화면에 추가"로 설치해 사용. 천안 AX 개인 프로젝트 제출용
 - 상세 명세: `SPEC.md`. 명세와 코드가 충돌하면 명세 우선, 명세 변경은 사용자 승인 후
 
 ## 2. 고정 결정
@@ -13,7 +13,7 @@
 | 항목 | 결정 |
 |---|---|
 | 프레임워크 | React + TypeScript + Vite |
-| 저장소 | IndexedDB (Dexie). 서버·로그인·외부 전송 없음 |
+| 저장소 | IndexedDB (Dexie)가 기기 원본. 로그인하면 Supabase `records`와 오프라인 우선 동기화 (ADR-0065, ADR-0066) |
 | 차트 | 직접 그린 CSS·SVG. 차트 라이브러리 없음 (ADR-0055) |
 | PWA | vite-plugin-pwa (오프라인 실행, 홈 화면 아이콘) |
 | 다국어 | i18next, `ko`·`en` 두 개 |
@@ -21,6 +21,8 @@
 | 테스트 | Vitest |
 | 배포 | Vercel 무료 플랜 |
 | 푸시 알림 | Supabase 무료 플랜 (pg_cron + Edge Function + Web Push). 예외 사항은 ADR-0012 |
+| 계정 | Supabase Auth, Google 로그인(GIS + signInWithIdToken). 로그인은 선택 (ADR-0065) |
+| MCP | Supabase Edge Function `mcp`, Supabase Auth OAuth 2.1 서버로 인증 (ADR-0067, ADR-0068) |
 
 ## 3. 작업 순서
 
@@ -49,7 +51,7 @@
 ## 6. 금지
 
 - "Grit" 이름, 원본 아이콘·그래픽·스크린샷 사용
-- 서버, 계정, 분석 도구, 외부 API 호출 추가 (예외: ADR-0012 푸시 알림 서버, ADR-0014 에이전트 탭 Gemini API(ADR-0062 대화형, 조회 결과 포함), ADR-0028 한 일 AI 분류, ADR-0032 루틴 AI 추천, ADR-0053 캘린더 구독 피드, ADR-0057 AI로 단계 나누기. 범위를 넓히려면 새 ADR과 승인)
+- 서버, 계정, 분석 도구, 외부 API 호출 추가 (예외: ADR-0065·0066 계정과 동기화, ADR-0067 MCP 서버, ADR-0012 푸시 알림 서버, ADR-0014 에이전트 탭 Gemini API(ADR-0062·ADR-0064 지시형, 조회 결과 포함), ADR-0028 한 일 AI 분류, ADR-0032 루틴 AI 추천, ADR-0053 캘린더 구독 피드, ADR-0057 AI로 단계 나누기. 범위를 넓히려면 새 ADR과 승인)
 - 명세에 없는 기능 선제 구현
 
 ## 7. 폴더 구조
@@ -58,8 +60,9 @@
 src/
   domain/        # 순수 로직 + 테스트 (UI·DB·네트워크 없음)
   db/            # Dexie 스키마, 저장 함수, 백업
-  services/      # 외부 연동 (gemini.ts, push.ts, calendar.ts)
-  features/      # 탭·화면별: schedule, agent, editor, detail, recommend, stats, timer, settings, tutorial
+  services/      # 외부 연동 (gemini.ts, push.ts, calendar.ts, supabase.ts, sync.ts)
+  server/        # MCP Edge Function용 핵심 (npm run build:mcp → supabase/functions/mcp/core.js)
+  features/      # 탭·화면별: schedule, agent, editor, detail, recommend, stats, timer, settings, tutorial, oauth
   components/    # 두 화면 이상이 쓰는 UI와 표시 형식
   i18n/          # ko.json, en.json
 docs/adr/        # 결정 기록
@@ -72,5 +75,6 @@ docs/features/   # 기능별 문서 (코드 위치가 바뀌면 함께 고친다
 
 - 개발: `npm run dev`
 - 테스트: `npm run test`
+- MCP 함수 묶음: `npm run build:mcp` (src/server·src/domain·src/db를 고치면 다시 묶고 `mcp` 함수를 재배포)
 - 빌드: `npm run build`
 - iPhone 확인: Vercel 배포 URL을 Safari로 열기 → 공유 → 홈 화면에 추가 → 홈 화면 아이콘으로 실행
