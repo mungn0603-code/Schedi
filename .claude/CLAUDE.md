@@ -65,7 +65,11 @@ src/
   features/      # 탭·화면별: schedule, agent, editor, detail, recommend, stats, timer, settings, tutorial, oauth
   components/    # 두 화면 이상이 쓰는 UI와 표시 형식
   i18n/          # ko.json, en.json
-docs/adr/        # 결정 기록
+docs/README.md   # 문서 지도와 읽는 순서
+docs/HANDOFF.md  # 지금 상태의 단일 출처 (Phase가 끝나면 갱신)
+docs/FILE_GUIDE.md  # 파일별 역할 (파일을 추가·이동하면 함께 고친다)
+docs/PROJECT_LOG.md # 날짜별 진행 기록 (커밋할 때 한 줄씩)
+docs/adr/        # 결정 기록. README.md가 색인 (ADR을 추가하면 한 줄 넣는다)
 docs/features/   # 기능별 문서 (코드 위치가 바뀌면 함께 고친다)
 ```
 
