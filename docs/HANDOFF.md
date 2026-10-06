@@ -1,6 +1,6 @@
 # HANDOFF: 지금 상태 그대로 이어받기
 
-이 문서는 **현재 시점(2026-10-06, 커밋 b701ad4 이후)의 상태**만 적는다.
+이 문서는 **현재 시점(2026-10-06, 커밋 0bfa12e 이후)의 상태**만 적는다.
 - 어떻게 여기까지 왔는지: [PROJECT_LOG](PROJECT_LOG.md)
 - 왜 그렇게 정했는지: [ADR 색인](adr/README.md)
 - 정확한 동작 규칙: [SPEC.md](SPEC.md)
@@ -21,7 +21,7 @@
 | 캘린더 구독 | 서버 배포·왕복 확인. iPhone 구독 창·잠금화면 위젯 표시는 미확인([qa](qa/iphone-checklist.md)) |
 | 동기화 엔진 | 됨. 앱 테스트 T98~T104, 서버 병합 RPC는 롤백 트랜잭션으로 확인 |
 | Google 로그인 | 됨. 2026-10-05 PC 브라우저 로그인 확인. iPhone 홈 화면 앱은 미확인. 로그인하면 Gemini 키도 계정에 저장(ADR-0069) |
-| MCP 서버 | 코드 완료(T105). 2026-10-06 재배포, `health?selftest`가 로컬 `selfTest()`와 같음(로컬은 `TZ=UTC`로 비교). 2026-10-06 Supabase OAuth 서버·동적 클라이언트 등록을 켜고 Claude 커스텀 커넥터로 연결해 `get_schedule` 조회까지 확인. 바꾸는 도구(추가·완료 등)의 실제 호출은 미확인 |
+| MCP 서버 | 코드 완료(T105). 2026-10-06 재배포, `health?selftest`가 로컬 `selfTest()`와 같음(로컬은 `TZ=UTC`로 비교). 2026-10-06 Supabase OAuth 서버·동적 클라이언트 등록을 켜고 Claude 커스텀 커넥터로 연결해 조회(`get_schedule`)와 바꾸기(`add_todos`·`postpone`·`complete`·`undo`·`edit`·`add_memo`)까지 확인. 나머지 도구의 실제 호출은 미확인 |
 | 개인정보 처리방침 | `/privacy.html` |
 
 ## 3. 핵심 파일
@@ -64,7 +64,7 @@ Google 로그인 설정(Google Cloud OAuth 클라이언트, Supabase Google 제�
 
 - 에이전트가 여러 지시를 실제 Gemini 응답에서 빠뜨리지 않는지(ADR-0072, 가짜 응답으로만 확인). 안 되면 3.1 Flash-Lite·Flash와 비교
 - 홈 화면 PWA에서 Google 로그인 버튼·팝업이 뜨는지
-- MCP로 바꾸는 도구(추가·완료·미루기 등)의 실제 호출
+- MCP의 나머지 도구(삭제·보관·복제·건너뛰기·단계·루틴 변경·휴가 등)의 실제 호출
 - 미팅·마감 알림의 iPhone 도착, 하루 종일 일정이 잠금화면 위젯에 보이는지
 - 저장소 이름을 Schedi로 바꾼 뒤에도 Vercel 자동 배포가 이어지는지
 - 앱 번들 833KB(supabase-js 추가). 첫 실행이 느리면 로그인 코드를 나눠 불러온다

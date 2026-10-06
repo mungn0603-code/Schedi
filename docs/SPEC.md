@@ -654,7 +654,7 @@ interface OutboxEntry {      // 아직 못 올린 변경 (ADR-0066). Dexie v6 `o
 | 하루 종일 일정이 잠금화면 위젯에 보이는지 | – | [미확인] |
 | AI 단계 나누기의 실제 응답 | 검사 함수만 테스트함 | [미확인] |
 | 홈 화면 PWA에서 GIS 로그인 버튼·팝업 | 동작한다고 가정 | [미확인] |
-| Claude 커스텀 커넥터의 OAuth 연결 전체 흐름 | Supabase OAuth 서버 + 동적 등록 | 2026-10-06 확인 (연결·`get_schedule` 조회). 바꾸는 도구 호출은 [미확인] |
+| Claude 커스텀 커넥터의 OAuth 연결 전체 흐름 | Supabase OAuth 서버 + 동적 등록 | 2026-10-06 확인 (연결, `get_schedule`·`add_todos`·`postpone`·`complete`·`undo`·`edit`·`add_memo`). 나머지 도구 호출은 [미확인] |
 | Edge Function에서 런타임 시간대 변경 | 안 된다고 보고 시각을 옮겨 계산 | [미확인] |
 | Supabase 무료 플랜 한도(DB 500MB 등) | 도입 시점 수치 재확인 필요 | [미확인] |
 
