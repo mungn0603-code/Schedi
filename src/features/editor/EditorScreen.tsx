@@ -224,7 +224,15 @@ export function EditorScreen({ habitId, routine }: { habitId?: string; routine?:
           </label>
           <label>
             <span>{isTodo ? t('editor.deadline') : t('editor.endsOn')}</span>
-            <input type="date" value={h.endsOn ?? ''} onChange={(e) => set({ endsOn: e.target.value || undefined })} />
+            <input
+              type="date"
+              value={h.endsOn ?? ''}
+              onChange={(e) => {
+                const endsOn = e.target.value || undefined;
+                // 하루짜리 할 일은 마감일을 고르면 시작일이 따라간다. 시작일을 따로 고르면 기간 (ADR-0071)
+                set(isTodo && endsOn && (h.endsOn ?? h.startsOn) === h.startsOn ? { startsOn: endsOn, endsOn } : { endsOn });
+              }}
+            />
           </label>
         </div>
 

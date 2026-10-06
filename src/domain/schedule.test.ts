@@ -26,7 +26,7 @@ const routineIds = (list: HabitData[], groups: Group[], p: ListPrefs) =>
   routineSections(list, groups, [], ctx, ctx.today, p).map((x) => [x.group?.id ?? null, x.rows.map((r) => r.hd.habit.id)]);
 
 describe('scheduleSections (ADR-0026)', () => {
-  it('주기 일정은 반복 일정, 루틴은 루틴 페이지, 한 번짜리는 마감일별 (ADR-0030)', () => {
+  it('주기 일정은 반복 일정, 루틴은 루틴 페이지, 한 번짜리는 마감일별, 내일~6일 뒤는 날짜별 (ADR-0030, ADR-0070)', () => {
     const cls = item('class', 'good', '2026-06-01');
     cls.habit.inSchedule = true;
     const water = item('water', 'good', '2026-06-01', undefined, '2026-06-10');
@@ -40,7 +40,8 @@ describe('scheduleSections (ADR-0026)', () => {
       item('far', 'todo', '2026-06-10', '2026-07-01'),
     ]);
     expect(s.today).toEqual(['class', 'due']);
-    expect(s.week).toEqual(['soon']);
+    expect(s['2026-06-12']).toEqual(['soon']);
+    expect(Object.keys(s)).toEqual(['overdue', 'today', '2026-06-11', '2026-06-12', '2026-06-13', '2026-06-14', '2026-06-15', '2026-06-16', 'later', 'done']);
     expect(s.later).toEqual(['far']);
   });
   it('기한 지남은 이번 주 마감만, 지난 주 것은 숨김', () => {
@@ -118,7 +119,7 @@ describe('일정 페이지 숨기기 (ADR-0045, T74)', () => {
   it('완료 숨기기는 완료 행만 빼고, 섹션 순서는 그대로', () => {
     const list = [item('done', 'todo', '2026-06-09', '2026-06-10', '2026-06-10'), item('open', 'todo', '2026-06-10', '2026-06-10')];
     const secs = hideRows(scheduleSections(list, [], ctx, ctx.today), { hideCompleted: true, hideFailed: false, hideSkipped: false });
-    expect(flat(secs)).toEqual({ overdue: [], today: ['open'], week: [], later: [], done: [] });
+    expect(flat(secs)).toMatchObject({ overdue: [], today: ['open'], '2026-06-11': [], later: [], done: [] });
   });
   it('실패 숨기기: 기한 지난 할 일', () => {
     const secs = scheduleSections([item('late', 'todo', '2026-06-08', '2026-06-09')], [], ctx, ctx.today);

@@ -1,11 +1,12 @@
-import { addDays, periodOf } from './date';
+import { addDays, eachDay, periodOf } from './date';
 import { isDue, lastLogDate, periodAt, progressOf, type Period } from './status';
 import type { Ctx, Group, HabitData, Settings, Status, Vacation } from './types';
 
 export type Row = { hd: HabitData; period: Period };
-export type SectionKey = 'overdue' | 'today' | 'week' | 'later' | 'done';
+// 'overdue'·'today'·'later'·'done' 또는 날짜(YYYY-MM-DD): 내일부터 6일 뒤까지는 날짜별 섹션 (ADR-0070)
+export type SectionKey = string;
 
-const WEEK_DAYS = 6; // 이번 주 = 오늘 뒤 6일까지 [가정]
+const WEEK_DAYS = 6; // 날짜별 섹션 = 오늘 뒤 6일까지 [가정]
 const MAX_DONE = 20;
 
 export const isRoutine = (hd: HabitData) => hd.habit.type !== 'todo' && !hd.habit.inSchedule;
@@ -44,7 +45,7 @@ export function scheduleSections(list: HabitData[], vacations: Vacation[], ctx: 
   return [
     ['overdue', open.filter((x) => end(x) < today && end(x) >= weekStart)],
     ['today', [...recurring, ...open.filter((x) => end(x) === today)]],
-    ['week', open.filter((x) => today < end(x) && end(x) <= week)],
+    ...[...eachDay(addDays(today, 1), week)].map((d): [SectionKey, Row[]] => [d, open.filter((x) => end(x) === d)]),
     ['later', open.filter((x) => end(x) > week)],
     ['done', items.filter((x) => isDone(x) && doneOn(x) >= weekStart).sort((a, b) => doneOn(b).localeCompare(doneOn(a))).slice(0, MAX_DONE)],
   ];

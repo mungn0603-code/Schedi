@@ -260,9 +260,22 @@ export function resolveCall(fc: { name?: unknown; id?: unknown; args?: unknown }
 }
 
 // 조회·오류 결과를 모델에 돌려준다. Gemini 3.x는 호출마다 id·이름이 같은 응답이 1:1로 있어야 한다
+// 작업(card)은 승인 목록에 넣었다고 알려 다음 요청에서 다시 부르지 않게 한다 (ADR-0072)
 export const responseOf = (c: Call) => ({
-  functionResponse: { ...(c.id ? { id: c.id } : {}), name: c.name, response: c.result ?? {} },
+  functionResponse: { ...(c.id ? { id: c.id } : {}), name: c.name, response: c.result ?? { queued: 'in the approval list. do not call this again' } },
 });
+
+// 여러 요청에 걸쳐 나온 작업을 모은다. 같은 작업을 또 부르면 한 번만 (ADR-0072)
+export function addCards(found: Card[], calls: Call[]): Card[] {
+  const seen = new Set(found.map((c) => JSON.stringify(c)));
+  const out = [...found];
+  for (const { card } of calls) {
+    if (!card || seen.has(JSON.stringify(card))) continue;
+    seen.add(JSON.stringify(card));
+    out.push(card);
+  }
+  return out;
+}
 
 export const textOf = (parts: Part[]) =>
   parts.filter((p) => typeof p.text === 'string' && !p.thought).map((p) => p.text as string).join('').trim();

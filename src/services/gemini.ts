@@ -47,7 +47,7 @@ const SCHEMA = {
         properties: {
           name: { type: 'string', description: '짧은 할 일 이름. 날짜 표현과 "~해야 해" 같은 말끝은 뺀다' },
           date: { type: 'string', description: '마감일 YYYY-MM-DD' },
-          start: { type: 'string', description: '시작일 YYYY-MM-DD. 글에 시작 시점이 있을 때만' },
+          start: { type: 'string', description: '시작일 YYYY-MM-DD. "~부터 ~까지"처럼 시작 시점을 분명히 말했을 때만' },
           days: { type: 'array', items: { type: 'integer' }, description: '반복 요일 (0=일, 1=월 … 6=토). 매일이면 0~6 전부. 반복이 아니면 넣지 않는다' },
           until: { type: 'string', description: '반복 종료일 YYYY-MM-DD. "~까지"가 있을 때만' },
           time: { type: 'string', description: '시각 HH:MM (24시간). 반복이면 시작 시각, 한 번이면 약속 시각 또는 마감 시각. 시각이 있을 때만' },
@@ -79,7 +79,7 @@ export const todoRules = (fallback: string) => [
   `- "다음 주 X요일"은 반드시 다음 주 범위 안의 X요일. 날짜는 위 달력에서 고른다.`,
   `- 이름은 입력한 언어 그대로, 짧은 명사형으로 정돈한다 (예: "내일 은행 가야 해" → "은행 가기").`,
   `- date는 마감일(그날까지 할 일, 또는 그날 하는 일). 날짜 표현(내일, 금요일까지, 다음 주 화요일, 3일 뒤, 10/3 등)은 오늘 기준 실제 날짜로 바꾼다. 요일만 있으면 오늘 포함 가장 가까운 그 요일.`,
-  `- "~부터 ~까지"처럼 시작 시점이 있으면 start에 시작일. 없으면 start를 넣지 않는다.`,
+  `- start는 "10/7부터 10/9까지"처럼 시작 시점을 분명히 말했을 때만 넣는다. "금요일까지", "10/9에"처럼 날짜가 하나면 start를 넣지 않는다 (오늘을 시작일로 넣지 않는다).`,
   `- 날짜가 없으면 ${fallback}.`,
   `- "매일", "매주 화, 목", "토요일마다"처럼 반복하는 일이면 days에 요일 번호를 넣고 이름에서 반복 표현은 뺀다. "~까지"는 until, 시작 시점은 start, 시각은 time(시작 시각). date에는 until(없으면 오늘)을 넣는다.`,
   `- 반복이면 routine을 판단한다. 운동·물 마시기·일찍 자기처럼 스스로 하려는 습관이나 다짐이면 true, 수업·교육·강의·출근처럼 밖에서 정해진 주기 일정이면 false.`,
@@ -217,7 +217,8 @@ function agentSystem({ today, weekStartsOn, lang, nickname, context }: ChatInput
     `너는 일정·루틴 앱 Schedi의 실행 에이전트다. 사용자의 지시를 앱 작업(함수 호출)으로 바꾼다. 대화하지 않는다.${nickname ? ` 사용자 이름은 "${nickname}"이다.` : ''}`,
     `오늘은 ${today} (${format(parseISO(today), 'EEEE')})이다.`,
     calendar(today, weekStartsOn),
-    '- 지시 하나에 필요한 바꾸기 함수를 전부 한 번에 부른다. 여러 개면 여러 번 부른다. 앱이 목록으로 보여 주고 사용자가 승인하면 실행한다.',
+    '- 지시에 여러 일이 섞여 있으면 문장·절 단위로 나눠 하나도 빠뜨리지 않고 각각 맞는 함수로 바꾼다 (예: "치과 금요일로 미루고 은행은 다녀왔어, 내일 3시 회의 추가" → postpone, complete, add_todos). 필요한 바꾸기 함수를 한 응답에서 전부 부른다. 앱이 목록으로 보여 주고 사용자가 승인하면 실행한다.',
+    '- 일부 지시에 조회가 필요하면 조회 함수와 나머지 바꾸기 함수를 함께 부르고, 조회 결과가 오면 남은 것만 부른다. 응답이 queued인 함수는 다시 부르지 않는다.',
     '- 아래 [지금 기록]에 오늘부터 6일 뒤까지의 일정과 루틴이 있다. 다른 기간은 get_schedule, 휴가는 get_vacations, 회고는 get_recap으로 id를 찾는다.',
     '- id는 [지금 기록]이나 조회 결과에 나온 것만 쓴다. 되묻지 않는다. 같은 이름이 여럿이면 가장 가까운 날짜를 고른다.',
     `- 바꿀 것이 없는 지시(조회·요약·질문)거나 앱으로 할 수 없는 일이면 함수 없이 ${say} 한두 문장으로 결과만 말한다. 목록은 줄마다 "· ", 날짜는 "M/D(요일)", 마크다운 금지.`,
@@ -501,12 +502,12 @@ async function generate(ai: Ai, prompt: string, schema: object): Promise<unknown
 }
 
 // 과부하·사용량 초과·시간 초과면 다음 모델로, 다 실패하면 잠시 뒤 한 바퀴 더 (ADR-0020). 응답 JSON 전체를 돌려준다
-// fast: 생각 단계를 low로 (ADR-0063). Flash·Pro는 기본이 medium~high라 느리고, Flash-Lite는 기본 minimal이라 그대로 둔다
-// ponytail: 3.8 Flash의 minimal 지원이 문서로 확인되지 않아 low. 확인되면 Flash만 minimal로
+// fast: 생각 단계를 low로 (ADR-0063, ADR-0072). Flash·Pro는 기본이 medium~high라 느려서 내리고, 3.5 Flash-Lite는 기본 minimal이 여러 지시를 놓쳐서 올린다
+// ponytail: 3.1 Flash-Lite는 thinkingLevel 지원이 문서에 없어 보내지 않는다(400이면 대체가 끊긴다). 확인되면 조건을 뺀다
 async function post({ key: apiKey, model: first }: Ai, request: object, fast = false): Promise<any> {
   const models = [first ?? DEFAULT_MODEL, ...MODELS.filter((m) => m !== (first ?? DEFAULT_MODEL))];
   const bodyFor = (model: string) =>
-    JSON.stringify(fast && !model.includes('lite') ? { ...request, generationConfig: { thinkingConfig: { thinkingLevel: 'low' } } } : request);
+    JSON.stringify(fast && model !== 'gemini-3.1-flash-lite' ? { ...request, generationConfig: { thinkingConfig: { thinkingLevel: 'low' } } } : request);
   let err: AgentError = 'failed';
   const tries = Array.from({ length: ROUNDS }, () => models).flat();
   for (const [i, model] of tries.entries()) {

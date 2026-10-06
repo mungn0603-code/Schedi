@@ -1,7 +1,7 @@
 import 'fake-indexeddb/auto';
 import { expect, it } from 'vitest';
 import type { Habit, RepeatPlan } from '../domain/types';
-import { addGroup, applyChange, applyGroupPlan, deleteGroup, saveGroupOrder, saveOrder } from './actions';
+import { addGroup, addTodos, applyChange, applyGroupPlan, deleteGroup, editTodo, postponeTodo, saveGroupOrder, saveOrder } from './actions';
 import { db } from './db';
 
 it('그룹 삭제 → 소속 습관은 그룹 없음, 끌어 옮긴 그룹 순서는 겹친 order도 0부터 (ADR-0037, ADR-0050)', async () => {
@@ -58,4 +58,21 @@ it('순서 변경 저장: 목록 순서·주 그룹, 목록 밖 항목은 뒤로
   expect((await db.habits.orderBy('order').toArray()).map((h) => [h.id, h.order, h.mainGroupId])).toEqual([
     ['y', 0, undefined], ['x', 1, 'g'], ['t', 2, undefined],
   ]);
+});
+
+it('T107 시작일을 말하지 않은 할 일은 하루짜리, 미루기·마감 편집에도 하루짜리. 기간은 시작일 유지 (ADR-0071)', async () => {
+  await db.habits.clear();
+  await addTodos([{ name: '보고서', date: '2026-06-12' }, { name: '여행 준비', date: '2026-06-12', start: '2026-06-08' }], 0, 0, '2026-06-10');
+  const get = async (name: string) => (await db.habits.toArray()).find((h) => h.name === name)!;
+  expect(await get('보고서')).toMatchObject({ startsOn: '2026-06-12', endsOn: '2026-06-12' });
+  expect(await get('여행 준비')).toMatchObject({ startsOn: '2026-06-08', endsOn: '2026-06-12' });
+  await postponeTodo((await get('보고서')).id, '2026-06-15');
+  await postponeTodo((await get('여행 준비')).id, '2026-06-15');
+  expect(await get('보고서')).toMatchObject({ startsOn: '2026-06-15', endsOn: '2026-06-15' });
+  expect(await get('여행 준비')).toMatchObject({ startsOn: '2026-06-08', endsOn: '2026-06-15' });
+  await editTodo((await get('보고서')).id, { date: '2026-06-11', time: '18:00', meeting: true });
+  expect(await get('보고서')).toMatchObject({ startsOn: '2026-06-11', endsOn: '2026-06-11', dueTime: '18:00', meeting: true });
+  await editTodo((await get('보고서')).id, { time: null });
+  expect(await get('보고서')).not.toHaveProperty('dueTime');
+  expect(await get('보고서')).not.toHaveProperty('meeting');
 });

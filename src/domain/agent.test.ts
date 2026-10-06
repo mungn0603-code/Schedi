@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { recapView, resolveCall, responseOf, scheduleView, snapshot, toCard, type AgentData } from './agent';
+import { addCards, recapView, resolveCall, responseOf, scheduleView, snapshot, toCard, type AgentData } from './agent';
 import type { DayMark, HabitData, RepeatRule } from './types';
 
 // 2026-06-10 수요일, 주 시작 월요일
@@ -81,6 +81,17 @@ describe('대화형 에이전트 (ADR-0062)', () => {
     expect(write).toEqual({ name: 'postpone', id: 'c2', card: { kind: 'postpone', id: 't', name: 't', date: '2026-06-11' } });
     expect(responseOf(read)).toMatchObject({ functionResponse: { id: 'c1', name: 'get_schedule', response: { today: '2026-06-10' } } });
     expect(responseOf(bad).functionResponse.response).toHaveProperty('error');
+  });
+
+  it('T108 작업은 요청을 넘겨 모으고 같은 작업은 한 번만, 모델에는 승인 목록에 넣었다고 답한다 (ADR-0072)', () => {
+    const d = dataOf([r('t', { todo: true, start: '2026-06-01', end: '2026-06-10' })]);
+    const write = resolveCall({ name: 'postpone', id: 'c1', args: { id: 't', date: '2026-06-11' } }, d, '');
+    const read = resolveCall({ name: 'get_schedule', id: 'c2', args: { start: '2026-06-20', end: '2026-06-21' } }, d, '');
+    const del = resolveCall({ name: 'delete', id: 'c3', args: { id: 't' } }, d, '');
+    const first = addCards([], [write, read]);
+    expect(first).toEqual([write.card]);
+    expect(addCards(first, [write, del])).toEqual([write.card, del.card]);
+    expect(responseOf(write).functionResponse.response).toHaveProperty('queued');
   });
 
   it('T96 함께 보내는 기록: 오늘~6일 뒤, 할 일 dday, 보관 목록', () => {

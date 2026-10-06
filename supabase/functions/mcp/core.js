@@ -12,7 +12,7 @@ var SYNC_TABLES = [
 	"settings",
 	"events"
 ];
-var DEVICE_FIELDS = { settings: ["geminiApiKey", "pushDeviceId"] };
+var DEVICE_FIELDS = { settings: ["pushDeviceId"] };
 var formatHlc = ({ ms, c }, node) => `${String(ms).padStart(13, "0")}-${c.toString(36).padStart(4, "0")}-${node}`;
 function parseHlc(s) {
 	const [ms, c] = s.split("-");
@@ -61,6 +61,13 @@ function localValue(row, pending, current) {
 	for (const k of DEVICE_FIELDS[row.tbl] ?? []) if (current?.[k] !== void 0) v[k] = current[k];
 	else delete v[k];
 	return v;
+}
+var KEEP_IF_NEW = { settings: ["geminiApiKey"] };
+function unsyncedFields(row, current) {
+	if (row.deleted_ts !== null || !current) return null;
+	const set = {};
+	for (const k of KEEP_IF_NEW[row.tbl] ?? []) if (row.field_ts[k] === void 0 && current[k] !== void 0) set[k] = current[k];
+	return Object.keys(set).length ? set : null;
 }
 function maxHlc(rows) {
 	let m = null;
@@ -206,6 +213,16 @@ async function applyRemote(db, rows) {
 			const key = idToKey(r.tbl, r.id);
 			const cur = await db.table(r.tbl).get(key);
 			const v = localValue(r, pending.filter((c) => c.tbl === r.tbl && c.id === r.id), cur);
+			const keep = v ? unsyncedFields(r, cur) : null;
+			if (v && keep) {
+				Object.assign(v, keep);
+				await db.outbox.add({
+					tbl: r.tbl,
+					id: r.id,
+					hlc: nextHlc(),
+					set: keep
+				});
+			}
 			if (v) await db.table(r.tbl).put(v);
 			else if (cur) await db.table(r.tbl).delete(key);
 		}
@@ -621,16 +638,23 @@ async function applyChange(hd, change, today) {
 	} : hd.habit, rule, goal, today);
 }
 var setMemo = (id, memo) => db.habits.update(id, { memo: memo.trim() || void 0 });
-var postponeTodo = (id, endsOn) => db.habits.update(id, { endsOn });
-var editTodo = (id, p) => db.habits.update(id, {
-	...p.name ? { name: p.name } : {},
-	...p.date ? { endsOn: p.date } : {},
-	...p.start ? { startsOn: p.start } : {},
-	...p.time === null ? {
-		dueTime: void 0,
-		meeting: void 0
-	} : p.time ? { dueTime: p.time } : {},
-	...p.meeting !== void 0 && p.time !== null ? { meeting: p.meeting ? true : void 0 } : {}
+function dueTo(h, endsOn) {
+	if ((h.endsOn ?? h.startsOn) === h.startsOn) h.startsOn = endsOn;
+	h.endsOn = endsOn;
+}
+var postponeTodo = (id, endsOn) => db.habits.where(":id").equals(id).modify((h) => dueTo(h, endsOn));
+var editTodo = (id, p) => db.habits.where(":id").equals(id).modify((h) => {
+	if (p.name) h.name = p.name;
+	if (p.date) dueTo(h, p.date);
+	if (p.start) h.startsOn = p.start;
+	if (p.time === null) {
+		delete h.dueTime;
+		delete h.meeting;
+	} else if (p.time) h.dueTime = p.time;
+	if (p.meeting !== void 0 && p.time !== null) {
+		if (p.meeting) h.meeting = true;
+		else delete h.meeting;
+	}
 });
 var addVacation = (start, end) => db.vacations.add({
 	id: uid(),
@@ -663,7 +687,7 @@ async function addTodos(list, order, now, today) {
 				...routine ? {} : { inSchedule: true }
 			} : {
 				type: "todo",
-				startsOn: start ?? (date < today ? date : today),
+				startsOn: start ?? date,
 				endsOn: date,
 				...time ? { dueTime: time } : {},
 				...meeting ? { meeting } : {}
@@ -1438,7 +1462,7 @@ var SCHEMA = {
 				},
 				start: {
 					type: "string",
-					description: "시작일 YYYY-MM-DD. 글에 시작 시점이 있을 때만"
+					description: "시작일 YYYY-MM-DD. \"~부터 ~까지\"처럼 시작 시점을 분명히 말했을 때만"
 				},
 				days: {
 					type: "array",
@@ -1489,7 +1513,7 @@ var todoRules = (fallback) => [
 	`- "다음 주 X요일"은 반드시 다음 주 범위 안의 X요일. 날짜는 위 달력에서 고른다.`,
 	`- 이름은 입력한 언어 그대로, 짧은 명사형으로 정돈한다 (예: "내일 은행 가야 해" → "은행 가기").`,
 	`- date는 마감일(그날까지 할 일, 또는 그날 하는 일). 날짜 표현(내일, 금요일까지, 다음 주 화요일, 3일 뒤, 10/3 등)은 오늘 기준 실제 날짜로 바꾼다. 요일만 있으면 오늘 포함 가장 가까운 그 요일.`,
-	`- "~부터 ~까지"처럼 시작 시점이 있으면 start에 시작일. 없으면 start를 넣지 않는다.`,
+	`- start는 "10/7부터 10/9까지"처럼 시작 시점을 분명히 말했을 때만 넣는다. "금요일까지", "10/9에"처럼 날짜가 하나면 start를 넣지 않는다 (오늘을 시작일로 넣지 않는다).`,
 	`- 날짜가 없으면 ${fallback}.`,
 	`- "매일", "매주 화, 목", "토요일마다"처럼 반복하는 일이면 days에 요일 번호를 넣고 이름에서 반복 표현은 뺀다. "~까지"는 until, 시작 시점은 start, 시각은 time(시작 시각). date에는 until(없으면 오늘)을 넣는다.`,
 	`- 반복이면 routine을 판단한다. 운동·물 마시기·일찍 자기처럼 스스로 하려는 습관이나 다짐이면 true, 수업·교육·강의·출근처럼 밖에서 정해진 주기 일정이면 false.`,
@@ -1899,5 +1923,95 @@ function callTool(userId, rows, name, args, realNow) {
 	});
 }
 var wrap = (r) => r && typeof r === "object" && !Array.isArray(r) ? r : { result: r };
+async function selfTest() {
+	const plan = (habitId) => ({
+		id: `p-${habitId}`,
+		habitId,
+		effectiveFrom: "2026-06-01",
+		rule: { kind: "daily" },
+		goal: {
+			value: 1,
+			unit: "check",
+			interval: "day"
+		}
+	});
+	const habit = (id, o) => ({
+		id,
+		name: id,
+		icon: "",
+		color: "",
+		type: "good",
+		startsOn: "2026-06-01",
+		streakEnabled: true,
+		excludeFromDailyProgress: false,
+		reminder: {
+			enabled: false,
+			mode: "custom",
+			times: []
+		},
+		order: 0,
+		archived: false,
+		createdAt: 0,
+		...o
+	});
+	const row = (tbl, id, data) => ({
+		tbl,
+		id,
+		data,
+		field_ts: { id: "0000000000001-0000-a" },
+		deleted_ts: null,
+		seq: 1
+	});
+	const rows = [
+		row("habits", "todo", habit("todo", {
+			type: "todo",
+			endsOn: "2026-06-12"
+		})),
+		row("habits", "run", habit("run", { name: "달리기" })),
+		row("plans", "p-todo", plan("todo")),
+		row("plans", "p-run", plan("run")),
+		row("logs", "l1", {
+			id: "l1",
+			habitId: "run",
+			timestamp: Date.UTC(2026, 5, 8, 23, 0),
+			value: 1
+		}),
+		row("settings", "app", {
+			id: "app",
+			dayStartsAt: "04:00",
+			weekStartsOn: 1,
+			language: "ko",
+			timeZone: "Asia/Seoul"
+		})
+	];
+	const now = Date.UTC(2026, 5, 10, 1, 0);
+	const out = [];
+	for (const [name, args] of [
+		["get_schedule", {
+			start: "2026-06-10",
+			end: "2026-06-12"
+		}],
+		["get_routines", {}],
+		["complete", { ids: ["todo", "run"] }],
+		["add_todos", { todos: [{
+			name: "치과",
+			date: "2026-06-11",
+			time: "15:00",
+			meeting: true
+		}] }],
+		["postpone", {
+			id: "todo",
+			date: "2026-06-01"
+		}]
+	]) {
+		const r = await callTool("selftest", rows, name, args, now);
+		out.push({
+			name,
+			result: r.result,
+			changes: r.changes.map(({ hlc: _, ...c }) => c)
+		});
+	}
+	return JSON.parse(JSON.stringify(out).replace(/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/g, "uuid"));
+}
 //#endregion
-export { INSTRUCTIONS, TOOL_DEFS, callTool, shiftMs };
+export { INSTRUCTIONS, TOOL_DEFS, callTool, selfTest, shiftMs };

@@ -1,13 +1,14 @@
 import { parseISO } from 'date-fns';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { addDays } from '../../domain/date';
+import { addDays, dayOfWeek } from '../../domain/date';
 import { hideRows, scheduleSections, type Row } from '../../domain/schedule';
 import { dayStreak, doneDays, type Period } from '../../domain/status';
 import type { HabitData } from '../../domain/types';
 import { useStore } from '../../store';
 import { HabitRow } from './HabitRow';
 import { MemoSheet } from '../../components/MemoSheet';
+import { md } from '../../components/format';
 
 // 일정 페이지 (ADR-0026, ADR-0030). 추가는 상단 ＋와 에이전트 탭
 export function TodoList({ date, onMenu }: {
@@ -26,6 +27,9 @@ export function TodoList({ date, onMenu }: {
   });
   const days = doneDays(s.list, s.ctx.dayStartsAt);
   const streak = dayStreak(days, today);
+  // 섹션 제목 (ADR-0070): 날짜 섹션은 "10/07(수)", 오늘은 "10/06(화) · 오늘"
+  const dayLabel = (d: string) => `${md(d)}(${t(`dow.${dayOfWeek(d)}`)})`;
+  const title = (key: string) => (key === 'today' ? `${dayLabel(today)} · ${t('todo.section.today')}` : /^\d{4}-/.test(key) ? dayLabel(key) : t(`todo.section.${key}`));
   const last7 = [6, 5, 4, 3, 2, 1, 0].map((i) => addDays(today, -i));
 
   return (
@@ -47,7 +51,7 @@ export function TodoList({ date, onMenu }: {
       {secs.map(([key, xs]) =>
         xs.length ? (
           <section key={key} className="group">
-            <h2>{t(`todo.section.${key}`)} <span className="muted">{xs.length}</span></h2>
+            <h2>{title(key)} <span className="muted">{xs.length}</span></h2>
             {xs.map((x) => {
               // 주기 일정은 선택한 날, 한 번짜리는 오늘 기준으로 기록
               const d = x.hd.habit.type === 'todo' ? today : date;

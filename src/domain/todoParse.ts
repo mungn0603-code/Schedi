@@ -1,8 +1,7 @@
 import { format, isValid, parseISO } from 'date-fns';
 import { addDays, dayOfWeek } from './date';
 
-// date = 마감일, start = 시작일(없으면 추가할 때 오늘) (ADR-0015)
-// 한 번짜리: date = 마감일, start = 시작일(없으면 추가할 때 오늘) (ADR-0015)
+// 한 번짜리: date = 마감일, start = 시작일("~부터 ~까지"라고 말했을 때만. 없으면 그날 하루짜리) (ADR-0015, ADR-0071)
 // 반복 (ADR-0033): days = 요일(0=일, 7개면 매일), until = 종료일, time = 시작 시각(알림).
 // 한 번 (ADR-0052): time = 약속·마감 시각, meeting = 약속 시작 시각이면 true ("~까지"면 마감)
 // routine = 스스로 하려는 습관이면 루틴, 아니면 정해진 주기 일정. 반복의 date는 정렬용(종료일 또는 fallback)

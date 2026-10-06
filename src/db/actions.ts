@@ -85,17 +85,29 @@ export const setCategories = (xs: { id: string; category: string }[]) =>
 // 일정 메모 (ADR-0034). 빈 문자열이면 지운다
 export const setMemo = (id: string, memo: string) => db.habits.update(id, { memo: memo.trim() || undefined });
 
-// 일정 미루기 (ADR-0058): 마감일만 뒤로 옮긴다
-export const postponeTodo = (id: string, endsOn: string) => db.habits.update(id, { endsOn });
+// 마감일 옮기기. 하루짜리(시작일 = 마감일)는 시작일도 함께 옮겨 기간으로 바뀌지 않게 한다 (ADR-0071)
+function dueTo(h: Habit, endsOn: string) {
+  if ((h.endsOn ?? h.startsOn) === h.startsOn) h.startsOn = endsOn;
+  h.endsOn = endsOn;
+}
+
+// 일정 미루기 (ADR-0058): 마감일을 뒤로 옮긴다
+export const postponeTodo = (id: string, endsOn: string) => db.habits.where(':id').equals(id).modify((h) => dueTo(h, endsOn));
 
 // 에이전트의 할 일 편집 (ADR-0063). time null = 시각 빼기(미팅 표시도 함께)
 export const editTodo = (id: string, p: EditPatch) =>
-  db.habits.update(id, {
-    ...(p.name ? { name: p.name } : {}),
-    ...(p.date ? { endsOn: p.date } : {}),
-    ...(p.start ? { startsOn: p.start } : {}),
-    ...(p.time === null ? { dueTime: undefined, meeting: undefined } : p.time ? { dueTime: p.time } : {}),
-    ...(p.meeting !== undefined && p.time !== null ? { meeting: p.meeting ? (true as const) : undefined } : {}),
+  db.habits.where(':id').equals(id).modify((h) => {
+    if (p.name) h.name = p.name;
+    if (p.date) dueTo(h, p.date);
+    if (p.start) h.startsOn = p.start;
+    if (p.time === null) {
+      delete h.dueTime;
+      delete h.meeting;
+    } else if (p.time) h.dueTime = p.time;
+    if (p.meeting !== undefined && p.time !== null) {
+      if (p.meeting) h.meeting = true;
+      else delete h.meeting;
+    }
   });
 
 export const addVacation = (start: string, end: string) => db.vacations.add({ id: uid(), start, end, habitIds: 'all' });
@@ -184,7 +196,7 @@ export async function stopTimer(t: TimerState, now: number, goal: Goal, value?: 
 
 export const markAlerted = (t: TimerState, now: number) => db.timers.put({ ...t, lastAlertAt: elapsedMs(t, now) });
 
-// 할 일 여러 개를 한 번에 추가. date = 마감일, 시작일 기본은 오늘 (마감일이 과거면 마감일) (ADR-0015)
+// 할 일 여러 개를 한 번에 추가. date = 마감일, 시작일을 말하지 않았으면 마감일과 같은 하루짜리 (ADR-0071)
 // 반복(days)이면 루틴 또는 주기 일정, 시각이 있으면 그 시각 알림 (ADR-0033). 한 번이면 시각은 약속·마감 시각 (ADR-0052)
 export async function addTodos(list: ParsedTodo[], order: number, now: number, today: string) {
   for (const [i, { name, date, start, days, until, time, meeting, routine, memo }] of list.entries()) {
@@ -198,7 +210,7 @@ export async function addTodos(list: ParsedTodo[], order: number, now: number, t
         color: rep && routine ? 'green' : 'blue',
         ...(rep
           ? { type: 'good' as const, startsOn: start ?? today, ...(until ? { endsOn: until } : {}), ...(routine ? {} : { inSchedule: true }) }
-          : { type: 'todo' as const, startsOn: start ?? (date < today ? date : today), endsOn: date, ...(time ? { dueTime: time } : {}), ...(meeting ? { meeting } : {}) }),
+          : { type: 'todo' as const, startsOn: start ?? date, endsOn: date, ...(time ? { dueTime: time } : {}), ...(meeting ? { meeting } : {}) }),
         streakEnabled: rep && !!routine,
         excludeFromDailyProgress: false,
         reminder: rep && time ? { enabled: true, mode: 'custom', times: [time] } : { enabled: false, mode: 'auto', times: [] },
