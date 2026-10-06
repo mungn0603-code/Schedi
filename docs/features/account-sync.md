@@ -41,7 +41,7 @@
 1. Google Cloud 콘솔: OAuth 클라이언트(웹) 생성, 승인된 JavaScript 원본에 배포 주소와 `http://localhost:5173`
 2. (선택) 다른 클라이언트를 쓰려면 환경 변수 `VITE_GOOGLE_CLIENT_ID`. 없으면 코드의 공개값을 쓴다(ADR-0069)
 3. Supabase → Authentication → Providers → Google 켜고 클라이언트 ID 입력
-4. Supabase → Authentication → OAuth Server 켜기, 동적 클라이언트 등록 켜기, 인증 경로 `https://<배포 주소>/oauth/consent`
+4. Supabase → Authentication → URL Configuration의 Site URL을 `https://<배포 주소>`로. OAuth Server 켜기, 동적 클라이언트 등록 켜기, Authorization Path는 경로만 `/oauth/consent` (동의 화면 주소 = Site URL + 경로)
 5. MCP 함수 재배포: `npm run build:mcp` 후 `npx supabase functions deploy mcp --no-verify-jwt --project-ref srxaxmpiwbivtaoybkib`
 
 ## 관련 ADR
