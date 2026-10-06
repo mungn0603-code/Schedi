@@ -1,6 +1,6 @@
 # HANDOFF: 지금 상태 그대로 이어받기
 
-이 문서는 **현재 시점(2026-10-06, 커밋 f3c1438 이후)의 상태**만 적는다.
+이 문서는 **현재 시점(2026-10-06, 커밋 0e4f7cf 이후)의 상태**만 적는다.
 - 어떻게 여기까지 왔는지: [PROJECT_LOG](PROJECT_LOG.md)
 - 왜 그렇게 정했는지: [ADR 색인](adr/README.md)
 - 정확한 동작 규칙: [SPEC.md](SPEC.md)
@@ -21,7 +21,7 @@
 | 캘린더 구독 | 서버 배포·왕복 확인. iPhone 구독 창·잠금화면 위젯 표시는 미확인([qa](qa/iphone-checklist.md)) |
 | 동기화 엔진 | 됨. 앱 테스트 T98~T104, 서버 병합 RPC는 롤백 트랜잭션으로 확인 |
 | Google 로그인 | 됨. 2026-10-05 PC 브라우저 로그인 확인. iPhone 홈 화면 앱은 미확인. 로그인하면 Gemini 키도 계정에 저장(ADR-0069) |
-| MCP 서버 | 코드 완료(T105). 배포본은 v1(시간대 계산 이전판, ADR-0071 하루짜리 저장 이전판)이라 **재배포 필요**. Supabase OAuth 서버가 꺼져 있어 지금은 아무도 호출할 수 없음 |
+| MCP 서버 | 코드 완료(T105). 2026-10-06 재배포, `health?selftest`가 로컬 `selfTest()`와 같음(로컬은 `TZ=UTC`로 비교). Supabase OAuth 서버가 꺼져 있어(2026-10-06 확인: 메타데이터 주소가 404 `OAuth server is disabled`) 지금은 아무도 호출할 수 없음 |
 | 개인정보 처리방침 | `/privacy.html` |
 
 ## 3. 핵심 파일
@@ -40,11 +40,12 @@
 
 ## 4. 사용자가 해야 할 일
 
-Google 로그인 설정(Google Cloud OAuth 클라이언트, Supabase Google 제공자)은 2026-10-05에 끝냈다. 클라이언트 ID는 공개값이라 코드에 들어 있어 환경 변수가 없어도 된다(ADR-0069). 남은 것은 MCP 연결용 두 가지다.
+Google 로그인 설정(Google Cloud OAuth 클라이언트, Supabase Google 제공자)은 2026-10-05에 끝냈다. 클라이언트 ID는 공개값이라 코드에 들어 있어 환경 변수가 없어도 된다(ADR-0069). 남은 것은 MCP 연결용 한 가지다.
 
 1. Supabase → Authentication → OAuth Server: 켜기, 동적 클라이언트 등록 켜기, 인증 경로 `https://habit-tracker-cyan-two.vercel.app/oauth/consent`
-2. MCP 재배포: `npm run build:mcp` → `npx supabase functions deploy mcp --no-verify-jwt --project-ref srxaxmpiwbivtaoybkib`
-   - 확인: `…/functions/v1/mcp/health?selftest`의 결과가 로컬 `selfTest()`와 같은지 본다
+
+`src/server`·`src/domain`·`src/db`를 고치면 MCP를 다시 배포한다: `npm run build:mcp` → `npx supabase functions deploy mcp --no-verify-jwt --project-ref srxaxmpiwbivtaoybkib` (먼저 `npx supabase login`)
+- 확인: `…/functions/v1/mcp/health?selftest`의 결과가 로컬 `selfTest()`와 같은지 본다. 로컬 시간대가 UTC가 아니면 `createdAt`이 달라지므로 `TZ=UTC`로 돌린다
 
 ## 5. 서버
 
