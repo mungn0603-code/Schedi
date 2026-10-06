@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { addCards, recapView, resolveCall, responseOf, scheduleView, snapshot, toCard, type AgentData } from './agent';
+import { addCards, isFakeCall, recapView, resolveCall, responseOf, scheduleView, snapshot, toCard, type AgentData } from './agent';
 import type { DayMark, HabitData, RepeatRule } from './types';
 
 // 2026-06-10 수요일, 주 시작 월요일
@@ -81,6 +81,14 @@ describe('대화형 에이전트 (ADR-0062)', () => {
     expect(write).toEqual({ name: 'postpone', id: 'c2', card: { kind: 'postpone', id: 't', name: 't', date: '2026-06-11' } });
     expect(responseOf(read)).toMatchObject({ functionResponse: { id: 'c1', name: 'get_schedule', response: { today: '2026-06-10' } } });
     expect(responseOf(bad).functionResponse.response).toHaveProperty('error');
+  });
+
+  it('T109 함수 인자를 글로 쓴 답은 가짜 호출, 보통 답은 아니다 (ADR-0073)', () => {
+    expect(isFakeCall('```json\n{ "ids": ["a"] }\n```')).toBe(true);
+    expect(isFakeCall(' {"ids":["a"]}')).toBe(true);
+    expect(isFakeCall('[{"name":"complete"}]')).toBe(true);
+    expect(isFakeCall('· 10/7(수) 치과 15:00')).toBe(false);
+    expect(isFakeCall('오늘은 일정이 없습니다.')).toBe(false);
   });
 
   it('T108 작업은 요청을 넘겨 모으고 같은 작업은 한 번만, 모델에는 승인 목록에 넣었다고 답한다 (ADR-0072)', () => {

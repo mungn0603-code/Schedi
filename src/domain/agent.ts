@@ -277,5 +277,8 @@ export function addCards(found: Card[], calls: Call[]): Card[] {
   return out;
 }
 
+// 모델이 함수를 부르지 않고 인자를 글(JSON·코드 블록)로 써 버린 답인지 (ADR-0073). 이런 글은 화면에 보이지 않는다
+export const isFakeCall = (text: string) => /^\s*(```|[{[])/.test(text);
+
 export const textOf = (parts: Part[]) =>
   parts.filter((p) => typeof p.text === 'string' && !p.thought).map((p) => p.text as string).join('').trim();

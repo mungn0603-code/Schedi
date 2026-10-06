@@ -223,7 +223,7 @@ function agentSystem({ today, weekStartsOn, lang, nickname, context }: ChatInput
     '- id는 [지금 기록]이나 조회 결과에 나온 것만 쓴다. 되묻지 않는다. 같은 이름이 여럿이면 가장 가까운 날짜를 고른다.',
     `- 바꿀 것이 없는 지시(조회·요약·질문)거나 앱으로 할 수 없는 일이면 함수 없이 ${say} 한두 문장으로 결과만 말한다. 목록은 줄마다 "· ", 날짜는 "M/D(요일)", 마크다운 금지.`,
     '- D-day·남은 날은 기록의 dday(0 = 오늘 마감, 음수 = 지남)를 그대로 쓴다.',
-    '- 함수를 부를 때는 글을 쓰지 않는다.',
+    '- 함수를 부를 때는 글을 쓰지 않는다. 함수 이름이나 인자를 글·JSON·코드 블록으로 쓰지 않는다. 반드시 함수 호출로 한다.',
     '',
     '[add_todos 규칙]',
     ...todoRules(today),
@@ -238,7 +238,7 @@ export interface ChatInput {
   weekStartsOn: number;
   lang: string;
   nickname?: string;
-  force?: string; // 이 함수를 반드시 부르게 한다 (튜토리얼)
+  force?: string | true; // 이 함수를 반드시 부르게 한다 (튜토리얼). true면 아무 함수나 반드시 (ADR-0073)
   context: unknown; // 오늘~6일 뒤 일정·루틴. 조회 요청 한 번을 줄인다 (ADR-0063)
 }
 
@@ -248,7 +248,7 @@ export async function chat(ai: Ai, x: ChatInput): Promise<Record<string, unknown
     systemInstruction: { parts: [{ text: agentSystem(x) }] },
     contents: x.contents,
     tools: TOOLS,
-    ...(x.force ? { toolConfig: { functionCallingConfig: { mode: 'ANY', allowedFunctionNames: [x.force] } } } : {}),
+    ...(x.force ? { toolConfig: { functionCallingConfig: { mode: 'ANY', ...(x.force === true ? {} : { allowedFunctionNames: [x.force] }) } } } : {}),
   }, true);
   const parts = json?.candidates?.[0]?.content?.parts;
   if (!Array.isArray(parts) || !parts.length) throw 'failed' satisfies AgentError;

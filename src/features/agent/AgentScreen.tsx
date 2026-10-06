@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { aiOf, chat, MAX_INPUT, type AgentError } from '../../services/gemini';
 import { md } from '../../components/format';
 import { runCard } from '../../db/runCard';
-import { addCards, resolveCall, responseOf, snapshot, textOf, type AgentData, type Card, type Part } from '../../domain/agent';
+import { addCards, isFakeCall, resolveCall, responseOf, snapshot, textOf, type AgentData, type Card, type Part } from '../../domain/agent';
 import { parseTodos } from '../../domain/todoParse';
 import { useNav } from '../../nav';
 import { useStore } from '../../store';
@@ -50,6 +50,8 @@ export function AgentScreen({ draft = '' }: { draft?: string }) {
     let found: Card[] = []; // 요청을 넘겨 모은 작업. 도중에 실패해도 나온 것은 보여 준다
     try {
       const contents: { role: 'user' | 'model'; parts: Part[] }[] = [{ role: 'user', parts: [{ text: said }] }];
+      let forceCall = false; // 함수 인자를 글로 써 버리면 한 번, 함수 호출을 강제해 다시 묻는다 (ADR-0073)
+      let retried = false;
       for (let round = 0; round < MAX_ROUNDS; round++) {
         const parts = await chat(key, {
           contents,
@@ -57,15 +59,21 @@ export function AgentScreen({ draft = '' }: { draft?: string }) {
           weekStartsOn: s.ctx.weekStartsOn,
           lang: i18n.language,
           nickname: s.settings.nickname,
-          force: tour && round === 0 ? 'add_todos' : undefined,
+          force: tour && round === 0 ? 'add_todos' : forceCall || undefined,
           context: snapshot(data),
         });
         const calls = parts
           .flatMap((p) => (p.functionCall ? [p.functionCall as Record<string, unknown>] : []))
           .map((fc) => resolveCall(fc, data, t('agent.summaryLabel')));
+        const answer = textOf(parts);
+        forceCall = !calls.length && !retried && isFakeCall(answer);
+        if (forceCall) {
+          retried = true;
+          continue;
+        }
         found = addCards(found, calls);
         // 조회·오류가 없으면 끝. 있으면 지금까지 나온 작업은 모아 두고 결과를 붙여 다시 묻는다 (ADR-0072)
-        if (calls.every((c) => c.card)) return show(found, found.length ? '' : textOf(parts));
+        if (calls.every((c) => c.card)) return show(found, found.length || isFakeCall(answer) ? '' : answer);
         // 모델 응답 parts는 생각 서명째 그대로 다시 보낸다 (ADR-0062)
         contents.push({ role: 'model', parts }, { role: 'user', parts: calls.map(responseOf) });
       }
