@@ -344,10 +344,12 @@
     "title": "Calendar subscription",
     "on": "Turn on calendar subscription",
     "subscribe": "Add to iPhone Calendar",
+    "again": "Add again",
+    "againConfirm": "If you already added it, iPhone Calendar gets a second copy of the subscription and events show twice. Add again anyway?",
     "copy": "Copy URL",
     "copied": "URL copied.",
     "off": "Turn off",
-    "offConfirm": "Turn off the calendar subscription? The copy on the server will be deleted. Remove the subscription on iPhone in Settings → Calendar → Accounts.",
+    "offConfirm": "Turn off the calendar subscription? The copy on the server is deleted, so the subscription on iPhone becomes empty. Turning it on again fills the same subscription.",
     "howTo": "Then long-press the Lock Screen → Customize → Widgets → Calendar. If the button does nothing, copy the URL and paste it in Settings → Calendar → Accounts → Add Account → Other → Add Subscribed Calendar.",
     "hint": "Uploads names, dates and times of Schedule items (to-dos and recurring events) for the next 14 days. Memos and logs are not sent. Updated when the app is opened and items change; iOS decides how often it re-reads the calendar.",
     "deadline": "{{name}} due"
@@ -678,8 +680,6 @@
     "copy": "Copy URL",
     "copied": "URL copied.",
     "howTo": "In Claude on the web (claude.ai), go to Settings → Connectors → Add custom connector, paste the URL and press Connect. You'll see the Schedi sign-in and permission screen. The connector then works in the Claude apps too.",
-    "connected": "Connected apps",
-    "none": "No connected apps.",
     "revoke": "Disconnect",
     "revokeConfirm": "Disconnect {{name}}?"
   }

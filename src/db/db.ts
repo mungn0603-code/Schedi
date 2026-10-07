@@ -77,7 +77,7 @@ export const DEFAULT_SETTINGS: Settings = {
   language: navigator.language.startsWith('ko') ? 'ko' : 'en',
   theme: 'dark',
   accentColor: 'orange',
-  dayStartsAt: '04:00',
+  dayStartsAt: '00:00',
   weekStartsOn: 1,
   hideCompleted: false,
   hideFailed: false,

@@ -3,7 +3,7 @@ import type { Session } from '@supabase/supabase-js';
 import { db } from '../db/db';
 import { applyRemote, clearLocal, enqueueAll, lastSeq, nextHlc, setLastSeq, setOnChange, setSyncUser, syncUser } from '../db/sync';
 import type { RemoteRow } from '../domain/sync';
-import { deleteCalendar } from './calendar';
+import { deleteCalendar, forgetCalendar } from './calendar';
 import { disablePush } from './push';
 import { sb } from './supabase';
 
@@ -171,6 +171,7 @@ export async function signOut() {
   const s = await db.settings.get('app');
   if (s?.pushDeviceId) await disablePush(s.pushDeviceId).catch(() => {});
   if (s?.calendarToken) await deleteCalendar(s.calendarToken).catch(() => {});
+  forgetCalendar(); // 다음 사람이 켰을 때 앞사람 캘린더 주소를 이어 쓰지 않게
   setSyncUser(null);
   setLastSeq(null);
   await clearLocal(db);

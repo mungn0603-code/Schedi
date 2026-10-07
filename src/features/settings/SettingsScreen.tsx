@@ -9,7 +9,7 @@ import type { Settings } from '../../domain/types';
 import type { GroupDraft } from '../../domain/groupPlan';
 import { isRoutine } from '../../domain/schedule';
 import { planAt } from '../../domain/status';
-import { deleteCalendar, feedHttpsUrl, feedUrl } from '../../services/calendar';
+import { calendarAdded, calendarToken, deleteCalendar, feedHttpsUrl, feedUrl, markCalendarAdded } from '../../services/calendar';
 import { aiOf, DEFAULT_MODEL, MODEL_CHOICES, suggestGroups, type AgentError } from '../../services/gemini';
 import { disablePush, enablePush, pushSupported } from '../../services/push';
 import { deleteAccount } from '../../services/sync';
@@ -27,6 +27,7 @@ export function SettingsScreen() {
   const [msg, setMsg] = useState('');
   const [vacSheet, setVacSheet] = useState(false);
   const [colorOpen, setColorOpen] = useState(false);
+  const [, setCalTick] = useState(0); // 캘린더에 추가한 표시는 localStorage에 있어 누른 뒤 다시 그린다
   const [keyInput, setKeyInput] = useState('');
   const [groupPlan, setGroupPlan] = useState<GroupDraft[] | null>(null);
   const [groupBusy, setGroupBusy] = useState(false);
@@ -108,6 +109,7 @@ export function SettingsScreen() {
   const doReset = async () => {
     if (!confirm(t('settings.resetConfirm1')) || !confirm(t('settings.resetConfirm2'))) return;
     if (st.pushDeviceId) await disablePush(st.pushDeviceId).catch(() => {});
+    if (st.calendarToken) await deleteCalendar(st.calendarToken).catch(() => {});
     await s.run(resetAll);
     setMsg(t('settings.resetDone'));
   };
@@ -258,7 +260,18 @@ export function SettingsScreen() {
         {st.calendarToken ? (
           <>
             <div className="btn-row">
-              <a className="btn primary" href={feedUrl(st.calendarToken)}>{t('calendar.subscribe')}</a>
+              {/* 같은 주소도 다시 추가하면 iPhone에 구독이 하나 더 생긴다. 한 번 추가한 뒤에는 묻고 연다 (ADR-0076) */}
+              <a
+                className={calendarAdded(st.calendarToken) ? 'btn' : 'btn primary'}
+                href={feedUrl(st.calendarToken)}
+                onClick={(e) => {
+                  if (calendarAdded(st.calendarToken!) && !confirm(t('calendar.againConfirm'))) return e.preventDefault();
+                  markCalendarAdded(st.calendarToken!);
+                  setCalTick((n) => n + 1);
+                }}
+              >
+                {t(calendarAdded(st.calendarToken) ? 'calendar.again' : 'calendar.subscribe')}
+              </a>
               <button className="btn" onClick={() => navigator.clipboard?.writeText(feedHttpsUrl(st.calendarToken!)).then(() => setMsg(t('calendar.copied')), () => {})}>
                 {t('calendar.copy')}
               </button>
@@ -271,7 +284,7 @@ export function SettingsScreen() {
             <p className="hint">{t('calendar.howTo')}</p>
           </>
         ) : (
-          <button className="btn wide" onClick={() => set({ calendarToken: crypto.randomUUID() })}>{t('calendar.on')}</button>
+          <button className="btn wide" onClick={() => set({ calendarToken: calendarToken() })}>{t('calendar.on')}</button>
         )}
         <p className="hint">{t('calendar.hint')}</p>
 

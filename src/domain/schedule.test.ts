@@ -55,6 +55,16 @@ describe('scheduleSections (ADR-0026)', () => {
     ]);
     expect(s.done).toEqual(['doneNow']);
   });
+  it('T110 오늘 끝낸 것은 오늘까지 제자리, 어제 끝낸 것은 완료로 (ADR-0074)', () => {
+    const s = ids([
+      item('today', 'todo', '2026-06-10', '2026-06-10', '2026-06-10'),
+      item('early', 'todo', '2026-06-10', '2026-06-12', '2026-06-10'),
+      item('yesterday', 'todo', '2026-06-09', '2026-06-10', '2026-06-09'),
+    ]);
+    expect(s.today).toEqual(['today']);
+    expect(s['2026-06-12']).toEqual(['early']);
+    expect(s.done).toEqual(['yesterday']);
+  });
 });
 
 describe('루틴 그룹·정렬·숨기기 (ADR-0037)', () => {

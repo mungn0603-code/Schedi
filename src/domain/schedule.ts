@@ -40,14 +40,16 @@ export function scheduleSections(list: HabitData[], vacations: Vacation[], ctx: 
   const isDone = (x: Row) => x.period.status === 'completed' || x.period.status === 'skipped';
   // 완료한 날 = 마지막 기록의 논리 날짜. 기록 없이 건너뛴 것은 마감일
   const doneOn = (x: Row) => lastLogDate(x.hd, ctx.dayStartsAt) ?? end(x);
-  const open = items.filter((x) => !isDone(x));
+  // 오늘 끝낸 것은 오늘까지 제자리에 완료 상태로 남고, 다음 날 '완료'로 내려간다 (ADR-0074)
+  const stays = (x: Row) => isDone(x) && doneOn(x) === today && end(x) >= weekStart;
+  const open = items.filter((x) => !isDone(x) || stays(x));
   const week = addDays(today, WEEK_DAYS);
   return [
     ['overdue', open.filter((x) => end(x) < today && end(x) >= weekStart)],
     ['today', [...recurring, ...open.filter((x) => end(x) === today)]],
     ...[...eachDay(addDays(today, 1), week)].map((d): [SectionKey, Row[]] => [d, open.filter((x) => end(x) === d)]),
     ['later', open.filter((x) => end(x) > week)],
-    ['done', items.filter((x) => isDone(x) && doneOn(x) >= weekStart).sort((a, b) => doneOn(b).localeCompare(doneOn(a))).slice(0, MAX_DONE)],
+    ['done', items.filter((x) => isDone(x) && !stays(x) && doneOn(x) >= weekStart).sort((a, b) => doneOn(b).localeCompare(doneOn(a))).slice(0, MAX_DONE)],
   ];
 }
 

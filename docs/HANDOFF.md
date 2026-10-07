@@ -1,6 +1,6 @@
 # HANDOFF: 지금 상태 그대로 이어받기
 
-이 문서는 **현재 시점(2026-10-06, 커밋 55341b3 이후)의 상태**만 적는다.
+이 문서는 **현재 시점(2026-10-07, 커밋 4018757 이후)의 상태**만 적는다.
 - 어떻게 여기까지 왔는지: [PROJECT_LOG](PROJECT_LOG.md)
 - 왜 그렇게 정했는지: [ADR 색인](adr/README.md)
 - 정확한 동작 규칙: [SPEC.md](SPEC.md)
@@ -43,7 +43,7 @@
 Google 로그인 설정(Google Cloud OAuth 클라이언트, Supabase Google 제공자)은 2026-10-05에 끝냈다. 클라이언트 ID는 공개값이라 코드에 들어 있어 환경 변수가 없어도 된다(ADR-0069). MCP 연결 설정도 2026-10-06에 끝냈다. 지금 남은 설정은 없다.
 
 - Supabase 설정값: Authentication → URL Configuration의 Site URL은 `https://habit-tracker-cyan-two.vercel.app`, OAuth Server의 Authorization Path는 경로만 `/oauth/consent`. 동의 화면 주소는 Site URL + 경로로 만들어진다(Site URL이 기본값 localhost면 연결 도중 localhost로 보내진다)
-- Supabase → Authentication → OAuth Apps의 `setup-check (삭제 가능)`은 설정 확인용으로 만든 클라이언트다. 지워도 된다
+- Supabase → Authentication → OAuth Apps에는 허용된 `Claude` 클라이언트 2개만 남겼다(2026-10-07에 허용 없는 `Claude` 8개와 `setup-check`를 지웠다). Claude는 연결을 시도할 때마다 클라이언트를 새로 등록하므로 다시 쌓일 수 있다
 
 `src/server`·`src/domain`·`src/db`를 고치면 MCP를 다시 배포한다: `npm run build:mcp` → `npx supabase functions deploy mcp --no-verify-jwt --project-ref srxaxmpiwbivtaoybkib` (먼저 `npx supabase login`)
 - 확인: `…/functions/v1/mcp/health?selftest`의 결과가 로컬 `selfTest()`와 같은지 본다. 로컬 시간대가 UTC가 아니면 `createdAt`이 달라지므로 `TZ=UTC`로 돌린다
@@ -65,6 +65,8 @@ Google 로그인 설정(Google Cloud OAuth 클라이언트, Supabase Google 제�
 - 에이전트가 여러 지시를 실제 Gemini 응답에서 빠뜨리지 않는지(ADR-0072), 함수 인자를 글로 쓰는 답이 다시 묻기로 살아나는지(ADR-0073). 둘 다 가짜 응답으로만 확인. 계속 나오면 3.1 Flash-Lite·Flash와 비교
 - 홈 화면 PWA에서 Google 로그인 버튼·팝업이 뜨는지
 - MCP의 나머지 도구(삭제·보관·복제·건너뛰기·단계·루틴 변경·휴가 등)의 실제 호출
+- 캘린더 구독을 끄고 다시 켰을 때 iPhone의 기존 구독에 이어서 채워지고 색이 유지되는지(ADR-0076, 개발 서버에서 주소가 같은 것만 확인)
+- 설정의 MCP 줄에 연결된 앱이 이름별 한 줄로 보이는지, 계정 삭제 버튼 간격(로그인 상태 화면은 미확인)
 - 미팅·마감 알림의 iPhone 도착, 하루 종일 일정이 잠금화면 위젯에 보이는지
 - 저장소 이름을 Schedi로 바꾼 뒤에도 Vercel 자동 배포가 이어지는지
 - 앱 번들 833KB(supabase-js 추가). 첫 실행이 느리면 로그인 코드를 나눠 불러온다

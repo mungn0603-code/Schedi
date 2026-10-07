@@ -154,6 +154,7 @@ h3 { font-size: 13px; color: var(--muted); margin: 12px 0 6px; }
 .btn-row { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0 12px; }
 .btn-row .btn { flex: 1 1 0; min-width: 130px; }
 .btn.wide { display: block; width: 100%; }
+.btn.wide + .btn.wide { margin-top: 8px; }
 .danger-title { color: var(--danger); margin-top: 32px; }
 .switch { appearance: none; -webkit-appearance: none; width: 50px; height: 30px; border-radius: 15px; background: var(--card2); position: relative; flex: none; transition: background 0.2s; }
 .switch::after { content: ''; position: absolute; top: 2px; left: 2px; width: 26px; height: 26px; border-radius: 50%; background: #fff; transition: transform 0.2s; }
@@ -514,7 +515,8 @@ body.kb-open .composer { padding-bottom: 8px; }
 .google-btn { width: 100%; overflow: hidden; }
 .hint a { color: var(--accent); }
 /* MCP 서버 주소: 공백 없이 길어 상자 안에서 줄바꿈 (ADR-0067) */
-.mcp-url { display: block; background: var(--card); border-radius: 12px; padding: 10px 12px; margin: 4px 0 8px; font-size: 13px; word-break: break-all; user-select: all; }
+.mcp-row { width: 100%; margin-top: 12px; text-align: left; }
+.mcp-url {display: block; background: var(--card); border-radius: 12px; padding: 10px 12px; margin: 4px 0 8px; font-size: 13px; word-break: break-all; user-select: all; }
 /* 행 안의 글자 버튼은 줄지 않고 한 줄로, 왼쪽 글자가 남는 폭을 쓴다 (계정·MCP 연결 행) */
 .field.row > span:first-child { flex: 1; min-width: 0; }
 .field.row > .text-btn { flex-shrink: 0; white-space: nowrap; padding-block: 4px; }
